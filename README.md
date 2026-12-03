@@ -6,6 +6,8 @@
 
 One Python file. No packages to install.
 
+![Success rates with 95% ranges for 7 robot policies on 255 real SO-101 stacking runs](docs/success_ranges.png)
+
 ## Get started
 
 1. Install Python 3.8 or newer from [python.org](https://www.python.org/downloads/) (most Macs and Linux machines already have it).
