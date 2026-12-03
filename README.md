@@ -47,7 +47,7 @@ pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0. 
 
 Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
 
-## The four commands
+## The five commands
 
 **range**: what is the real success rate?
 ```
@@ -93,6 +93,23 @@ python get_atlas.py
 python howsure.py report atlas_runs.csv
 ```
 
+**scores**: when each try has a number instead of pass/fail (reward, distance, time).
+```
+python howsure.py scores example_scores.csv
+SCORES: example_scores.csv  (60 tries, 95% confidence, higher is better)
+
+1. Average score per brain
+   A    20 tries  average    11.77   probably 10.18 to 13.43
+   B    20 tries  average      8.5   probably 6.74 to 10.16
+   C    20 tries  average      4.8   probably 3.31 to 6.34
+
+2. Is the top brain really the best?  A vs B
+   Gap in averages: 3.27  (probably 0.92 to 5.68)
+   Chance the gap is just luck: 0.011
+   Verdict: A is really better than B.
+```
+`example_scores.csv` is made-up data to show the output. The file has columns `brain` and `score` (`reward`, `return`, `value`, `distance` and `time` also work). Add `--lower-is-better` for things like time or error.
+
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%.
 
 ## Failure reasons
@@ -116,6 +133,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **range** uses the Wilson score interval, which stays sensible at 0 of n and n of n.
 - **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
 - **compare** uses Fisher's exact test, which works for the small numbers robot tests produce.
+- **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
 ## Data and thanks
 

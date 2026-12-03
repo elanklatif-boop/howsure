@@ -1,7 +1,7 @@
 """
 How sure are we? Honest numbers for robot test results.
 
-Four questions it answers:
+What it answers:
 
     python howsure.py range 17 20
         "My robot succeeded 17 of 20 times. What is the real success rate?"
@@ -18,13 +18,18 @@ Four questions it answers:
         "Here is a file of test runs. Give me the whole picture."
         One row per try. Columns: brain, success (1 or 0), reason (why it failed, can be blank).
 
+    python howsure.py scores runs.csv
+        "My tries have a number, not pass/fail (reward, distance, time). Who is really best?"
+        One row per try. Columns: brain, score. Add --lower-is-better for things like time.
+
 Everything uses 95% confidence by default. Change it with --confidence 0.9 (or 0.99).
-No extra packages needed: only Python's built-in math.
+No extra packages needed: only Python's built-in modules.
 """
 
 import argparse
 import csv
 import math
+import random
 from statistics import NormalDist
 
 
@@ -231,6 +236,148 @@ def cmd_report(args):
     print(f"Overall: {s_all} of {len(runs)} = {pct(s_all / len(runs))}, probably {pct(lo)} to {pct(hi)}")
 
 
+SCORE_COLS = ("score", "reward", "return", "value", "distance", "time")
+
+
+def read_scores(path):
+    """Read a CSV of tries with a number each. Returns {brain: [scores]}."""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        if not reader.fieldnames:
+            raise ValueError(f"{path} is empty")
+        brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
+        score_col = pick_column(reader.fieldnames, SCORE_COLS)
+        if score_col is None:
+            raise ValueError(f"{path} needs a column called one of: {', '.join(SCORE_COLS)}")
+        groups = {}
+        for line_no, row in enumerate(reader, start=2):
+            raw = (row.get(score_col) or "").strip()
+            if raw == "":
+                continue  # skip blank rows
+            try:
+                value = float(raw)
+            except ValueError:
+                raise ValueError(f"line {line_no}: '{raw}' is not a number") from None
+            if not math.isfinite(value):
+                raise ValueError(f"line {line_no}: '{raw}' is not a usable number")
+            brain = ((row.get(brain_col) or "").strip() if brain_col else "") or "all"
+            groups.setdefault(brain, []).append(value)
+    if not groups:
+        raise ValueError(f"{path} has no tries in it")
+    return groups
+
+
+def mean(xs):
+    return sum(xs) / len(xs)
+
+
+def percentile(sorted_xs, q):
+    """Value below which a fraction q of the sorted list falls (linear interpolation)."""
+    pos = q * (len(sorted_xs) - 1)
+    lo = math.floor(pos)
+    hi = min(lo + 1, len(sorted_xs) - 1)
+    return sorted_xs[lo] + (sorted_xs[hi] - sorted_xs[lo]) * (pos - lo)
+
+
+def average_range(xs, confidence=0.95, rng=None, resamples=10_000):
+    """
+    Bootstrap range for the true average: re-draw the tries with replacement many times
+    and see how much the average moves. Works for any shape of scores, no bell curve needed.
+    With very few tries (under about 10) the range comes out too narrow, so treat it with care.
+    """
+    if len(xs) < 2:
+        raise ValueError("need at least 2 tries to give a range")
+    rng = rng or random.Random(0)
+    n = len(xs)
+    means = sorted(mean([xs[rng.randrange(n)] for _ in range(n)]) for _ in range(resamples))
+    alpha = 1 - confidence
+    return percentile(means, alpha / 2), percentile(means, 1 - alpha / 2)
+
+
+def difference_range(a, b, confidence=0.95, rng=None, resamples=10_000):
+    """Bootstrap range for (average of a) minus (average of b)."""
+    rng = rng or random.Random(0)
+    na, nb = len(a), len(b)
+    diffs = sorted(
+        mean([a[rng.randrange(na)] for _ in range(na)]) - mean([b[rng.randrange(nb)] for _ in range(nb)])
+        for _ in range(resamples)
+    )
+    alpha = 1 - confidence
+    return percentile(diffs, alpha / 2), percentile(diffs, 1 - alpha / 2)
+
+
+def permutation_p(a, b, rng=None, resamples=10_000, exact_limit=100_000):
+    """
+    Chance of a gap in averages at least this big if A and B were really equally good.
+    Shuffles which tries belong to A and which to B, many times. When the number of
+    possible shuffles is small enough, it checks every one of them (exact).
+    """
+    pooled = a + b
+    na, total = len(a), sum(pooled)
+    observed = abs(mean(a) - mean(b))
+    tol = 1e-9 * max(1.0, observed)
+
+    def gap(a_sum):
+        return abs(a_sum / na - (total - a_sum) / len(b))
+
+    if math.comb(len(pooled), na) <= exact_limit:
+        from itertools import combinations
+        hits = count = 0
+        for idx in combinations(range(len(pooled)), na):
+            count += 1
+            hits += gap(sum(pooled[i] for i in idx)) >= observed - tol
+        return hits / count
+    rng = rng or random.Random(0)
+    hits = 0
+    for _ in range(resamples):
+        hits += gap(sum(rng.sample(pooled, na))) >= observed - tol
+    return (hits + 1) / (resamples + 1)
+
+
+def num(x):
+    """Readable number: 12.35, 0.0123, 1,250."""
+    if abs(x) >= 1000:
+        return f"{x:,.0f}"
+    if abs(x) >= 1 or x == 0:
+        return f"{x:.2f}".rstrip("0").rstrip(".")
+    return f"{x:.3g}"
+
+
+def cmd_scores(args):
+    groups = read_scores(args.file)
+    conf = args.confidence
+    rng = random.Random(args.seed)
+    sign = -1 if args.lower_is_better else 1
+    ranked = sorted(groups.items(), key=lambda kv: sign * mean(kv[1]), reverse=True)
+    total = sum(len(v) for v in groups.values())
+    better = "lower" if args.lower_is_better else "higher"
+
+    print(f"SCORES: {args.file}  ({total} tries, {pct(conf)} confidence, {better} is better)")
+    print()
+    print("1. Average score per brain")
+    width = max(len(b) for b in groups)
+    for brain, xs in ranked:
+        if len(xs) < 2:
+            print(f"   {brain:<{width}}  {len(xs):>4} try    average {num(mean(xs)):>8}   (need 2+ tries for a range)")
+            continue
+        lo, hi = average_range(xs, conf, rng)
+        flag = "  <- under 10 tries, range is likely too narrow" if len(xs) < 10 else ""
+        print(f"   {brain:<{width}}  {len(xs):>4} tries  average {num(mean(xs)):>8}   probably {num(lo)} to {num(hi)}{flag}")
+
+    if len(ranked) >= 2 and len(ranked[0][1]) >= 2 and len(ranked[1][1]) >= 2:
+        (a, xa), (b, xb) = ranked[0], ranked[1]
+        lo, hi = difference_range(xa, xb, conf, rng)
+        p = permutation_p(xa, xb, rng)
+        print()
+        print(f"2. Is the top brain really the best?  {a} vs {b}")
+        print(f"   Gap in averages: {num(mean(xa) - mean(xb))}  (probably {num(lo)} to {num(hi)})")
+        print(f"   Chance the gap is just luck: {p:.3f}")
+        if p < 1 - conf:
+            print(f"   Verdict: {a} is really better than {b}.")
+        else:
+            print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
@@ -256,6 +403,12 @@ def main():
     rp = sub.add_parser("report", help="full picture from a CSV file of tries")
     rp.add_argument("file", help="CSV with columns brain, success, reason")
     rp.set_defaults(func=cmd_report)
+
+    sc = sub.add_parser("scores", help="averages with ranges, when each try has a number")
+    sc.add_argument("file", help="CSV with columns brain, score")
+    sc.add_argument("--lower-is-better", action="store_true", help="for scores like time or error")
+    sc.add_argument("--seed", type=int, default=0, help="random seed, so results repeat exactly (default 0)")
+    sc.set_defaults(func=cmd_scores)
 
     args = parser.parse_args()
     try:
