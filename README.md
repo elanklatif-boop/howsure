@@ -6,6 +6,17 @@
 
 One Python file. No packages to install.
 
+## Get started
+
+1. Install Python 3.8 or newer from [python.org](https://www.python.org/downloads/) (most Macs and Linux machines already have it).
+2. Click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it. Or: `git clone https://github.com/elanklatif-boop/howsure`
+3. Open a terminal in the folder and run:
+   ```
+   python howsure.py range 17 20
+   ```
+
+On Windows, if `python` isn't found, try `py howsure.py range 17 20` instead.
+
 ## Example: 255 real SO-101 runs
 
 This is the report on 255 real block-stacking runs from Adam de Bloois's [ArmnetBench failure atlas](https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas):
