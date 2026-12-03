@@ -1,0 +1,110 @@
+# howsure
+
+**How sure can you be about a robot test result?**
+
+"My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) is really better than another, and why your robot fails.
+
+One Python file. No packages to install.
+
+## Example: 255 real SO-101 runs
+
+This is the report on 255 real block-stacking runs from Adam de Bloois's [ArmnetBench failure atlas](https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas):
+
+```
+1. Success rate per brain
+   pi0.5        13 of 30   =  43.3%   probably 27.4% to 60.8%
+   pi0          10 of 30   =  33.3%   probably 19.2% to 51.2%
+   grootn1.7     8 of 30   =  26.7%   probably 14.2% to 44.4%
+   smolvla       3 of 45   =   6.7%   probably 2.3% to 17.9%
+   molmoact2     3 of 60   =     5%   probably 1.7% to 13.7%
+   diffusion     0 of 30   =     0%   probably 0% to 11.4%
+   act           0 of 30   =     0%   probably 0% to 11.4%
+
+2. Is the top brain really the best?  pi0.5 vs pi0
+   Chance the gap is just luck: 0.596
+   Verdict: not sure yet. pi0.5 and pi0 could be equally good. Run more tries.
+
+3. Why it failed  (218 failed tries)
+   missed_grasp          160  =  73.4% of failures   probably 67.2% to 78.8%
+   near_miss              36  =  16.5% of failures   probably 12.2% to 22%
+   ...
+```
+
+pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0. "Chance the gap is just luck: 0.596" means that if the two were equally good, a gap this big or bigger would still turn up about 60% of the time. Under 0.05 is when you can call a winner. And 0 of 30 does not mean "never": it means "probably under 11%".
+
+Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
+
+## The four commands
+
+**range**: what is the real success rate?
+```
+python howsure.py range 17 20
+17 of 20 = 85% measured
+The real success rate is probably between 64% and 94.8% (95% confidence)
+```
+
+**need**: how many tries before I can claim a success rate?
+```
+python howsure.py need 0.95
+To claim at least 95% success (95% confidence),
+you need 59 tries with no failures.
+
+python howsure.py need 0.95 --failures 1
+you need 93 tries with at most 1 failure(s).
+```
+
+**compare**: is brain A really better than brain B?
+```
+python howsure.py compare 16 20 8 20
+Chance a gap this big is just luck: 0.022
+Verdict: A is really better (95% confidence).
+```
+
+**report**: the whole picture from a file of test runs.
+```
+python howsure.py report runs.csv
+```
+The file has one row per try:
+
+| brain | success | reason |
+|---|---|---|
+| pi0 | 1 | |
+| pi0 | 0 | missed_grasp |
+| act | 0 | dropped |
+
+`success` is 1 or 0. `reason` is why it failed and can be left blank. Column names `policy`/`model`, `result`/`outcome` and `first_failure` also work.
+
+To run the report on the failure atlas yourself, use `get_atlas.py`, the helper script in this repo next to `howsure.py`. It downloads the atlas and turns it into a file the report can read:
+```
+python get_atlas.py
+python howsure.py report atlas_runs.csv
+```
+
+Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%.
+
+## Failure reasons
+
+Label only the first thing that went wrong in each try:
+
+| Reason | Means |
+|---|---|
+| missed_grasp | Closed the claw and nothing came up |
+| near_miss | Grabbing only: closed right at the edge of the object and only just missed |
+| dropped | Lifted the object, then lost it before the target |
+| wrong_place | Let go on purpose, but it landed next to the target or slid off |
+| stuck_or_timeout | Repeats the same small motion or freezes for 10 s or more |
+| collision | Hit something it should not have, including knocking off an object it had placed correctly |
+| other | Anything else |
+
+Check the wrist camera before choosing between missed_grasp and dropped. Thin objects like cables look like an empty claw on the gripper reading.
+
+## How it works
+
+- **range** uses the Wilson score interval, which stays sensible at 0 of n and n of n.
+- **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
+- **compare** uses Fisher's exact test, which works for the small numbers robot tests produce.
+
+## Data and thanks
+
+- [ArmnetBench](https://armnet.dev) for publishing every real SO-101 run.
+- Adam de Bloois for the [failure atlas](https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas). The failure reasons in the example come from his AI labeler.

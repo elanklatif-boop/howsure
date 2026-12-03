@@ -1,0 +1,268 @@
+"""
+How sure are we? Honest numbers for robot test results.
+
+Four questions it answers:
+
+    python howsure.py range 17 20
+        "My robot succeeded 17 of 20 times. What is the real success rate?"
+
+    python howsure.py need 0.95
+        "How many tries in a row do I need to claim at least 95% success?"
+    python howsure.py need 0.95 --failures 1
+        "...if I allow one failure along the way?"
+
+    python howsure.py compare 15 20 9 20
+        "Model A got 15 of 20, model B got 9 of 20. Is A really better, or is it luck?"
+
+    python howsure.py report runs.csv
+        "Here is a file of test runs. Give me the whole picture."
+        One row per try. Columns: brain, success (1 or 0), reason (why it failed, can be blank).
+
+Everything uses 95% confidence by default. Change it with --confidence 0.9 (or 0.99).
+No extra packages needed: only Python's built-in math.
+"""
+
+import argparse
+import csv
+import math
+from statistics import NormalDist
+
+
+def z_for(confidence):
+    """The number of standard deviations that covers `confidence` of a bell curve (1.96 for 95%)."""
+    return NormalDist().inv_cdf(0.5 + confidence / 2)
+
+
+def success_range(successes, tries, confidence=0.95):
+    """
+    Wilson score interval: the range the true success rate probably sits in.
+
+    Why not just successes / tries? Because 17/20 = 85% sounds exact, but with only
+    20 tries the true rate could easily be 70% or 93%. Wilson also behaves sensibly
+    at 0 of n and n of n, where the simple formula gives a silly zero-width range.
+    """
+    if tries <= 0 or not 0 <= successes <= tries:
+        raise ValueError("need 0 <= successes <= tries and tries > 0")
+    z = z_for(confidence)
+    p = successes / tries
+    denom = 1 + z * z / tries
+    centre = (p + z * z / (2 * tries)) / denom
+    half = z * math.sqrt(p * (1 - p) / tries + z * z / (4 * tries * tries)) / denom
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def binom_cdf(k, n, q):
+    """Chance of seeing k or fewer events in n tries, if each happens with chance q."""
+    return sum(math.comb(n, i) * q**i * (1 - q) ** (n - i) for i in range(k + 1))
+
+
+def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000):
+    """
+    Smallest number of tries such that seeing at most `failures` failures lets you claim
+    "the true success rate is at least `target`" at the given confidence.
+
+    The logic: if the robot were really only `target` good, seeing that few failures
+    should be unlikely (less than 1 - confidence). With 0 failures this is the
+    "rule of three": about 3 / (1 - target) tries.
+    """
+    if not 0 < target < 1:
+        raise ValueError("target must be between 0 and 1, e.g. 0.95")
+    q = 1 - target  # chance of a failure if the robot is exactly at the target
+    alpha = 1 - confidence
+    if failures == 0:
+        return math.ceil(math.log(alpha) / math.log(target))
+    n = failures + 1
+    while n <= limit:
+        if binom_cdf(failures, n, q) <= alpha:
+            return n
+        n += 1
+    raise ValueError("needs more than a million tries; lower the target")
+
+
+def fisher_two_sided(a_succ, a_tries, b_succ, b_tries):
+    """
+    Fisher's exact test: the chance of a gap at least this big if A and B were really
+    equally good and the difference was luck. Small (under 0.05) means probably a real
+    difference. Exact, so it works for the small numbers robot tests produce.
+    """
+    total_succ = a_succ + b_succ
+    total = a_tries + b_tries
+
+    def prob(x):  # chance that A gets exactly x of the successes, if luck alone decides
+        return math.comb(a_tries, x) * math.comb(b_tries, total_succ - x) / math.comb(total, total_succ)
+
+    observed = prob(a_succ)
+    lo, hi = max(0, total_succ - b_tries), min(a_tries, total_succ)
+    p = sum(prob(x) for x in range(lo, hi + 1) if prob(x) <= observed * (1 + 1e-9))
+    return min(1.0, p)
+
+
+def pct(x):
+    """85% stays 85%, but 99.9% doesn't get rounded up to a misleading 100%."""
+    return f"{100 * x:.1f}".rstrip("0").rstrip(".") + "%"
+
+
+def cmd_range(args):
+    lo, hi = success_range(args.successes, args.tries, args.confidence)
+    print(f"{args.successes} of {args.tries} = {pct(args.successes / args.tries)} measured")
+    print(f"The real success rate is probably between {pct(lo)} and {pct(hi)} ({pct(args.confidence)} confidence)")
+    width = hi - lo
+    if width > 0.3:
+        print("That range is wide. More tries would narrow it.")
+    if args.successes == args.tries:
+        print(f"No failures seen. That only proves the failure rate is probably below {pct(1 - lo)}.")
+
+
+def cmd_need(args):
+    n = tries_needed(args.target, args.failures, args.confidence)
+    allowed = "with no failures" if args.failures == 0 else f"with at most {args.failures} failure(s)"
+    print(f"To claim at least {pct(args.target)} success ({pct(args.confidence)} confidence),")
+    print(f"you need {n} tries {allowed}.")
+    if args.failures == 0:
+        print(f"Rule of thumb check: 3 / (1 - {args.target}) = {3 / (1 - args.target):.0f}")
+
+
+def cmd_compare(args):
+    a_rate, b_rate = args.a_succ / args.a_tries, args.b_succ / args.b_tries
+    p = fisher_two_sided(args.a_succ, args.a_tries, args.b_succ, args.b_tries)
+    a_lo, a_hi = success_range(args.a_succ, args.a_tries, args.confidence)
+    b_lo, b_hi = success_range(args.b_succ, args.b_tries, args.confidence)
+    print(f"A: {args.a_succ} of {args.a_tries} = {pct(a_rate)}  (probably {pct(a_lo)} to {pct(a_hi)})")
+    print(f"B: {args.b_succ} of {args.b_tries} = {pct(b_rate)}  (probably {pct(b_lo)} to {pct(b_hi)})")
+    print(f"Chance a gap this big is just luck: {p:.3f}")
+    if p < 1 - args.confidence:
+        better = "A" if a_rate > b_rate else "B"
+        print(f"Verdict: {better} is really better ({pct(args.confidence)} confidence).")
+    else:
+        print("Verdict: not sure yet. The gap could be luck. Run more tries before claiming a difference.")
+
+
+BRAIN_COLS = ("brain", "policy", "model")
+SUCCESS_COLS = ("success", "result", "outcome")
+REASON_COLS = ("reason", "first_failure", "failure")
+YES = {"1", "yes", "y", "true", "success", "pass", "ok"}
+NO = {"0", "no", "n", "false", "failure", "fail"}
+
+
+def pick_column(header, options):
+    lowered = {h.strip().lower(): h for h in header}
+    for name in options:
+        if name in lowered:
+            return lowered[name]
+    return None
+
+
+def read_runs(path):
+    """Read a CSV of tries. Returns a list of (brain, success True/False, reason)."""
+    with open(path, newline="", encoding="utf-8-sig") as f:  # utf-8-sig copes with Excel files
+        reader = csv.DictReader(f)
+        if not reader.fieldnames:
+            raise ValueError(f"{path} is empty")
+        brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
+        success_col = pick_column(reader.fieldnames, SUCCESS_COLS)
+        reason_col = pick_column(reader.fieldnames, REASON_COLS)
+        if success_col is None:
+            raise ValueError(f"{path} needs a column called one of: {', '.join(SUCCESS_COLS)}")
+        runs = []
+        for line_no, row in enumerate(reader, start=2):
+            raw = (row.get(success_col) or "").strip().lower()
+            if raw in YES:
+                ok = True
+            elif raw in NO:
+                ok = False
+            elif raw == "":
+                continue  # skip blank rows
+            else:
+                raise ValueError(f"line {line_no}: '{row.get(success_col)}' is not a success value (use 1 or 0)")
+            brain = (row.get(brain_col) or "").strip() if brain_col else ""
+            reason = (row.get(reason_col) or "").strip() if reason_col else ""
+            runs.append((brain or "all", ok, reason))
+    if not runs:
+        raise ValueError(f"{path} has no tries in it")
+    return runs
+
+
+def cmd_report(args):
+    runs = read_runs(args.file)
+    conf = args.confidence
+
+    totals = {}
+    for brain, ok, _ in runs:
+        s, n = totals.get(brain, (0, 0))
+        totals[brain] = (s + ok, n + 1)
+    ranked = sorted(totals.items(), key=lambda kv: kv[1][0] / kv[1][1], reverse=True)
+
+    print(f"REPORT: {args.file}  ({len(runs)} tries, {pct(conf)} confidence)")
+    print()
+    print("1. Success rate per brain")
+    width = max(len(b) for b in totals)
+    for brain, (s, n) in ranked:
+        lo, hi = success_range(s, n, conf)
+        flag = "  <- under 20 tries, treat with care" if n < 20 else ""
+        print(f"   {brain:<{width}}  {s:>4} of {n:<4} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}{flag}")
+
+    if len(ranked) >= 2:
+        (a, (a_s, a_n)), (b, (b_s, b_n)) = ranked[0], ranked[1]
+        p = fisher_two_sided(a_s, a_n, b_s, b_n)
+        print()
+        print(f"2. Is the top brain really the best?  {a} vs {b}")
+        print(f"   Chance the gap is just luck: {p:.3f}")
+        if p < 1 - conf:
+            print(f"   Verdict: {a} is really better than {b}.")
+        else:
+            print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
+
+    failures = [reason or "(no reason given)" for _, ok, reason in runs if not ok]
+    print()
+    print(f"3. Why it failed  ({len(failures)} failed tries)")
+    if not failures:
+        print("   No failures in this file.")
+    else:
+        counts = {}
+        for r in failures:
+            counts[r] = counts.get(r, 0) + 1
+        for reason, k in sorted(counts.items(), key=lambda kv: kv[1], reverse=True):
+            lo, hi = success_range(k, len(failures), conf)
+            print(f"   {reason:<20} {k:>4}  = {pct(k / len(failures)):>6} of failures   probably {pct(lo)} to {pct(hi)}")
+
+    print()
+    s_all = sum(ok for _, ok, _ in runs)
+    lo, hi = success_range(s_all, len(runs), conf)
+    print(f"Overall: {s_all} of {len(runs)} = {pct(s_all / len(runs))}, probably {pct(lo)} to {pct(hi)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    r = sub.add_parser("range", help="real success rate from successes and tries")
+    r.add_argument("successes", type=int)
+    r.add_argument("tries", type=int)
+    r.set_defaults(func=cmd_range)
+
+    n = sub.add_parser("need", help="tries needed to claim a success rate")
+    n.add_argument("target", type=float, help="e.g. 0.95 for 95%%")
+    n.add_argument("--failures", type=int, default=0, help="failures you allow (default 0)")
+    n.set_defaults(func=cmd_need)
+
+    c = sub.add_parser("compare", help="is model A really better than model B?")
+    c.add_argument("a_succ", type=int)
+    c.add_argument("a_tries", type=int)
+    c.add_argument("b_succ", type=int)
+    c.add_argument("b_tries", type=int)
+    c.set_defaults(func=cmd_compare)
+
+    rp = sub.add_parser("report", help="full picture from a CSV file of tries")
+    rp.add_argument("file", help="CSV with columns brain, success, reason")
+    rp.set_defaults(func=cmd_report)
+
+    args = parser.parse_args()
+    try:
+        args.func(args)
+    except (ValueError, OSError) as e:
+        parser.error(str(e))  # prints a short message instead of a long traceback
+
+
+if __name__ == "__main__":
+    main()
