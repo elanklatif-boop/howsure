@@ -153,6 +153,8 @@ LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confi
 ```
 The `example_lerobot` runs are made-up data to show the output. When both runs used the same seeds, every episode has a twin that started the same way, so howsure compares them one to one. That is a sharper test: in this example, treating the runs as unrelated gives 0.250 (could be luck), and matching them gives 0.039. `lerobot-eval` starts from seed 1000 unless you change it, so two runs with default settings are already matched. If you set `--seed`, use the same one for both checkpoints.
 
+Matching by seed is for simulated runs, where the same seed really does give the same start. On a real arm no two tries start exactly alike, and conditions drift during a session (lighting, heat, wear). So when you compare A and B on a real arm, mix the order instead of running all of one first. The `plan` command shuffles the order for you.
+
 `lerobot-eval` has saved a seed for every episode since November 2026. Results from older versions still work, with the plain unmatched comparison.
 
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%.
