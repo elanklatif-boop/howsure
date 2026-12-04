@@ -97,6 +97,8 @@ def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000):
     """
     if not 0 < target < 1:
         raise ValueError("target must be between 0 and 1, e.g. 0.95")
+    if failures < 0:
+        raise ValueError("--failures can't be negative")
     q = 1 - target  # chance of a failure if the robot is exactly at the target
     alpha = 1 - confidence
     if failures == 0:
@@ -128,8 +130,12 @@ def fisher_two_sided(a_succ, a_tries, b_succ, b_tries):
 
 
 def pct(x):
-    """85% stays 85%, but 99.9% doesn't get rounded up to a misleading 100%."""
-    return f"{100 * x:.1f}".rstrip("0").rstrip(".") + "%"
+    """85% stays 85%, and 99.9999% is never rounded up to a misleading 100% (or 0.01% down to 0%)."""
+    for decimals in (1, 2, 3, 4, 5, 6):
+        text = f"{100 * x:.{decimals}f}".rstrip("0").rstrip(".")
+        if not ((text == "100" and x < 1) or (text == "0" and x > 0)):
+            break
+    return text + "%"
 
 
 def cmd_range(args):
@@ -153,6 +159,9 @@ def cmd_need(args):
 
 
 def cmd_compare(args):
+    for name, succ, tries in (("A", args.a_succ, args.a_tries), ("B", args.b_succ, args.b_tries)):
+        if tries <= 0 or not 0 <= succ <= tries:
+            raise ValueError(f"{name}: need 0 <= successes <= tries and tries > 0 (got {succ} of {tries})")
     a_rate, b_rate = args.a_succ / args.a_tries, args.b_succ / args.b_tries
     p = fisher_two_sided(args.a_succ, args.a_tries, args.b_succ, args.b_tries)
     a_lo, a_hi = success_range(args.a_succ, args.a_tries, args.confidence)
@@ -258,6 +267,8 @@ def claim_verdict(successes, tries, target, confidence):
 
 
 def cmd_report(args):
+    if args.target is not None and not 0 < args.target < 1:
+        raise ValueError("--target must be between 0 and 1, e.g. 0.9")
     blanks = []
     rows = read_runs(args.file, with_spot=True, blanks=blanks)
     runs = [(b, ok, r) for b, ok, r, _ in rows]
@@ -848,6 +859,9 @@ def main():
     lr.set_defaults(func=cmd_lerobot)
 
     args = parser.parse_args()
+    if not 0 < args.confidence < 1:
+        hint = f" Did you mean {args.confidence / 100:g}?" if 1 < args.confidence < 100 else ""
+        parser.error(f"--confidence must be between 0 and 1, e.g. 0.95 for 95%.{hint}")
     try:
         args.func(args)
     except (ValueError, OSError) as e:
