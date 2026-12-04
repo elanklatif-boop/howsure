@@ -182,6 +182,14 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
+## Status
+
+- **Solid:** the maths. I check every command against scipy and statsmodels, and the example near the top of this page uses 255 real robot runs. The test files are not in this repo yet.
+- **Not proven yet:** howsure has not judged a robot I ran myself, and I don't know of anyone else using it so far. The `example_lerobot` runs are made up.
+- **Next:** a ship verdict (YES, NOT YET or NO against a target you set, on one printable page), a helper that walks you through a test on a real arm, and a first real test on an SO-101.
+
+If you try it on your own results and something breaks or reads wrong, please open an issue.
+
 ## Data and thanks
 
 - [ArmnetBench](https://armnet.dev) for publishing every real SO-101 run.
