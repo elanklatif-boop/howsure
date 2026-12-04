@@ -27,13 +27,22 @@ What it answers:
         "My tries have a number, not pass/fail (reward, distance, time). Who is really best?"
         One row per try. Columns: brain, score. Add --lower-is-better for things like time.
 
+    python howsure.py lerobot outputs/eval/my_run
+        "I ran lerobot-eval. What do the results really say?"
+        Reads the eval_info.json that lerobot-eval saves. No CSV needed.
+    python howsure.py lerobot outputs/eval/run_a outputs/eval/run_b
+        "Is checkpoint A really better than checkpoint B?"
+        If both runs used the same seeds, episodes are matched one to one (a sharper test).
+
 Everything uses 95% confidence by default. Change it with --confidence 0.9 (or 0.99).
 No extra packages needed: only Python's built-in modules.
 """
 
 import argparse
 import csv
+import json
 import math
+import os
 import random
 from statistics import NormalDist
 
@@ -63,7 +72,18 @@ def success_range(successes, tries, confidence=0.95):
 
 def binom_cdf(k, n, q):
     """Chance of seeing k or fewer events in n tries, if each happens with chance q."""
-    return sum(math.comb(n, i) * q**i * (1 - q) ** (n - i) for i in range(k + 1))
+    try:
+        return sum(math.comb(n, i) * q**i * (1 - q) ** (n - i) for i in range(k + 1))
+    except OverflowError:  # thousands of tries: the counts get too big for plain multiplication, so add logs
+        if q <= 0:
+            return 1.0
+        if q >= 1:
+            return 1.0 if k >= n else 0.0
+        log_q, log_rest = math.log(q), math.log(1 - q)
+        return min(1.0, sum(
+            math.exp(math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1) + i * log_q + (n - i) * log_rest)
+            for i in range(k + 1)
+        ))
 
 
 def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000):
@@ -212,6 +232,31 @@ def can_claim(failures, tries, target, confidence):
     return binom_cdf(failures, tries, 1 - target) <= 1 - confidence
 
 
+def claim_verdict(successes, tries, target, confidence):
+    """One sentence answering: can this robot claim at least `target` success?"""
+    fails = tries - successes
+    if can_claim(fails, tries, target, confidence):
+        return f"YES. {fails} failure(s) in {tries} tries is enough to back up {pct(target)}."
+    no = f"NO. {fails} failure(s) in {tries} tries: this robot is probably below {pct(target)}."
+    if successes / tries < target:
+        return no
+    # Smallest number of extra clean tries that would be enough. More clean tries only ever help,
+    # so double until it works, then narrow down.
+    high = 1
+    while not can_claim(fails, tries + high, target, confidence):
+        high *= 2
+        if high > 100_000:
+            return no
+    low = high // 2  # known not to be enough (or 0, already ruled out above)
+    while high - low > 1:
+        mid = (low + high) // 2
+        if can_claim(fails, tries + mid, target, confidence):
+            high = mid
+        else:
+            low = mid
+    return f"NOT YET. {fails} failure(s) in {tries} tries. {high} more tries with no failures would do it."
+
+
 def cmd_report(args):
     blanks = []
     rows = read_runs(args.file, with_spot=True, blanks=blanks)
@@ -281,17 +326,7 @@ def cmd_report(args):
         print()
         print(f"{section}. Can you claim at least {pct(t)} success? ({pct(conf)} confidence)")
         for brain, (s_, n_) in ranked:
-            fails = n_ - s_
-            if can_claim(fails, n_, t, conf):
-                print(f"   {brain:<{width}}  YES. {fails} failure(s) in {n_} tries is enough to back up {pct(t)}.")
-                continue
-            extra = 0
-            while extra <= 100_000 and not can_claim(fails, n_ + extra, t, conf):
-                extra += 1
-            if s_ / n_ < t or extra > 100_000:
-                print(f"   {brain:<{width}}  NO. {fails} failure(s) in {n_} tries: this robot is probably below {pct(t)}.")
-            else:
-                print(f"   {brain:<{width}}  NOT YET. {fails} failure(s) in {n_} tries. {extra} more tries with no failures would do it.")
+            print(f"   {brain:<{width}}  {claim_verdict(s_, n_, t, conf)}")
 
     print()
     s_all = sum(ok for _, ok, _ in runs)
@@ -499,6 +534,271 @@ def cmd_plan(args):
     print(f"Then: python howsure.py report {args.out} --target {args.target}")
 
 
+def find_eval_info(path):
+    """Accepts an eval_info.json file, or a folder with one inside it (lerobot-eval's --output_dir)."""
+    if os.path.isfile(path):
+        return path
+    if not os.path.isdir(path):
+        raise ValueError(f"{path} does not exist")
+    direct = os.path.join(path, "eval_info.json")
+    if os.path.isfile(direct):
+        return direct
+    found = sorted(os.path.join(root, "eval_info.json") for root, _, files in os.walk(path) if "eval_info.json" in files)
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        raise ValueError(f"no eval_info.json in {path}. Point at the folder lerobot-eval wrote (its --output_dir).")
+    shown = "\n  ".join(os.path.dirname(f) for f in found[:10])
+    raise ValueError(f"{path} holds {len(found)} eval runs. Name the one(s) you want:\n  {shown}")
+
+
+def read_lerobot(path):
+    """
+    Read one lerobot-eval result. Returns (episodes, task_text) where episodes is a list of
+    (task, success True/False, reward or None, seed or None) and task_text maps a task to its
+    instruction when lerobot saved one.
+
+    Copes with the three layouts lerobot-eval has written over time:
+      per_task -> metrics -> per_episode   (newest: one entry per episode, with its seed)
+      per_task -> metrics -> successes     (lists per task, no seeds)
+      per_episode at the top               (older single-task runs)
+    """
+    file = find_eval_info(path)
+    with open(file, encoding="utf-8") as f:
+        try:
+            info = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{file} is not valid JSON ({e})") from None
+    if not isinstance(info, dict):
+        raise ValueError(f"{file} does not look like a lerobot-eval result")
+
+    def reward_of(value):
+        return float(value) if isinstance(value, (int, float)) and math.isfinite(value) else None
+
+    episodes = []
+    if isinstance(info.get("per_task"), list):
+        for entry in info["per_task"]:
+            task = f"{entry.get('task_group', 'task')}_{entry.get('task_id', 0)}"
+            metrics = entry.get("metrics") or {}
+            if metrics.get("per_episode"):
+                for ep in metrics["per_episode"]:
+                    episodes.append((task, bool(ep["success"]), reward_of(ep.get("sum_reward")), ep.get("seed")))
+            else:
+                rewards = metrics.get("sum_rewards") or []
+                for i, ok in enumerate(metrics.get("successes") or []):
+                    episodes.append((task, bool(ok), reward_of(rewards[i]) if i < len(rewards) else None, None))
+    elif isinstance(info.get("per_episode"), list):
+        for ep in info["per_episode"]:
+            episodes.append(("all", bool(ep["success"]), reward_of(ep.get("sum_reward")), ep.get("seed")))
+    else:
+        raise ValueError(f"{file} does not look like a lerobot-eval result (no per_task or per_episode in it)")
+    if not episodes:
+        raise ValueError(f"{file} has no episodes in it")
+
+    task_text = {}
+    described = os.path.join(os.path.dirname(file), "task_descriptions.json")
+    if os.path.isfile(described):
+        try:
+            with open(described, encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                task_text = {k: str(v) for k, v in loaded.items()}
+        except (json.JSONDecodeError, OSError):
+            pass  # the descriptions are a nice extra, never a reason to fail
+    return episodes, task_text
+
+
+def matched_luck(only_a, only_b):
+    """
+    Exact McNemar test for matched tries. When A and B ran the very same episodes, only the
+    episodes where they disagree carry information. If the two were equally good, each
+    disagreement would be a coin flip, so this is the chance of a split at least this lopsided.
+    """
+    n = only_a + only_b
+    if n == 0:
+        return 1.0
+    # whole-number arithmetic, so it stays exact however many episodes there are
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(only_a, only_b) + 1)) / 2**n)
+
+
+def match_by_seed(a, b):
+    """
+    If runs a and b used exactly the same (task, seed) episodes, return the matched pairs as a
+    list of (a_success, b_success). Otherwise return (None, how many episodes do line up).
+    """
+    def keyed(episodes):
+        out = {}
+        for task, ok, _, seed in episodes:
+            if not isinstance(seed, (int, str)) or isinstance(seed, bool) or (task, seed) in out:
+                return None  # no seed saved, or a seed used twice: can't match one to one
+            out[(task, seed)] = ok
+        return out
+
+    ka, kb = keyed(a), keyed(b)
+    if ka is None or kb is None:
+        return None, 0
+    shared = ka.keys() & kb.keys()
+    if len(shared) == len(ka) == len(kb):
+        return [(ka[k], kb[k]) for k in sorted(shared, key=str)], len(shared)
+    return None, len(shared)
+
+
+def luck(p):
+    """0.064 stays 0.064, but a tiny chance is never shown as a misleading 0.000."""
+    return "under 0.001" if p < 0.0005 else f"{p:.3f}"
+
+
+def short_names(paths):
+    """Label each run by its folder name, unless two runs would get the same label."""
+    names = []
+    for p in paths:
+        folder = os.path.dirname(find_eval_info(p)) or "."
+        names.append(os.path.basename(os.path.abspath(folder)))
+    return names if len(set(names)) == len(names) else list(paths)
+
+
+def task_order(task):
+    head, _, tail = task.rpartition("_")
+    return (head, int(tail)) if tail.isdigit() else (task, 0)
+
+
+def cmd_lerobot(args):
+    conf = args.confidence
+    if len(set(args.runs)) != len(args.runs):
+        raise ValueError("the same run is listed twice")
+    names = short_names(args.runs)
+    runs, task_text = {}, {}
+    for name, path in zip(names, args.runs):
+        runs[name], text = read_lerobot(path)
+        task_text.update(text)
+    width = max(len(n) for n in names)
+
+    def count(episodes):
+        return sum(ok for _, ok, _, _ in episodes), len(episodes)
+
+    def per_task(episodes):
+        out = {}
+        for task, ok, _, _ in episodes:
+            s, n = out.get(task, (0, 0))
+            out[task] = (s + ok, n + 1)
+        return out
+
+    def describe(task):
+        text = task_text.get(task, "")
+        return f"   {text[:57].rstrip() + '...' if len(text) > 60 else text}" if text else ""
+
+    ranked = sorted(runs.items(), key=lambda kv: count(kv[1])[0] / count(kv[1])[1], reverse=True)
+    total = sum(len(e) for e in runs.values())
+    what = f"{len(runs)} runs, {total} episodes" if len(runs) > 1 else f"{total} episodes"
+    title = args.runs[0] if len(runs) == 1 else " vs ".join(n for n, _ in ranked)
+    print(f"LEROBOT EVAL: {title}  ({what}, {pct(conf)} confidence)")
+    print()
+
+    print("1. Overall success" + (" per run" if len(runs) > 1 else ""))
+    for name, episodes in ranked:
+        s, n = count(episodes)
+        lo, hi = success_range(s, n, conf)
+        flag = "  <- under 20 episodes, treat with care" if n < 20 else ""
+        if len(runs) > 1:
+            print(f"   {name:<{width}}  {s:>4} of {n:<4} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}{flag}")
+        else:
+            print(f"   {s} of {n} = {pct(s / n)}   probably {pct(lo)} to {pct(hi)}{flag}")
+    section = 2
+
+    if len(ranked) >= 2:
+        (a, ea), (b, eb) = ranked[0], ranked[1]
+        (a_s, a_n), (b_s, b_n) = count(ea), count(eb)
+        unmatched_p = fisher_two_sided(a_s, a_n, b_s, b_n)
+        pairs, lined_up = match_by_seed(ea, eb)
+        print()
+        print(f"{section}. Is the top run really the best?  {a} vs {b}")
+        section += 1
+        if pairs is not None:
+            both = sum(x and y for x, y in pairs)
+            neither = sum(not x and not y for x, y in pairs)
+            only_a = sum(x and not y for x, y in pairs)
+            only_b = sum(y and not x for x, y in pairs)
+            p = matched_luck(only_a, only_b)
+            print(f"   Both runs used the same {len(pairs)} seeds, so each episode is compared with its twin.")
+            print(f"   Both succeeded: {both}    Both failed: {neither}")
+            print(f"   Only {a} succeeded: {only_a}    Only {b} succeeded: {only_b}")
+            print(f"   Chance the gap is just luck: {luck(p)}  (matched episodes)")
+            print(f"   Ignoring the matching it would be {luck(unmatched_p)}.")
+        else:
+            p = unmatched_p
+            print(f"   Chance the gap is just luck: {luck(p)}")
+            if lined_up:
+                print(f"   (Only {lined_up} episodes share a task and seed, so they can't be matched one to one.)")
+            else:
+                print("   (The runs don't share seeds, so episodes can't be matched one to one.")
+                print("    Tip: run lerobot-eval with the same --seed for both and the test gets sharper.)")
+        if a_s / a_n == b_s / b_n:
+            print(f"   Verdict: no gap at all. {a} and {b} scored the same.")
+        elif p < 1 - conf:
+            print(f"   Verdict: {a} is really better than {b}.")
+        else:
+            print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more episodes.")
+
+    tasks_per_run = {name: per_task(e) for name, e in runs.items()}
+    if len(ranked) == 1:
+        tasks = tasks_per_run[ranked[0][0]]
+        if len(tasks) >= 2:
+            rows = sorted(tasks.items(), key=lambda kv: (kv[1][0] / kv[1][1], task_order(kv[0])))
+            shown = rows if args.all_tasks else rows[:15]
+            print()
+            print(f"{section}. Success per task  ({len(tasks)} tasks, lowest first)")
+            section += 1
+            tw = max(len(t) for t, _ in shown)
+            for task, (s, n) in shown:
+                lo, hi = success_range(s, n, conf)
+                print(f"   {task:<{tw}}  {s:>3} of {n:<3} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}{describe(task)}")
+            if len(shown) < len(rows):
+                print(f"   ... and {len(rows) - len(shown)} more tasks doing better. Add --all-tasks to see them.")
+            if min(n for _, n in tasks.values()) < 20:
+                print("   (Few episodes per task, so these ranges are wide: use them to find weak tasks, not to prove anything.)")
+    else:
+        a, b = ranked[0][0], ranked[1][0]
+        ta, tb = tasks_per_run[a], tasks_per_run[b]
+        shared = [t for t in ta if t in tb]
+        if len(shared) >= 2:
+            def gap(task):
+                return ta[task][0] / ta[task][1] - tb[task][0] / tb[task][1]
+
+            rows = sorted(shared, key=lambda t: (-abs(gap(t)), task_order(t)))
+            shown = rows if args.all_tasks else rows[:15]
+            print()
+            print(f"{section}. Where they differ  ({len(shared)} tasks, biggest gaps first)")
+            section += 1
+            tw = max(len(t) for t in shown + ["task"])
+            cw = max(len(a), len(b), 9)
+            print(f"   {'task':<{tw}}  {a:<{cw}}  {b:<{cw}}  gap")
+            for task in shown:
+                ca = f"{ta[task][0]} of {ta[task][1]}"
+                cb = f"{tb[task][0]} of {tb[task][1]}"
+                points = round(100 * gap(task))
+                print(f"   {task:<{tw}}  {ca:<{cw}}  {cb:<{cw}}  {points:+d} points{describe(task)}")
+            if len(shown) < len(rows):
+                print(f"   ... and {len(rows) - len(shown)} more tasks with smaller gaps. Add --all-tasks to see them.")
+            print("   (Per-task counts are small, so a single gap here can easily be luck: use them to see where to look.)")
+            if len(shared) < max(len(ta), len(tb)):
+                print(f"   (The runs don't cover the same tasks: only the {len(shared)} they share are listed.)")
+
+    if args.target is not None:
+        t = args.target
+        if not 0 < t < 1:
+            raise ValueError("--target must be between 0 and 1, e.g. 0.9")
+        print()
+        print(f"{section}. Can you claim at least {pct(t)} success? ({pct(conf)} confidence)")
+        for name, episodes in ranked:
+            s, n = count(episodes)
+            label = f"{name:<{width}}  " if len(runs) > 1 else ""
+            print(f"   {label}{claim_verdict(s, n, t, conf)}")
+
+    if len(runs) == 1:
+        print()
+        print("To check one checkpoint against another: python howsure.py lerobot run_a run_b")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
@@ -540,6 +840,12 @@ def main():
     sc.add_argument("--lower-is-better", action="store_true", help="for scores like time or error")
     sc.add_argument("--seed", type=int, default=0, help="random seed, so results repeat exactly (default 0)")
     sc.set_defaults(func=cmd_scores)
+
+    lr = sub.add_parser("lerobot", help="read lerobot-eval results directly (one run, or compare two)")
+    lr.add_argument("runs", nargs="+", help="folder that lerobot-eval wrote (its --output_dir), or an eval_info.json file")
+    lr.add_argument("--target", type=float, help="also check if you can claim this success rate, e.g. 0.9")
+    lr.add_argument("--all-tasks", action="store_true", help="list every task instead of the first 15")
+    lr.set_defaults(func=cmd_lerobot)
 
     args = parser.parse_args()
     try:

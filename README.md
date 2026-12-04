@@ -2,7 +2,7 @@
 
 **How sure can you be about a robot test result?**
 
-"My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) is really better than another, and why your robot fails.
+"My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) is really better than another, and why your robot fails. It reads `lerobot-eval` results directly.
 
 One Python file. No packages to install.
 
@@ -47,7 +47,7 @@ pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0. 
 
 Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
 
-## The six commands
+## The seven commands
 
 **range**: what is the real success rate?
 ```
@@ -122,6 +122,39 @@ SCORES: example_scores.csv  (60 tries, 95% confidence, higher is better)
 ```
 `example_scores.csv` is made-up data to show the output. The file has columns `brain` and `score` (`reward`, `return`, `value`, `distance` and `time` also work). Add `--lower-is-better` for things like time or error.
 
+**lerobot**: read `lerobot-eval` results directly, with no CSV.
+```
+python howsure.py lerobot outputs/eval/my_run
+```
+Point it at the folder `lerobot-eval` wrote (its `--output_dir`, the one holding `eval_info.json`). You get the overall range, a table of success per task, and with `--target 0.9` the same YES / NOT YET / NO answer as the report.
+
+Give it two folders to check one checkpoint against another:
+```
+python howsure.py lerobot example_lerobot/checkpoint_new example_lerobot/checkpoint_old
+LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confidence)
+
+1. Overall success per run
+   checkpoint_new    68 of 90   =  75.6%   probably 65.8% to 83.3%
+   checkpoint_old    60 of 90   =  66.7%   probably 56.4% to 75.5%
+
+2. Is the top run really the best?  checkpoint_new vs checkpoint_old
+   Both runs used the same 90 seeds, so each episode is compared with its twin.
+   Both succeeded: 58    Both failed: 20
+   Only checkpoint_new succeeded: 10    Only checkpoint_old succeeded: 2
+   Chance the gap is just luck: 0.039  (matched episodes)
+   Ignoring the matching it would be 0.250.
+   Verdict: checkpoint_new is really better than checkpoint_old.
+
+3. Where they differ  (3 tasks, biggest gaps first)
+   task        checkpoint_new  checkpoint_old  gap
+   tabletop_2  23 of 30        18 of 30        +17 points   push the cube to the marked square
+   tabletop_1  17 of 30        15 of 30        +7 points   stack the blue cube on the red cube
+   tabletop_0  28 of 30        27 of 30        +3 points   pick up the red cube and put it in the bowl
+```
+The `example_lerobot` runs are made-up data to show the output. When both runs used the same seeds, every episode has a twin that started the same way, so howsure compares them one to one. That is a sharper test: in this example, treating the runs as unrelated gives 0.250 (could be luck), and matching them gives 0.039. `lerobot-eval` starts from seed 1000 unless you change it, so two runs with default settings are already matched. If you set `--seed`, use the same one for both checkpoints.
+
+`lerobot-eval` has saved a seed for every episode since November 2026. Results from older versions still work, with the plain unmatched comparison.
+
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%.
 
 ## Failure reasons
@@ -146,9 +179,11 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
 - **compare** uses Fisher's exact test, which works for the small numbers robot tests produce.
 - **plan** and `report --target` use the same rule as **need**, so a plan's pass rule and the report's YES always agree.
+- **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
 ## Data and thanks
 
 - [ArmnetBench](https://armnet.dev) for publishing every real SO-101 run.
+- [LeRobot](https://github.com/huggingface/lerobot), whose `lerobot-eval` saves each episode's result and seed, which is what makes the matched comparison possible.
 - Adam de Bloois for the [failure atlas](https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas). The failure reasons in the example come from his AI labeler.
