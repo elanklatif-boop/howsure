@@ -18,6 +18,11 @@ What it answers:
         "Here is a file of test runs. Give me the whole picture."
         One row per try. Columns: brain, success (1 or 0), reason (why it failed, can be blank).
 
+    python howsure.py plan --target 0.9 --out plan.csv
+        "I want to prove my robot hits 90%. Make me a test checklist."
+        Spreads the tries across your grid-sheet spots in shuffled order. Fill it in,
+        then run: python howsure.py report plan.csv --target 0.9
+
     python howsure.py scores runs.csv
         "My tries have a number, not pass/fail (reward, distance, time). Who is really best?"
         One row per try. Columns: brain, score. Add --lower-is-better for things like time.
@@ -157,8 +162,16 @@ def pick_column(header, options):
     return None
 
 
-def read_runs(path):
-    """Read a CSV of tries. Returns a list of (brain, success True/False, reason)."""
+SPOT_COLS = ("spot", "position", "start", "location")
+
+
+def read_runs(path, with_spot=False, blanks=None):
+    """
+    Read a CSV of tries. Returns a list of (brain, success True/False, reason),
+    or (brain, success, reason, spot) when with_spot is True.
+    Rows with an empty success cell are skipped (a checklist not filled in yet);
+    pass a list as blanks to count them.
+    """
     with open(path, newline="", encoding="utf-8-sig") as f:  # utf-8-sig copes with Excel files
         reader = csv.DictReader(f)
         if not reader.fieldnames:
@@ -166,6 +179,7 @@ def read_runs(path):
         brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
         success_col = pick_column(reader.fieldnames, SUCCESS_COLS)
         reason_col = pick_column(reader.fieldnames, REASON_COLS)
+        spot_col = pick_column(reader.fieldnames, SPOT_COLS)
         if success_col is None:
             raise ValueError(f"{path} needs a column called one of: {', '.join(SUCCESS_COLS)}")
         runs = []
@@ -176,19 +190,32 @@ def read_runs(path):
             elif raw in NO:
                 ok = False
             elif raw == "":
-                continue  # skip blank rows
+                if blanks is not None and any((v or "").strip() for v in row.values()):
+                    blanks.append(line_no)
+                continue  # skip rows not filled in yet
             else:
                 raise ValueError(f"line {line_no}: '{row.get(success_col)}' is not a success value (use 1 or 0)")
             brain = (row.get(brain_col) or "").strip() if brain_col else ""
             reason = (row.get(reason_col) or "").strip() if reason_col else ""
-            runs.append((brain or "all", ok, reason))
+            if with_spot:
+                spot = (row.get(spot_col) or "").strip() if spot_col else ""
+                runs.append((brain or "all", ok, reason, spot))
+            else:
+                runs.append((brain or "all", ok, reason))
     if not runs:
         raise ValueError(f"{path} has no tries in it")
     return runs
 
 
+def can_claim(failures, tries, target, confidence):
+    """True if seeing this few failures would be unlikely were the robot only at the target rate."""
+    return binom_cdf(failures, tries, 1 - target) <= 1 - confidence
+
+
 def cmd_report(args):
-    runs = read_runs(args.file)
+    blanks = []
+    rows = read_runs(args.file, with_spot=True, blanks=blanks)
+    runs = [(b, ok, r) for b, ok, r, _ in rows]
     conf = args.confidence
 
     totals = {}
@@ -206,11 +233,13 @@ def cmd_report(args):
         flag = "  <- under 20 tries, treat with care" if n < 20 else ""
         print(f"   {brain:<{width}}  {s:>4} of {n:<4} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}{flag}")
 
+    section = 2
     if len(ranked) >= 2:
         (a, (a_s, a_n)), (b, (b_s, b_n)) = ranked[0], ranked[1]
         p = fisher_two_sided(a_s, a_n, b_s, b_n)
         print()
-        print(f"2. Is the top brain really the best?  {a} vs {b}")
+        print(f"{section}. Is the top brain really the best?  {a} vs {b}")
+        section += 1
         print(f"   Chance the gap is just luck: {p:.3f}")
         if p < 1 - conf:
             print(f"   Verdict: {a} is really better than {b}.")
@@ -219,7 +248,8 @@ def cmd_report(args):
 
     failures = [reason or "(no reason given)" for _, ok, reason in runs if not ok]
     print()
-    print(f"3. Why it failed  ({len(failures)} failed tries)")
+    print(f"{section}. Why it failed  ({len(failures)} failed tries)")
+    section += 1
     if not failures:
         print("   No failures in this file.")
     else:
@@ -230,10 +260,45 @@ def cmd_report(args):
             lo, hi = success_range(k, len(failures), conf)
             print(f"   {reason:<20} {k:>4}  = {pct(k / len(failures)):>6} of failures   probably {pct(lo)} to {pct(hi)}")
 
+    spots = {}
+    for _, ok, _, spot in rows:
+        if spot:
+            s_, n_ = spots.get(spot, (0, 0))
+            spots[spot] = (s_ + ok, n_ + 1)
+    if len(spots) >= 2:
+        print()
+        print(f"{section}. Success by spot (does it only fail in certain places?)")
+        sw = max(len(k) for k in spots)
+        for spot, (s_, n_) in sorted(spots.items(), key=lambda kv: (kv[0][:1], int(kv[0][1:]) if kv[0][1:].isdigit() else 0, kv[0])):
+            lo, hi = success_range(s_, n_, conf)
+            print(f"   {spot:<{sw}}  {s_:>3} of {n_:<3} = {pct(s_ / n_):>6}   probably {pct(lo)} to {pct(hi)}")
+        if min(n_ for _, n_ in spots.values()) < 10:
+            print("   (Few tries per spot, so these ranges are wide: use them to find problem spots, not to prove anything.)")
+        section += 1
+
+    if args.target is not None:
+        t = args.target
+        print()
+        print(f"{section}. Can you claim at least {pct(t)} success? ({pct(conf)} confidence)")
+        for brain, (s_, n_) in ranked:
+            fails = n_ - s_
+            if can_claim(fails, n_, t, conf):
+                print(f"   {brain:<{width}}  YES. {fails} failure(s) in {n_} tries is enough to back up {pct(t)}.")
+                continue
+            extra = 0
+            while extra <= 100_000 and not can_claim(fails, n_ + extra, t, conf):
+                extra += 1
+            if s_ / n_ < t or extra > 100_000:
+                print(f"   {brain:<{width}}  NO. {fails} failure(s) in {n_} tries: this robot is probably below {pct(t)}.")
+            else:
+                print(f"   {brain:<{width}}  NOT YET. {fails} failure(s) in {n_} tries. {extra} more tries with no failures would do it.")
+
     print()
     s_all = sum(ok for _, ok, _ in runs)
     lo, hi = success_range(s_all, len(runs), conf)
     print(f"Overall: {s_all} of {len(runs)} = {pct(s_all / len(runs))}, probably {pct(lo)} to {pct(hi)}")
+    if blanks:
+        print(f"Note: {len(blanks)} planned tries are not filled in yet (left out above).")
 
 
 SCORE_COLS = ("score", "reward", "return", "value", "distance", "time")
@@ -378,6 +443,62 @@ def cmd_scores(args):
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
 
 
+SPOT_GROUPS = {
+    "training": [f"T{i}" for i in range(1, 10)],
+    "between": [f"I{i}" for i in range(1, 5)],
+    "outside": [f"E{i}" for i in range(1, 4)],
+}
+SPOT_GROUPS["all"] = SPOT_GROUPS["training"] + SPOT_GROUPS["between"] + SPOT_GROUPS["outside"]
+
+
+def parse_list(text):
+    return [x.strip() for x in text.split(",") if x.strip()]
+
+
+def make_plan(target, failures, confidence, spots, brains, seed):
+    """Returns (rows, tries_per_brain, per_spot, failures_allowed)."""
+    needed = tries_needed(target, failures, confidence)
+    per_spot = math.ceil(needed / len(spots))
+    total = per_spot * len(spots)
+    allowed = failures
+    while can_claim(allowed + 1, total, target, confidence):
+        allowed += 1  # rounding up to fill every spot evenly can buy an extra allowed failure
+    trials = [(brain, spot) for brain in brains for spot in spots for _ in range(per_spot)]
+    random.Random(seed).shuffle(trials)
+    rows = [{"run": i, "brain": b, "spot": sp, "success": "", "reason": "", "notes": ""} for i, (b, sp) in enumerate(trials, 1)]
+    return rows, total, per_spot, allowed
+
+
+def cmd_plan(args):
+    if not 0 < args.target < 1:
+        raise ValueError("--target must be between 0 and 1, e.g. 0.9")
+    spots = SPOT_GROUPS.get(args.spots.lower()) or parse_list(args.spots)
+    if not spots:
+        raise ValueError("--spots needs a group (training, between, outside, all) or a list like T1,T2,T3")
+    if len(set(spots)) != len(spots):
+        raise ValueError("--spots lists the same spot twice")
+    brains = parse_list(args.brains) or ["robot"]
+    rows, total, per_spot, allowed = make_plan(args.target, args.failures, args.confidence, spots, brains, args.seed)
+    with open(args.out, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["run", "brain", "spot", "success", "reason", "notes"])
+        w.writeheader()
+        w.writerows(rows)
+
+    print(f"PLAN: prove at least {pct(args.target)} success ({pct(args.confidence)} confidence)")
+    print()
+    print(f"Tries per brain: {total}  ({per_spot} at each of {len(spots)} spots: {', '.join(spots)})")
+    if len(brains) > 1:
+        print(f"Brains: {', '.join(brains)}  ({total * len(brains)} tries in all, mixed together)")
+    print(f"Pass rule: at most {allowed} failure(s) in {total} tries means you can claim at least {pct(args.target)}.")
+    print(f"Order is shuffled so easy and hard spots don't bunch up (seed {args.seed}, same seed gives the same order).")
+    print()
+    print(f"Wrote {args.out}. For each run, put the robot's object on that spot, run it, then fill in:")
+    print("   success: 1 if it worked, 0 if not")
+    print("   reason:  if it failed, the first thing that went wrong (missed_grasp, dropped, ...)")
+    print()
+    print(f"Then: python howsure.py report {args.out} --target {args.target}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
@@ -401,8 +522,18 @@ def main():
     c.set_defaults(func=cmd_compare)
 
     rp = sub.add_parser("report", help="full picture from a CSV file of tries")
-    rp.add_argument("file", help="CSV with columns brain, success, reason")
+    rp.add_argument("file", help="CSV with columns brain, success, reason (spot is optional)")
+    rp.add_argument("--target", type=float, help="also check if you can claim this success rate, e.g. 0.9")
     rp.set_defaults(func=cmd_report)
+
+    pl = sub.add_parser("plan", help="make a shuffled test checklist to prove a success rate")
+    pl.add_argument("--target", type=float, required=True, help="success rate to prove, e.g. 0.9")
+    pl.add_argument("--failures", type=int, default=0, help="failures you allow (default 0; allowing 1 means more tries)")
+    pl.add_argument("--spots", default="training", help="training (T1-T9), between (I1-I4), outside (E1-E3), all, or a list like T1,T5,E2")
+    pl.add_argument("--brains", default="", help="names to test, comma separated, e.g. act,smolvla (default: one robot)")
+    pl.add_argument("--seed", type=int, default=0, help="shuffle seed (default 0)")
+    pl.add_argument("--out", default="plan.csv", help="checklist file to write (default plan.csv)")
+    pl.set_defaults(func=cmd_plan)
 
     sc = sub.add_parser("scores", help="averages with ranges, when each try has a number")
     sc.add_argument("file", help="CSV with columns brain, score")

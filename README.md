@@ -47,7 +47,7 @@ pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0. 
 
 Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
 
-## The five commands
+## The six commands
 
 **range**: what is the real success rate?
 ```
@@ -93,6 +93,18 @@ python get_atlas.py
 python howsure.py report atlas_runs.csv
 ```
 
+**plan**: make a test checklist before you start.
+```
+python howsure.py plan --target 0.9 --out plan.csv
+```
+It works out how many tries you need to back up the target, spreads them evenly across the spots on your test area, and shuffles the order so easy and hard spots don't bunch together. You get a CSV with one row per try and empty `success` and `reason` columns to fill in as you go. The default spots are `T1` to `T9`; use `--spots all`, `--spots outside`, or your own list like `--spots A,B,C`. Use `--brains act,smolvla` to test several in one mixed-up order.
+
+When it's filled in:
+```
+python howsure.py report plan.csv --target 0.9
+```
+The report then also shows success by spot, and a clear YES / NOT YET / NO on whether you can claim the target. NOT YET tells you how many more tries would get you there.
+
 **scores**: when each try has a number instead of pass/fail (reward, distance, time).
 ```
 python howsure.py scores example_scores.csv
@@ -133,6 +145,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **range** uses the Wilson score interval, which stays sensible at 0 of n and n of n.
 - **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
 - **compare** uses Fisher's exact test, which works for the small numbers robot tests produce.
+- **plan** and `report --target` use the same rule as **need**, so a plan's pass rule and the report's YES always agree.
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
 ## Data and thanks
