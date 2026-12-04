@@ -128,17 +128,9 @@ python howsure.py lerobot outputs/eval/my_run
 ```
 Point it at the folder `lerobot-eval` wrote (its `--output_dir`, the one holding `eval_info.json`). You get the overall range, a table of success per task, and with `--target 0.9` the same YES / NOT YET / NO answer as the report.
 
-Try it on the example run in this repo:
-```
-python howsure.py lerobot example_lerobot/checkpoint_new
-```
-
 Give it two folders to check one checkpoint against another:
 ```
-python howsure.py lerobot outputs/eval/run_a outputs/eval/run_b
-```
-Here is what that looks like for two made-up checkpoints that ran the same 90 starting positions:
-```
+python howsure.py lerobot example_lerobot/checkpoint_new example_lerobot/checkpoint_old
 LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confidence)
 
 1. Overall success per run
@@ -159,7 +151,7 @@ LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confi
    tabletop_1  17 of 30        15 of 30        +7 points   stack the blue cube on the red cube
    tabletop_0  28 of 30        27 of 30        +3 points   pick up the red cube and put it in the bowl
 ```
-When both runs used the same seeds, every episode has a twin that started the same way, so howsure compares them one to one. That is a sharper test: in this example, treating the runs as unrelated gives 0.250 (could be luck), and matching them gives 0.039. `lerobot-eval` starts from seed 1000 unless you change it, so two runs with default settings are already matched. If you set `--seed`, use the same one for both checkpoints.
+The `example_lerobot` runs are made-up data to show the output. When both runs used the same seeds, every episode has a twin that started the same way, so howsure compares them one to one. That is a sharper test: in this example, treating the runs as unrelated gives 0.250 (could be luck), and matching them gives 0.039. `lerobot-eval` starts from seed 1000 unless you change it, so two runs with default settings are already matched. If you set `--seed`, use the same one for both checkpoints.
 
 `lerobot-eval` has saved a seed for every episode since November 2026. Results from older versions still work, with the plain unmatched comparison.
 
