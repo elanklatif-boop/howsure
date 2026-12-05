@@ -62,7 +62,7 @@ for bad in ["brain,score\na,fast\n", "brain,score\na,nan\n", "brain,result\na,1\
     except ValueError: check("bad_csv", True)
 def run(*a):
     p = subprocess.run([sys.executable, os.path.join(ROOT, "howsure.py"), *a], capture_output=True, text=True); return p.returncode, p.stdout + p.stderr
-c, o = run("scores", os.path.join(ROOT, "example_scores.csv")); check("cli", c == 0 and "A is really better" in o, o)
+c, o = run("scores", os.path.join(ROOT, "example_scores.csv")); check("cli", c == 0 and "A is better" in o, o)
 c2, o2 = run("scores", os.path.join(ROOT, "example_scores.csv")); check("repeatable", o == o2)
 c, o = run("scores", write("brain,score\nx,1\ny,2\ny,3\n")); check("cli_one_try", c == 0 and "need 2+ tries" in o and "Traceback" not in o, o)
 c, o = run("scores", write("score\n1\n2\n3\n")); check("cli_no_brain", c == 0 and "all" in o, o)

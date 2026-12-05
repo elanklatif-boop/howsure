@@ -34,7 +34,7 @@ for args, needle in bad:
     c, o, e = run(*args)
     ok(c != 0 and needle in e and "Traceback" not in e and "Traceback" not in o, f"{args} -> {(o + e)[-220:]}")
 good = [(["range", "0", "5"], "0 of 5 = 0%"), (["range", "5", "5"], "No failures seen"), (["compare", "0", "10", "0", "10"], "1.000"),
-        (["compare", "10", "10", "10", "10"], "1.000"), (["compare", "10", "10", "0", "10"], "A is really better"),
+        (["compare", "10", "10", "10", "10"], "1.000"), (["compare", "10", "10", "0", "10"], "A is better"),
         (["need", "0.5"], "you need 5 tries"), (["--confidence", "0.99", "need", "0.9"], "you need 44 tries"),
         (["scores", f("one.csv", "brain,score\na,1\n")], "need 2+ tries"), (["report", two], "2 of 2")]
 for args, needle in good:

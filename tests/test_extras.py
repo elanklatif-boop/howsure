@@ -93,7 +93,8 @@ ok("add up to more than the 4 failed tries" in o and "add up to more than the 4 
 ok("<th>What went wrong</th>" in page and "First thing that went wrong" not in page, "the table heading no longer says 'first'")
 ok("collision: 2 of 100 tries = 2%" in o, "a rare failure listed second is still counted")
 c, o, e = run("ship", p, "--target", "0.9", "--rare", "collision=0.1", "--rare", "dropped=0.1", "--out", "none")
-ok(c == 0 and "collision: 2 of 100" in o and "dropped: 2 of 100" in o and o.count("YES") >= 3, "limits work on reasons that share a try")
+ok(c == 0 and "collision: 2 of 100" in o and "dropped: 2 of 100" in o, "reasons that share a try are each counted")
+ok(o.count("limit 10%: NOT YET") == 2 and "Verdict: NOT YET" in o, "a limit counted only from failure reasons can't be met (no YES from missing records)")
 single = write("ship_single.csv", [{"brain": "act", "success": 0 if i < 3 else 1, "reason": "dropped" if i < 3 else ""} for i in range(60)])
 c, o, e = run("ship", single, "--target", "0.9", "--out", "single.html")
 page = open(os.path.join(D, "single.html")).read()
@@ -157,10 +158,10 @@ c, o, e = run("ship", p, "--target", "0.7", "--out", "falling.html")
 page = open(os.path.join(D, "falling.html")).read()
 ok(c == 0 and "Drift:     HEADS UP. The success rate dropped" in o and "If that is not the order they were run in, ignore this." in o, "ship flags it on the terminal")
 ok("<b>Heads up: The success rate dropped during the test: first half 30 of 30, second half 20 of 30." in page, "and on the page, next to the verdict")
-ok(f"Chance that is just luck: {fisher_exact([[30, 0], [20, 10]])[1]:.3f}" in page, "with scipy's number")
+ok(f"(p = {fisher_exact([[30, 0], [20, 10]])[1]:.3f})" in page and "If nothing had changed, a gap this big would show up" in page, "with scipy's number, said the right way round")
 ok("Order used: the run column." in page, "the page says which order it used")
 tiny = hs.drift_check([True] * 60 + [i % 3 != 0 for i in range(60)])
-ok(tiny["luck"] < 0.0005 and "just luck: under 0.001." in hs.drift_line(tiny) and "0.000" not in hs.drift_line(tiny), "a tiny chance is never printed as 0.000")
+ok(tiny["luck"] < 0.0005 and "under 0.1% of the time (p = under 0.001)" in hs.drift_line(tiny) and "0.000" not in hs.drift_line(tiny), "a tiny p is never printed as 0.000")
 
 # the same tries shuffled into a different order: same counts, same verdict, no heads-up needed
 mixed = falling[:]; random.Random(3).shuffle(mixed)
@@ -244,6 +245,56 @@ ok(c2 == 0 and verdict(o2) == verdict(o) and re.search(r"SHA-256 starts (\w+)", 
 c, o, e = run("ship", lr_dir, "--target", "0.5", "--out", "none")
 want = hashlib.sha256(open(hs.find_eval_info(lr_dir), "rb").read()).hexdigest()[:12]
 ok(c == 0 and f"SHA-256 starts {want}." in o, "a lerobot folder is fingerprinted by its eval_info.json")
+
+# ---------- 7. p-values said the right way round ----------
+# A p-value is how often a gap this big shows up when there is NO real difference. It is not the chance the gap is luck.
+for args in (["compare", "13", "30", "10", "30"], ["compare", "16", "20", "8", "20"], ["report", os.path.join(ROOT, "example_runs.csv")],
+             ["scores", os.path.join(ROOT, "example_scores.csv")], ["lerobot", os.path.join(ROOT, "example_lerobot", "checkpoint_new"), os.path.join(ROOT, "example_lerobot", "checkpoint_old")],
+             ["report", os.path.join(D, "falling.csv")], ["ship", os.path.join(D, "falling.csv"), "--target", "0.7", "--out", "none"]):
+    c, o, e = run(*args)
+    ok(c == 0 and "just luck" not in o.lower() and "really better" not in o, f"old p-value wording is gone from {args[0]}")
+c, o, e = run("compare", "13", "30", "10", "30")
+want = fisher_exact([[13, 17], [10, 20]])[1]
+ok(f"If A and B were equally good, a gap this big would still show up {hs.pct(want)} of the time (p = {want:.3f})." in o, "compare says what p means, matching scipy")
+for readme_line in open(os.path.join(ROOT, "README.md"), encoding="utf-8"):
+    ok("just luck" not in readme_line.lower() and "really better" not in readme_line, f"README uses the new wording: {readme_line[:60]}")
+
+# near the bar, the share and the p printed must never contradict the verdict
+for _ in range(100000):
+    alpha = rng.choice([0.05, 0.01, 0.1])
+    p = rng.uniform(alpha - 0.002, alpha + 0.002) if rng.random() < 0.7 else rng.random()
+    share, shown = hs.how_often(p, alpha), hs.luck(p, alpha)
+    sv = 0 if share.startswith("under") else float(share[:-1]) / 100
+    lv = 0 if shown.startswith("under") else float(shown)
+    ok((p < alpha) == (sv < alpha) == (lv < alpha), f"p={p} alpha={alpha}: '{share}' and '{shown}' agree with the verdict")
+for a_s, a_n, b_s, b_n in [(16, 20, 8, 20), (13, 30, 10, 30), (20, 20, 14, 20), (9, 10, 7, 10)]:
+    c, o, e = run("compare", str(a_s), str(a_n), str(b_s), str(b_n))
+    p = fisher_exact([[a_s, a_n - a_s], [b_s, b_n - b_s]])[1]
+    ok(("is better" in o) == (p < 0.05) and ("not sure yet" in o) == (p >= 0.05), f"verdict follows p={p:.4f}")
+
+# ---------- 8. a rare-failure limit needs its own column to be met ----------
+for trial in range(300):
+    n = rng.randint(30, 400)
+    k = min(n, rng.choice([0, 0, 1, 2, rng.randint(0, 40)]))
+    rows = [{"brain": "act", "success": 1, "reason": ""} for _ in range(n)]
+    for i in rng.sample(range(n), k):
+        rows[i].update(success=0, reason=rng.choice(["collision", "collision; dropped", "dropped; collision"]))
+    limit = rng.choice([0.01, 0.02, 0.05, 0.1, 0.2])
+    p = write("rare_reason.csv", rows)
+    c, o, e = run("ship", p, "--target", "0.5", "--rare", f"collision={limit:g}", "--out", "none")
+    line = next(l for l in o.splitlines() if l.strip().startswith("collision:"))
+    from_column = hs.judge(n - k, n, 1 - limit, 0.95)
+    ok(c == 0 and "YES" not in line, f"no YES from reasons alone ({k} of {n}, limit {limit}): {line}")
+    ok(line.endswith("NO") == (from_column == "NO"), "a NO from reasons stands, since the true count can only be higher")
+    ok("Verdict: YES" not in o, "the overall verdict can't be YES either")
+    # the same tries with a real collision column CAN reach YES
+    with_col = [dict(r, collision=int("collision" in r["reason"])) for r in rows]
+    c, o2, e = run("ship", write("rare_col.csv", with_col), "--target", "0.5", "--rare", f"collision={limit:g}", "--out", "none")
+    line2 = next(l for l in o2.splitlines() if l.strip().startswith("collision:"))
+    ok(line2.endswith(from_column), f"with a column the limit is judged normally: {line2} vs {from_column}")
+c, o, e = run("ship", write("rr.csv", [{"brain": "a", "success": 1, "reason": ""} for _ in range(400)]), "--target", "0.9", "--rare", "collision=0.05", "--out", "rr.html")
+page = open(os.path.join(D, "rr.html")).read()
+ok("Verdict: NOT YET" in o and "needs its own column" in o and "needs its own column" in page, "the page says why: the limit needs its own column")
 
 print(f"steady robot: false drift heads-up at most {100 * worst_alarm:.1f}% of the time (must be at most 5%); 95% -> 60% drop caught {100 * caught / SIMS:.0f}%")
 print(f"All {checks} extras checks passed.")
