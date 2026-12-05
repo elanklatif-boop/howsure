@@ -2,7 +2,7 @@
 
 **How sure can you be about a robot test result?**
 
-"My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) is really better than another, and why your robot fails. It reads `lerobot-eval` results directly, walks you through a test on a real arm, and gives one verdict on whether the robot is ready: YES, NOT YET or NO.
+"My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) beats another or the gap could just be chance, and why your robot fails. It reads `lerobot-eval` results directly, walks you through a test on a real arm, and gives one verdict on whether the robot is ready: YES, NOT YET or NO.
 
 One Python file. No packages to install.
 
@@ -34,7 +34,7 @@ This is the report on 255 real block-stacking runs from Adam de Bloois's [Armnet
    act           0 of 30   =     0%   probably 0% to 11.4%
 
 2. Is the top brain really the best?  pi0.5 vs pi0
-   Chance the gap is just luck: 0.596
+   If they were equally good, a gap this big would still show up 59.6% of the time (p = 0.596).
    Verdict: not sure yet. pi0.5 and pi0 could be equally good. Run more tries.
 
 3. Why it failed  (218 failed tries)
@@ -43,7 +43,7 @@ This is the report on 255 real block-stacking runs from Adam de Bloois's [Armnet
    ...
 ```
 
-pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0. "Chance the gap is just luck: 0.596" means that if the two were equally good, a gap this big or bigger would still turn up about 60% of the time. Under 0.05 is when you can call a winner. And 0 of 30 does not mean "never": it means "probably under 11%".
+pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0: if the two were equally good, a gap this big or bigger would still turn up about 60% of the time. That is what p = 0.596 means. It is not the chance that the gap is luck. Under 0.05 is when you can call a winner. These two were picked because they came top, so treat the comparison as a first look, not a test planned in advance. And 0 of 30 does not mean "never": the real rate could still be as high as 11.4%.
 
 Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
 
@@ -66,11 +66,11 @@ python howsure.py need 0.95 --failures 1
 you need 93 tries with at most 1 failure(s).
 ```
 
-**compare**: is brain A really better than brain B?
+**compare**: does brain A beat brain B, or could the gap be chance?
 ```
 python howsure.py compare 16 20 8 20
-Chance a gap this big is just luck: 0.022
-Verdict: A is really better (95% confidence).
+If A and B were equally good, a gap this big would still show up 2.2% of the time (p = 0.022).
+Verdict: A is better. Equally good brains would show a gap this big less than 5% of the time.
 ```
 
 **report**: the whole picture from a file of test runs.
@@ -121,8 +121,8 @@ SCORES: example_scores.csv  (60 tries, 95% confidence, higher is better)
 
 2. Is the top brain really the best?  A vs B
    Gap in averages: 3.27  (probably 0.92 to 5.68)
-   Chance the gap is just luck: 0.011
-   Verdict: A is really better than B.
+   If they were equally good, a gap in averages this big would still show up 1.1% of the time (p = 0.011).
+   Verdict: A is better than B.
 ```
 `example_scores.csv` is made-up data to show the output. The file has columns `brain` and `score` (`reward`, `return`, `value`, `distance` and `time` also work). Add `--lower-is-better` for things like time or error.
 
@@ -145,9 +145,9 @@ LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confi
    Both runs used the same 90 seeds, so each episode is compared with its twin.
    Both succeeded: 58    Both failed: 20
    Only checkpoint_new succeeded: 10    Only checkpoint_old succeeded: 2
-   Chance the gap is just luck: 0.039  (matched episodes)
-   Ignoring the matching it would be 0.250.
-   Verdict: checkpoint_new is really better than checkpoint_old.
+   If they were equally good, a gap this big would still show up 3.9% of the time (p = 0.039).  (matched episodes)
+   Ignoring the matching, p would be 0.250.
+   Verdict: checkpoint_new is better than checkpoint_old.
 
 3. Where they differ  (3 tasks, biggest gaps first)
    task        checkpoint_new  checkpoint_old  gap
@@ -192,7 +192,7 @@ It also writes `ship_report.html`, one page you can open in a browser, print or 
 ![One-page ship report: verdict NOT YET, measured 96.7%, true rate at least 89.8% and at most 99.5%, against a 90% target](docs/ship_report.png)
 
 - It takes the same file as `report`, or a `lerobot-eval` folder. If the file has several brains, pick one with `--brain NAME`.
-- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try, and it warns you that this can undercount.
+- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try. That can undercount, so a limit counted this way can come out NO or NOT YET but never YES: missing records are not proof it didn't happen.
 - **Drift.** If the success rate was clearly different in the second half of the test than in the first, the report says "Heads up" next to the verdict. The verdict itself does not change, but something about the robot or the setup probably did, so find out what before you trust it.
 - **Audit line.** The bottom of the page names the howsure version, when the page was made, the data file with the start of its SHA-256 fingerprint, and the command to run again. Anyone holding the same file can check that the page really came from it: change one cell and the fingerprint changes.
 - `--conditions "SO-101, red cube, desk lamp"` prints what you tested on the page. The verdict only covers those conditions. It is evidence about reliability, not a safety certification.

@@ -193,10 +193,10 @@ def cmd_compare(args):
     b_lo, b_hi = success_range(args.b_succ, args.b_tries, args.confidence)
     print(f"A: {args.a_succ} of {args.a_tries} = {pct(a_rate)}  (probably {pct(a_lo)} to {pct(a_hi)})")
     print(f"B: {args.b_succ} of {args.b_tries} = {pct(b_rate)}  (probably {pct(b_lo)} to {pct(b_hi)})")
-    print(f"Chance a gap this big is just luck: {p:.3f}")
+    print(gap_line(p, 1 - args.confidence, "A and B were equally good"))
     if p < 1 - args.confidence:
         better = "A" if a_rate > b_rate else "B"
-        print(f"Verdict: {better} is really better ({pct(args.confidence)} confidence).")
+        print(f"Verdict: {better} is better. Equally good brains would show a gap this big less than {pct(1 - args.confidence)} of the time.")
     else:
         print("Verdict: not sure yet. The gap could be luck. Run more tries before claiming a difference.")
 
@@ -422,9 +422,9 @@ def cmd_report(args):
         print()
         print(f"{section}. Is the top brain really the best?  {a} vs {b}")
         section += 1
-        print(f"   Chance the gap is just luck: {p:.3f}")
+        print(f"   {gap_line(p, 1 - conf)}")
         if p < 1 - conf:
-            print(f"   Verdict: {a} is really better than {b}.")
+            print(f"   Verdict: {a} is better than {b}.")
         else:
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
 
@@ -623,9 +623,9 @@ def cmd_scores(args):
         print()
         print(f"2. Is the top brain really the best?  {a} vs {b}")
         print(f"   Gap in averages: {num(mean(xa) - mean(xb))}  (probably {num(lo)} to {num(hi)})")
-        print(f"   Chance the gap is just luck: {p:.3f}")
+        print(f"   {gap_line(p, 1 - conf, gap='a gap in averages this big')}")
         if p < 1 - conf:
-            print(f"   Verdict: {a} is really better than {b}.")
+            print(f"   Verdict: {a} is better than {b}.")
         else:
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
 
@@ -795,9 +795,34 @@ def match_by_seed(a, b):
     return None, len(shared)
 
 
-def luck(p):
-    """0.064 stays 0.064, but a tiny chance is never shown as a misleading 0.000."""
-    return "under 0.001" if p < 0.0005 else f"{p:.3f}"
+def luck(p, alpha=None):
+    """
+    The p-value as text. 0.064 stays 0.064, a tiny one is never shown as a misleading 0.000,
+    and one just under the bar (0.0496 with a 0.05 bar) is never rounded up to look like it misses.
+    """
+    if p < 0.0005:
+        return "under 0.001"
+    if alpha is not None and p < alpha <= round(p, 3):
+        return f"{math.floor(p * 1e4) / 1e4:.4f}"  # cut, not rounded, so it stays under the bar
+    return f"{p:.3f}"
+
+
+def gap_line(p, alpha, if_same="they were equally good", gap="a gap this big"):
+    """
+    What a p-value means, said the right way round: how often a gap this big would show up
+    if there were really no difference. (It is NOT the chance that the gap is luck.)
+    """
+    return f"If {if_same}, {gap} would still show up {how_often(p, alpha)} of the time (p = {luck(p, alpha)})."
+
+
+def how_often(p, alpha=None):
+    """A p-value as a share of the time, matching the p printed beside it (0.596 -> 59.6%)."""
+    if p < 0.0005:  # the same cut-off luck() uses, so the two never disagree
+        return "under 0.1%"
+    share = pct(p)
+    if alpha is not None and p < alpha and float(share[:-1]) >= 100 * alpha:  # 4.996% must not read as 5%
+        share = f"{math.floor(p * 1e4) / 100:.2f}%"
+    return share
 
 
 def short_names(paths):
@@ -874,11 +899,11 @@ def cmd_lerobot(args):
             print(f"   Both runs used the same {len(pairs)} seeds, so each episode is compared with its twin.")
             print(f"   Both succeeded: {both}    Both failed: {neither}")
             print(f"   Only {a} succeeded: {only_a}    Only {b} succeeded: {only_b}")
-            print(f"   Chance the gap is just luck: {luck(p)}  (matched episodes)")
-            print(f"   Ignoring the matching it would be {luck(unmatched_p)}.")
+            print(f"   {gap_line(p, 1 - conf)}  (matched episodes)")
+            print(f"   Ignoring the matching, p would be {luck(unmatched_p, 1 - conf)}.")
         else:
             p = unmatched_p
-            print(f"   Chance the gap is just luck: {luck(p)}")
+            print(f"   {gap_line(p, 1 - conf)}")
             if lined_up:
                 print(f"   (Only {lined_up} episodes share a task and seed, so they can't be matched one to one.)")
             else:
@@ -887,7 +912,7 @@ def cmd_lerobot(args):
         if a_s / a_n == b_s / b_n:
             print(f"   Verdict: no gap at all. {a} and {b} scored the same.")
         elif p < 1 - conf:
-            print(f"   Verdict: {a} is really better than {b}.")
+            print(f"   Verdict: {a} is better than {b}.")
         else:
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more episodes.")
 
@@ -1026,8 +1051,8 @@ def drift_line(drift):
     if not drift["moved"]:
         return f"No sign the robot changed during the test ({halves})."
     way = "dropped" if b / bn < a / an else "rose"
-    return (f"The success rate {way} during the test: {halves}. Chance that is just luck: {luck(drift['luck'])}. "
-            f"Find out what changed before trusting the verdict.")
+    return (f"The success rate {way} during the test: {halves}. If nothing had changed, a gap this big would show up "
+            f"{how_often(drift['luck'])} of the time (p = {luck(drift['luck'])}). Find out what changed before trusting the verdict.")
 
 
 def read_rows(path, blanks=None):
@@ -1172,7 +1197,13 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
                  "worst": at_most(k, tries, confidence), "verdict": None, "settle": None}
         if limit is not None:
             event["verdict"] = judge(tries - k, tries, 1 - limit, confidence)  # "no event" plays the part of success
-            if event["verdict"] == "NOT YET":
+            if source == "reason" and event["verdict"] != "NO":
+                # A reason is only written for a failed try, so a collision on a try that still worked is never
+                # counted. Missing records are not evidence it didn't happen: a NO stands, a YES can't be earned.
+                event["verdict"] = "NOT YET"
+                event["settle"] = (f"Counting {name} from failure reasons can miss it, so this limit can't be met that way. "
+                                   f"Add a {name} column (1 or 0 for every try) to settle it.")
+            elif event["verdict"] == "NOT YET":
                 clean = clean_tries_to_yes(k, tries, 1 - limit, confidence)
                 event["settle"] = (f"{more_tries(clean)} with no {name} would settle it as YES." if clean is not None
                                    else f"More than 100,000 more tries with no {name} would be needed.")
@@ -1208,8 +1239,12 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
         why = (f"The true success rate could be anywhere from {pct_floor(low, target)} to {pct_ceil(high, target)}. "
                f"The {pct(target)} target is inside that range, so these tests can't say yes or no yet.")
     else:
-        open_ones = ", ".join(e["name"] for e in events if e["verdict"] == "NOT YET")
-        why = f"The success target is met, but there are not enough tries yet to back up the limit on: {open_ones}."
+        open_ones = [e for e in events if e["verdict"] == "NOT YET"]
+        names = ", ".join(e["name"] for e in open_ones)
+        if all(e["source"] == "reason" for e in open_ones):
+            why = f"The success target is met, but the limit on {names} needs its own column: failure reasons alone can miss it."
+        else:
+            why = f"The success target is met, but there are not enough tries yet to back up the limit on: {names}."
 
     reasons, several = {}, False
     if any(r["reason"] for r in rows if not r["ok"]):  # with no reasons written down there is nothing to break down
@@ -1793,7 +1828,7 @@ def main():
     n.add_argument("--failures", type=int, default=0, help="failures you allow (default 0)")
     n.set_defaults(func=cmd_need)
 
-    c = sub.add_parser("compare", help="is model A really better than model B?")
+    c = sub.add_parser("compare", help="does model A beat model B, or could the gap be chance?")
     c.add_argument("a_succ", type=int)
     c.add_argument("a_tries", type=int)
     c.add_argument("b_succ", type=int)
