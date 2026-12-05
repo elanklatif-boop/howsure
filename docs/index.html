@@ -3,115 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>howsure: what your robot test results actually prove</title>
-<meta name="description" content="howsure tells robot teams what their test results prove, how many tries they still need, and when to stop. One Python file, open source.">
+<title>howsure: how many robot tests are enough? Check your robot policy's success rate</title>
+<meta name="description" content="Check what a robot policy's success rate really proves: exact ranges, how many trials you need, A vs B comparisons and a ship verdict. Free and open source.">
+<link rel="canonical" href="https://howsure.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/">
+<meta property="og:title" content="Your robot passed 58 of 60 tests. Can you claim 90%?">
+<meta property="og:description" content="howsure tells robot teams what their test results actually prove, how many more trials they need, and when they can stop.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="58 of 60 tries shown as dots, a range bar from 89.8% to 99.5% and the verdict NOT YET.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"howsure",
+"url":"https://howsure.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Python 3)",
+"description":"Checks what a robot policy's test results prove: exact success rate ranges, how many trials are needed, whether one policy beats another, and a YES, NOT YET or NO ship verdict. Reads CSV files and lerobot-eval output.",
+"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+"license":"https://opensource.org/licenses/MIT","sameAs":["https://github.com/elanklatif-boop/howsure"],
+"author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"}}
+</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many trials do I need to evaluate a robot policy?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it's 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials."}}, {"@type": "Question", "name": "Is a 20-trial success rate meaningful?", "acceptedAnswer": {"@type": "Answer", "text": "Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only shows it's above 83.9%."}}, {"@type": "Question", "name": "How can I tell if one robot policy is really better than another?", "acceptedAnswer": {"@type": "Answer", "text": "Check whether the gap could be chance. howsure uses Fisher's exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn't enough: if the two were equally good, a gap that big would still show up 59.6% of the time."}}, {"@type": "Question", "name": "Does howsure work with LeRobot?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Point it at a lerobot-eval output folder and it reads each episode's result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials."}}, {"@type": "Question", "name": "Is howsure free, and does my data leave my computer?", "acceptedAnswer": {"@type": "Answer", "text": "It's free and open source under the MIT license. It's one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
   --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4;
-  --worked: #2E62D9; --failed: #C0264B; --amber: #D99A00; --code: #E9EDF2;
+  --worked: #2E62D9; --failed: #C0264B; --caution: #FFD400; --code: #E9EDF2; --soft: #9DB4EC;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink);
   font: 18px/1.6 "Atkinson Hyperlegible", system-ui, sans-serif; }
-main { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.5rem 4rem; }
+main { max-width: 46rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
 a { color: var(--worked); text-underline-offset: 3px; }
-a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
-.name { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; margin: 0 0 3rem; }
-.name a { color: var(--ink); text-decoration: none; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none;
+  font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+
 h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1.25rem; max-width: 15ch; }
-.lead { font-size: 1.2rem; color: var(--slate); max-width: 36rem; margin: 0 0 2.5rem; }
+.lead { font-size: 1.2rem; color: var(--slate); max-width: 36rem; margin: 0 0 2.25rem; }
 .lead strong { color: var(--ink); }
 
-/* the 60 tries */
-figure { margin: 0 0 4rem; }
+/* the calculator */
+.calc { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.5rem 1.5rem 1.6rem; margin: 0 0 1rem; }
+.ask { font-size: 1.15rem; margin: 0 0 .35rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .5rem; }
+.ask label { display: inline-flex; align-items: baseline; gap: .5rem; }
+.ask input { font: 700 1.15rem/1.2 "JetBrains Mono", ui-monospace, monospace; color: var(--ink); width: 5.2ch; text-align: center;
+  padding: .3rem .2rem; border: 0; border-bottom: 2px solid var(--worked); background: var(--code); border-radius: 6px 6px 0 0;
+  -moz-appearance: textfield; }
+.ask input#target { width: 4.6ch; }
+.ask input::-webkit-outer-spin-button, .ask input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.hint { color: var(--slate); font-size: .95rem; margin: 0 0 1.5rem; }
+.stale { opacity: .35; }
+
 .tries { display: grid; grid-template-columns: repeat(20, 1fr); gap: 6px; max-width: 34rem; }
-.t { aspect-ratio: 1; border-radius: 50%; background: var(--worked);
-  animation: land .25s ease-out both; animation-delay: calc(var(--i) * 18ms); }
+.t { aspect-ratio: 1; border-radius: 50%; background: var(--worked); }
+.first .t { animation: land .25s ease-out both; animation-delay: calc(var(--i) * 18ms); }
 .t.f { background: none; position: relative; }
 .t.f::before, .t.f::after { content: ""; position: absolute; left: 50%; top: 8%; width: 3px; height: 84%;
   background: var(--failed); border-radius: 2px; transform: translateX(-50%) rotate(45deg); }
 .t.f::after { transform: translateX(-50%) rotate(-45deg); }
 @keyframes land { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
-.tally { margin: .75rem 0 2rem; color: var(--slate); font-size: 1rem; }
+.tally { margin: .75rem 0 1.5rem; color: var(--slate); font-size: 1rem; }
 .tally b { color: var(--ink); }
 
 .scale { position: relative; max-width: 34rem; height: 92px; margin-bottom: .5rem; }
 .track { position: absolute; left: 0; right: 0; top: 40px; height: 14px; border-radius: 7px; background: var(--rule); }
-.band { position: absolute; top: 40px; height: 14px; border-radius: 7px; background: var(--worked);
-  left: 49.00%; width: 48.50%;
-  animation: grow .6s ease-out 1.2s both; transform-origin: left; }
+.band { position: absolute; top: 40px; height: 14px; border-radius: 7px; background: var(--worked); min-width: 6px; transition: left .3s, width .3s; }
+.first .band { animation: grow .6s ease-out 1.2s both; transform-origin: left; }
 @keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
-.target { position: absolute; top: 22px; height: 50px; width: 3px; background: var(--ink); left: 50.00%; border-radius: 2px; }
-.target span { position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: .95rem; }
+.target { position: absolute; top: 22px; height: 50px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; transition: left .3s; }
+.target span { position: absolute; bottom: 54px; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .tick { position: absolute; top: 62px; font-size: .85rem; color: var(--slate); transform: translateX(-50%); }
 .reading { max-width: 34rem; color: var(--slate); font-size: 1rem; margin: 0 0 1.25rem; }
-.verdict { display: inline-flex; align-items: baseline; gap: .75rem; padding: .6rem 1rem .6rem .9rem;
-  border-left: 5px solid var(--amber); background: #FFF8E6; border-radius: 0 6px 6px 0; }
-.verdict b { white-space: nowrap;  font-size: 1.35rem; letter-spacing: .01em; }
-.verdict span { color: var(--slate); font-size: .98rem; }
+.reading b { color: var(--ink); }
+
+.verdict { display: flex; align-items: stretch; max-width: 34rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.verdict .tape { flex: 0 0 18px; background: var(--worked); }
+.verdict .say { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .85rem; padding: .7rem 1rem; }
+.verdict b { white-space: nowrap; font-size: 1.3rem; letter-spacing: .02em; padding: .05rem .55rem; border-radius: 4px; color: #fff; background: var(--worked); }
+.verdict span { color: var(--slate); font-size: 1rem; }
+.verdict.yes .tape, .verdict.yes b { background: var(--worked); }
+.verdict.no .tape, .verdict.no b { background: var(--failed); }
+.verdict.notyet { border-color: #E6C200; }
+.verdict.notyet .tape { background: repeating-linear-gradient(-45deg, var(--ink) 0 7px, var(--caution) 7px 14px); }
+.verdict.notyet b { background: var(--caution); color: #000; }
+.verdict.oops .tape { background: var(--rule); }
+.verdict.oops b { display: none; }
+.verdict.oops span { color: var(--ink); }
 
 h2 { font-size: 1.6rem; letter-spacing: -0.015em; line-height: 1.2; margin: 0 0 1.25rem; }
 section { padding-top: 2.75rem; margin-top: 2.75rem; border-top: 1px solid var(--rule); }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+
+/* real example: range per robot brain */
+.ranges { margin: 1.5rem 0 .5rem; max-width: 40rem; }
+.row { display: grid; grid-template-columns: 6.5rem 1fr 4.6rem; align-items: center; gap: .9rem; height: 2.1rem; }
+.row .who { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88rem; }
+.row .got { font-size: .92rem; color: var(--slate); text-align: right; white-space: nowrap; }
+.lane { position: relative; height: 100%; }
+.lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--rule); }
+.rng { position: absolute; top: calc(50% - 5px); height: 10px; border-radius: 5px; background: var(--soft); min-width: 4px; }
+.dot { position: absolute; top: calc(50% - 7px); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--paper); }
+.row.top .rng { background: var(--worked); }
+.row.top .who { font-weight: 500; }
+.axis { display: grid; grid-template-columns: 6.5rem 1fr 4.6rem; gap: .9rem; margin-top: .3rem; }
+.axis .marks { position: relative; height: 1.4rem; font-size: .82rem; color: var(--slate); }
+.axis .marks span { position: absolute; transform: translateX(-50%); }
+.axis .marks span:first-child { transform: none; }
+.axis .marks span:last-child { transform: translateX(-100%); }
+.key { font-size: .92rem; color: var(--slate); margin: .6rem 0 1.5rem; }
+
 .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.25rem; margin: 0; }
 .qs dt { font-weight: 700; font-size: 1.1rem; margin-bottom: .35rem; }
 .qs dd { margin: 0; color: var(--slate); font-size: 1rem; }
 code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
 .qs code { display: inline-block; margin-top: .5rem; color: var(--ink); background: var(--code); padding: .15rem .45rem; border-radius: 4px; }
 pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
-pre .c { color: #8FA3C4; }
-p { margin: 0 0 1rem; }
-.muted { color: var(--slate); }
 .report img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; margin: .5rem 0 .75rem; }
-.offer { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.75rem 1.75rem 1.5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.75rem 1.75rem 1.6rem; }
 .offer h2 { margin-bottom: .75rem; }
-.button { display: inline-block; margin-top: .5rem; background: var(--worked); color: #fff; text-decoration: none;
-  font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; }
-.button:hover { background: #2453BD; }
+.offer .button { margin-top: .5rem; }
+.faq h3 { font-size: 1.1rem; line-height: 1.35; margin: 1.6rem 0 .4rem; }
+.faq h3:first-of-type { margin-top: 0; }
+.faq p { color: var(--slate); font-size: 1rem; }
+.faq p a { white-space: nowrap; }
 ul.limits { margin: 0; padding-left: 1.2rem; color: var(--slate); }
 ul.limits li { margin-bottom: .5rem; }
 footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
 @media (max-width: 640px) {
   body { font-size: 17px; }
-  main { padding-top: 2.25rem; }
+  .bar { margin-bottom: 1.75rem; }
+  .calc { padding: 1.15rem 1rem 1.25rem; }
   .qs { grid-template-columns: 1fr; }
   .tries { gap: 4px; }
   .offer { padding: 1.25rem; }
+  .row, .axis { grid-template-columns: 5.2rem 1fr 3.9rem; gap: .6rem; }
+  .row .who { font-size: .8rem; }
+  .row .got { font-size: .82rem; }
 }
-@media (prefers-reduced-motion: reduce) { .t, .band { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .first .t, .first .band { animation: none; } .band, .target { transition: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <main>
-<p class="name"><a href="/">howsure</a></p>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <a class="button" href="#free-report">Get a free report</a>
+</header>
 
 <h1>Your robot passed 58 of 60 tests. Can you claim 90%?</h1>
 <p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many more tries you need, and when you can stop.</p>
 
-<figure aria-label="58 of 60 tries worked. The true success rate is somewhere from 89.8% to 99.5%, and the 90% target sits inside that range, so the verdict is not yet.">
-  <div class="tries" aria-hidden="true"><span class="t" style="--i:0"></span><span class="t" style="--i:1"></span><span class="t" style="--i:2"></span><span class="t" style="--i:3"></span><span class="t" style="--i:4"></span><span class="t" style="--i:5"></span><span class="t" style="--i:6"></span><span class="t" style="--i:7"></span><span class="t" style="--i:8"></span><span class="t" style="--i:9"></span><span class="t" style="--i:10"></span><span class="t" style="--i:11"></span><span class="t" style="--i:12"></span><span class="t" style="--i:13"></span><span class="t" style="--i:14"></span><span class="t" style="--i:15"></span><span class="t" style="--i:16"></span><span class="t" style="--i:17"></span><span class="t" style="--i:18"></span><span class="t" style="--i:19"></span><span class="t" style="--i:20"></span><span class="t" style="--i:21"></span><span class="t" style="--i:22"></span><span class="t f" style="--i:23"></span><span class="t" style="--i:24"></span><span class="t" style="--i:25"></span><span class="t" style="--i:26"></span><span class="t" style="--i:27"></span><span class="t" style="--i:28"></span><span class="t" style="--i:29"></span><span class="t" style="--i:30"></span><span class="t" style="--i:31"></span><span class="t" style="--i:32"></span><span class="t" style="--i:33"></span><span class="t" style="--i:34"></span><span class="t" style="--i:35"></span><span class="t" style="--i:36"></span><span class="t" style="--i:37"></span><span class="t" style="--i:38"></span><span class="t" style="--i:39"></span><span class="t" style="--i:40"></span><span class="t" style="--i:41"></span><span class="t" style="--i:42"></span><span class="t" style="--i:43"></span><span class="t" style="--i:44"></span><span class="t" style="--i:45"></span><span class="t" style="--i:46"></span><span class="t f" style="--i:47"></span><span class="t" style="--i:48"></span><span class="t" style="--i:49"></span><span class="t" style="--i:50"></span><span class="t" style="--i:51"></span><span class="t" style="--i:52"></span><span class="t" style="--i:53"></span><span class="t" style="--i:54"></span><span class="t" style="--i:55"></span><span class="t" style="--i:56"></span><span class="t" style="--i:57"></span><span class="t" style="--i:58"></span><span class="t" style="--i:59"></span></div>
-  <p class="tally"><b>58 worked</b>, 2 failed. A made-up example.</p>
-  <div class="scale" aria-hidden="true">
-    <div class="track"></div>
-    <div class="band"></div>
-    <div class="target"><span>target 90%</span></div>
-    <span class="tick" style="left:0;transform:none">80%</span>
-    <span class="tick" style="left:25.00%">85%</span>
-    <span class="tick" style="left:75.00%">95%</span>
-    <span class="tick" style="right:0;transform:none">100%</span>
+<div class="calc first" id="calc">
+  <form class="ask" onsubmit="return false">
+    <label>Passed <input id="passed" type="number" inputmode="numeric" min="0" max="10000" step="1" value="58" aria-label="Tries that worked"></label>
+    <label>of <input id="tries" type="number" inputmode="numeric" min="1" max="10000" step="1" value="60" aria-label="Total tries"> tries.</label>
+    <label>Target <input id="target" type="number" inputmode="decimal" min="1" max="99.9" step="any" value="90" aria-label="Target success rate in percent">%</label>
+  </form>
+  <p class="hint">Change the numbers to check your own results.</p>
+  <div id="picture" aria-hidden="true">
+    <div class="tries" id="dots"></div>
+    <p class="tally" id="tally"></p>
+    <div class="scale" id="scale">
+      <div class="track"></div>
+      <div class="band" id="band"></div>
+      <div class="target" id="tline"><span id="tlabel"></span></div>
+    </div>
   </div>
-  <p class="reading">The blue band is where the true success rate could be: from 89.8% to 99.5%. The target line sits inside it, so these tests can't say yes or no.</p>
-  <div class="verdict"><b>NOT YET</b><span>Run 1 more try with no failure to reach yes.</span></div>
-</figure>
+  <p class="reading" id="reading"></p>
+  <div class="verdict notyet" id="verdict" aria-live="polite"><div class="tape"></div><div class="say"><b id="vword">NOT YET</b><span id="vwhy"></span></div></div>
+</div>
+
+<section id="example">
+  <h2>A real example: 255 runs on a real robot arm</h2>
+  <p>ArmnetBench ran seven robot brains on the same block-stacking job with an SO-101 arm and published every run. Here is what howsure says about each one.</p>
+  <div class="ranges" role="img" aria-label="Success rate ranges. pi0.5 13 of 30, from 27.4% to 60.8%. pi0 10 of 30, from 19.2% to 51.2%. grootn1.7 8 of 30, from 14.2% to 44.4%. smolvla 3 of 45, from 2.3% to 17.9%. molmoact2 3 of 60, from 1.7% to 13.7%. diffusion 0 of 30, from 0% to 11.4%. act 0 of 30, from 0% to 11.4%." id="ranges"></div>
+  <p class="key">The bar is where each brain's true success rate probably is. The dot is what it scored.</p>
+  <p>pi0.5 came top, but its range overlaps pi0's almost completely. If the two were equally good, a gap this big would still show up 59.6% of the time, so 30 tries each can't name a winner. And 0 of 30 doesn't mean never: diffusion and act could still be as high as 11.4%.</p>
+  <p class="muted">These two were compared because they came top, so treat it as a first look, not a test planned in advance. Success is ArmnetBench's own call for each run. <a href="https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas">The data</a></p>
+</section>
 
 <section>
   <h2>Four questions it answers</h2>
   <dl class="qs">
     <div><dt>How sure can I be?</dt>
-      <dd>17 of 20 sounds like 85%, but the real rate could be anywhere from 64% to 95%.<br><code>range 17 20</code></dd></div>
+      <dd>17 of 20 sounds like 85%, but the real rate could be anywhere from 64% to 94.8%.<br><code>range 17 20</code></dd></div>
     <div><dt>How many tries do I need?</dt>
       <dd>To claim 95% success, 59 tries in a row with no failures.<br><code>need 0.95</code></dd></div>
     <div><dt>Is the new checkpoint better?</dt>
@@ -121,26 +208,40 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </dl>
 </section>
 
+<section class="report">
+  <h2>The ship report</h2>
+  <p class="muted">One page you can print or send to someone who has to sign off. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
+  <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1191" loading="lazy">
+</section>
+
+<section class="offer" id="free-report">
+  <h2>Get a free report on your test results</h2>
+  <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
+  <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
+</section>
+
 <section>
-  <h2>Try it</h2>
+  <h2>Try it yourself</h2>
   <p class="muted">One Python file. Nothing to install.</p>
 <pre><code>git clone https://github.com/elanklatif-boop/howsure
 cd howsure
 python3 howsure.py compare 13 30 10 30</code></pre>
-  <p class="muted">That runs a real comparison: two policies from the ArmnetBench SO-101 results, 13 of 30 against 10 of 30. If they were equally good, a gap this big would still show up 59.6% of the time.</p>
+  <p class="muted">That runs the pi0.5 against pi0 comparison from the real example above.</p>
   <p>It reads a CSV with one row per try, or a <code>lerobot-eval</code> output folder directly. <a href="https://github.com/elanklatif-boop/howsure">Read the docs on GitHub</a></p>
 </section>
 
-<section class="report">
-  <h2>The ship report</h2>
-  <p class="muted">One page you can print or send to someone who has to sign off. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
-  <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1191" loading="eager">
-</section>
-
-<section class="offer">
-  <h2>Already have test results?</h2>
-  <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
-  <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
+<section class="faq">
+  <h2>Questions people ask</h2>
+  <h3>How many trials do I need to evaluate a robot policy?</h3>
+  <p>It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it&#x27;s 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. <a href="/how-many-trials/">The full table of trial counts</a></p>
+  <h3>Is a 20-trial success rate meaningful?</h3>
+  <p>Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only shows it&#x27;s above 83.9%.</p>
+  <h3>How can I tell if one robot policy is really better than another?</h3>
+  <p>Check whether the gap could be chance. howsure uses Fisher&#x27;s exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn&#x27;t enough: if the two were equally good, a gap that big would still show up 59.6% of the time.</p>
+  <h3>Does howsure work with LeRobot?</h3>
+  <p>Yes. Point it at a lerobot-eval output folder and it reads each episode&#x27;s result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials.</p>
+  <h3>Is howsure free, and does my data leave my computer?</h3>
+  <p>It&#x27;s free and open source under the MIT license. It&#x27;s one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report.</p>
 </section>
 
 <section>
@@ -156,5 +257,187 @@ python3 howsure.py compare 13 30 10 30</code></pre>
   <p>howsure is open source under the MIT license. Made by Elan Latif in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
 </footer>
 </main>
+<script>
+// Same maths as howsure.py: exact one-sided Clopper-Pearson bounds at 95%.
+function lchoose(n, k) { return lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1); }
+const LG = [0];
+function lgam(x) { // log((x-1)!) for whole x >= 1
+  while (LG.length < x) LG.push(LG[LG.length - 1] + Math.log(LG.length));
+  return LG[x - 1];
+}
+function binomCdf(k, n, q) {
+  if (k >= n) return 1;
+  if (q <= 0) return 1;
+  if (q >= 1) return 0;
+  if (k > n / 2) return Math.max(0, 1 - binomCdf(n - k - 1, n, 1 - q));
+  const lq = Math.log(q), lp = Math.log(1 - q);
+  const logs = [];
+  for (let i = 0; i <= k; i++) logs.push(lchoose(n, i) + i * lq + (n - i) * lp);
+  const top = Math.max(...logs);
+  let s = 0;
+  for (const v of logs) s += Math.exp(v - top);
+  return Math.min(1, Math.exp(top) * s);
+}
+function atLeast(s, n, conf) {
+  if (s === 0) return 0;
+  const f = n - s, alpha = 1 - conf;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (binomCdf(f, n, mid) <= alpha) hi = mid; else lo = mid;
+  }
+  return 1 - hi;
+}
+function atMost(s, n, conf) { return 1 - atLeast(n - s, n, conf); }
+function canClaim(f, n, t, conf) { return binomCdf(f, n, 1 - t) <= 1 - conf; }
+function judge(s, n, t, conf) {
+  if (binomCdf(n - s, n, 1 - t) <= 1 - conf) return "YES";
+  if (binomCdf(s, n, t) <= 1 - conf) return "NO";
+  return "NOT YET";
+}
+function cleanTriesToYes(f, n, t, conf, cap = 100000) {
+  if (canClaim(f, n, t, conf)) return 0;
+  let high = 1;
+  while (!canClaim(f, n + high, t, conf)) { high *= 2; if (high > cap) return null; }
+  let low = Math.floor(high / 2);
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (canClaim(f, n + mid, t, conf)) high = mid; else low = mid;
+  }
+  return high;
+}
+function fixed(v, d) { // like Python's f"{v:.{d}f}": an exact half rounds to the even digit
+  const sc = 10 ** d, x = v * sc, fl = Math.floor(x);
+  if (Math.abs(x - fl - 0.5) < 1e-9 && Number((v).toFixed(d + 3)) === Number((fl + 0.5) / sc) && (v * 2 * sc) % 1 === 0)
+    return ((fl % 2 === 0 ? fl : fl + 1) / sc).toFixed(d);
+  return v.toFixed(d);
+}
+function trim(v, d) { return fixed(v, d).replace(/0+$/, "").replace(/\.$/, ""); }
+function pctFloor(x, keep) {
+  let shown, d;
+  for (d of [1, 2, 3, 4]) {
+    const sc = 10 ** d;
+    shown = Math.floor(x * 100 * sc + 1e-9) / sc;
+    if (keep == null || x < keep || shown >= keep * 100 - 1e-12) break;
+  }
+  return trim(shown, d) + "%";
+}
+function pctCeil(x, keep) {
+  let shown, d;
+  for (d of [1, 2, 3, 4]) {
+    const sc = 10 ** d;
+    shown = Math.ceil(x * 100 * sc - 1e-9) / sc;
+    if (keep == null || x > keep || shown <= keep * 100 + 1e-12) break;
+  }
+  return trim(shown, d) + "%";
+}
+function pct(x) {
+  let text;
+  for (const d of [1, 2, 3, 4, 5, 6]) {
+    text = trim(100 * x, d);
+    if (!((text === "100" && x < 1) || (text === "0" && x > 0))) break;
+  }
+  return text + "%";
+}
+
+(function () {
+  const CONF = 0.95;
+  const $ = id => document.getElementById(id);
+  const calc = $("calc");
+
+  // real example rows (from howsure's range command on ArmnetBench)
+  const brains = [["pi0.5",13,30,27.4,60.8,1],["pi0",10,30,19.2,51.2,1],["grootn1.7",8,30,14.2,44.4],
+    ["smolvla",3,45,2.3,17.9],["molmoact2",3,60,1.7,13.7],["diffusion",0,30,0,11.4],["act",0,30,0,11.4]];
+  $("ranges").innerHTML = brains.map(([w,s,n,lo,hi,top]) =>
+    `<div class="row${top ? " top" : ""}" title="${w}: ${s} of ${n}, probably ${lo}% to ${hi}%"><span class="who">${w}</span>` +
+    `<span class="lane"><span class="rng" style="left:${lo}%;width:${hi - lo}%"></span><span class="dot" style="left:${100 * s / n}%"></span></span>` +
+    `<span class="got">${s} of ${n}</span></div>`).join("") +
+    `<div class="axis" aria-hidden="true"><span></span><span class="marks"><span style="left:0">0%</span><span style="left:25%">25%</span><span style="left:50%">50%</span><span style="left:75%">75%</span><span style="left:100%">100%</span></span><span></span></div>`;
+
+  function label(x) { return trim(Math.round(x * 1000) / 10, 1) + "%"; }
+
+  function draw() {
+    const n = Number($("tries").value), s = Number($("passed").value), tp = Number($("target").value);
+    let problem = "";
+    if (!Number.isInteger(n) || n < 1) problem = "Tries needs to be a whole number, 1 or more.";
+    else if (n > 10000) problem = "Up to 10,000 tries here. For more, run howsure itself.";
+    else if (!Number.isInteger(s) || s < 0) problem = "Passed needs to be a whole number, 0 or more.";
+    else if (s > n) problem = "Passed can't be more than tries.";
+    else if (!(tp > 0 && tp < 100)) problem = "Target needs to be between 0% and 100%, like 90.";
+    const v = $("verdict");
+    if (problem) {
+      $("picture").classList.add("stale"); $("reading").classList.add("stale");
+      v.className = "verdict oops"; $("vwhy").textContent = problem; return;
+    }
+    $("picture").classList.remove("stale"); $("reading").classList.remove("stale");
+    const t = tp / 100, f = n - s;
+
+    // dots: one per try up to 120, otherwise 100 dots
+    const many = n > 120, cells = many ? 100 : n;
+    const crosses = many ? (f === 0 ? 0 : Math.min(100, Math.max(1, Math.round(100 * f / n)))) : f;
+    // scatter the crosses the same way every time for the same numbers
+    const order = [...Array(cells).keys()];
+    let seed = (n * 7919 + f * 104729) % 2147483647 || 1;
+    for (let i = cells - 1; i > 0; i--) {
+      seed = seed * 48271 % 2147483647;
+      const j = seed % (i + 1); [order[i], order[j]] = [order[j], order[i]];
+    }
+    const fail = new Set(order.slice(0, crosses));
+    let html = "";
+    for (let i = 0; i < cells; i++) html += `<span class="t${fail.has(i) ? " f" : ""}" style="--i:${i}"></span>`;
+    $("dots").innerHTML = html;
+    $("tally").innerHTML = `<b>${s.toLocaleString()} worked</b>, ${f.toLocaleString()} failed.` +
+      (many ? ` Each dot is about ${Math.round(n / 100).toLocaleString()} tries.` : "");
+
+    // range bar
+    const lo = atLeast(s, n, CONF), hi = atMost(s, n, CONF);
+    const axisLo = Math.max(0, Math.floor(Math.min(lo, t) * 10 - 0.5) / 10);
+    const pos = x => 100 * (x - axisLo) / (1 - axisLo);
+    $("band").style.left = pos(lo) + "%";
+    $("band").style.width = Math.max(0, pos(hi) - pos(lo)) + "%";
+    $("tline").style.left = pos(t) + "%";
+    const tl = $("tlabel"); tl.textContent = "target " + pct(t);
+    tl.style.transform = pos(t) < 12 ? "none" : pos(t) > 88 ? "translateX(-100%)" : "translateX(-50%)";
+    $("scale").querySelectorAll(".tick").forEach(e => e.remove());
+    const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25].find(d => (1 - axisLo) / d <= 5 + 1e-9);
+    const ticks = [axisLo];
+    for (let k = Math.ceil(axisLo / step + 1e-9); k * step < 1 - 1e-9; k++)
+      if (pos(k * step) > 12 && pos(k * step) < 88) ticks.push(k * step);
+    ticks.push(1);
+    ticks.forEach((x, k) => {
+      const end = k === 0 || k === ticks.length - 1;
+      if (!end && Math.abs(pos(x) - pos(t)) < 8) return;
+      const e = document.createElement("span");
+      e.className = "tick"; e.textContent = label(x);
+      if (k === 0) { e.style.left = "0"; e.style.transform = "none"; }
+      else if (end) { e.style.right = "0"; e.style.transform = "none"; }
+      else e.style.left = pos(x) + "%";
+      $("scale").appendChild(e);
+    });
+
+    const L = pctFloor(lo, t), U = pctCeil(hi, t), T = pct(t);
+    const word = judge(s, n, t, CONF);
+    let where = word === "YES" ? `Even the low end clears the ${T} target.`
+      : word === "NO" ? `Even the high end is under the ${T} target.`
+      : `The ${T} target sits inside it, so these tests can't say yes or no yet.`;
+    $("reading").innerHTML = `The blue band is where the true success rate could be: from <b>${L}</b> to <b>${U}</b>. ${where}`;
+
+    let why;
+    if (word === "YES") why = `${s.toLocaleString()} of ${n.toLocaleString()} is enough to back up ${T}.`;
+    else if (word === "NO") why = `This robot is probably below ${T}.`;
+    else {
+      const extra = cleanTriesToYes(f, n, t, CONF);
+      const need = extra === null ? "It would take over 100,000 more tries with no failure to reach yes."
+        : `Run ${extra === 1 ? "1 more try" : extra.toLocaleString() + " more tries"} with no failure to reach yes.`;
+      why = s / n >= t - 1e-12 ? need : `It looks below ${T}, but that's too few tries to be sure. ${need}`;
+    }
+    v.className = "verdict " + (word === "YES" ? "yes" : word === "NO" ? "no" : "notyet");
+    $("vword").textContent = word; $("vwhy").textContent = why;
+  }
+
+  ["passed", "tries", "target"].forEach(id => $(id).addEventListener("input", () => { calc.classList.remove("first"); draw(); }));
+  draw();
+})();
+</script>
 </body>
 </html>
