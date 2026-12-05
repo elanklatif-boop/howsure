@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>howsure: what your robot test results actually prove</title>
+<meta name="description" content="howsure tells robot teams what their test results prove, how many tries they still need, and when to stop. One Python file, open source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4;
+  --worked: #2E62D9; --failed: #C0264B; --amber: #D99A00; --code: #E9EDF2;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 18px/1.6 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.name { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; margin: 0 0 3rem; }
+.name a { color: var(--ink); text-decoration: none; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1.25rem; max-width: 15ch; }
+.lead { font-size: 1.2rem; color: var(--slate); max-width: 36rem; margin: 0 0 2.5rem; }
+.lead strong { color: var(--ink); }
+
+/* the 60 tries */
+figure { margin: 0 0 4rem; }
+.tries { display: grid; grid-template-columns: repeat(20, 1fr); gap: 6px; max-width: 34rem; }
+.t { aspect-ratio: 1; border-radius: 50%; background: var(--worked);
+  animation: land .25s ease-out both; animation-delay: calc(var(--i) * 18ms); }
+.t.f { background: none; position: relative; }
+.t.f::before, .t.f::after { content: ""; position: absolute; left: 50%; top: 8%; width: 3px; height: 84%;
+  background: var(--failed); border-radius: 2px; transform: translateX(-50%) rotate(45deg); }
+.t.f::after { transform: translateX(-50%) rotate(-45deg); }
+@keyframes land { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.tally { margin: .75rem 0 2rem; color: var(--slate); font-size: 1rem; }
+.tally b { color: var(--ink); }
+
+.scale { position: relative; max-width: 34rem; height: 92px; margin-bottom: .5rem; }
+.track { position: absolute; left: 0; right: 0; top: 40px; height: 14px; border-radius: 7px; background: var(--rule); }
+.band { position: absolute; top: 40px; height: 14px; border-radius: 7px; background: var(--worked);
+  left: 49.00%; width: 48.50%;
+  animation: grow .6s ease-out 1.2s both; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
+.target { position: absolute; top: 22px; height: 50px; width: 3px; background: var(--ink); left: 50.00%; border-radius: 2px; }
+.target span { position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: .95rem; }
+.tick { position: absolute; top: 62px; font-size: .85rem; color: var(--slate); transform: translateX(-50%); }
+.reading { max-width: 34rem; color: var(--slate); font-size: 1rem; margin: 0 0 1.25rem; }
+.verdict { display: inline-flex; align-items: baseline; gap: .75rem; padding: .6rem 1rem .6rem .9rem;
+  border-left: 5px solid var(--amber); background: #FFF8E6; border-radius: 0 6px 6px 0; }
+.verdict b { white-space: nowrap;  font-size: 1.35rem; letter-spacing: .01em; }
+.verdict span { color: var(--slate); font-size: .98rem; }
+
+h2 { font-size: 1.6rem; letter-spacing: -0.015em; line-height: 1.2; margin: 0 0 1.25rem; }
+section { padding-top: 2.75rem; margin-top: 2.75rem; border-top: 1px solid var(--rule); }
+.qs { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.25rem; margin: 0; }
+.qs dt { font-weight: 700; font-size: 1.1rem; margin-bottom: .35rem; }
+.qs dd { margin: 0; color: var(--slate); font-size: 1rem; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+.qs code { display: inline-block; margin-top: .5rem; color: var(--ink); background: var(--code); padding: .15rem .45rem; border-radius: 4px; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+pre .c { color: #8FA3C4; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+.report img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; margin: .5rem 0 .75rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.75rem 1.75rem 1.5rem; }
+.offer h2 { margin-bottom: .75rem; }
+.button { display: inline-block; margin-top: .5rem; background: var(--worked); color: #fff; text-decoration: none;
+  font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; }
+.button:hover { background: #2453BD; }
+ul.limits { margin: 0; padding-left: 1.2rem; color: var(--slate); }
+ul.limits li { margin-bottom: .5rem; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  main { padding-top: 2.25rem; }
+  .qs { grid-template-columns: 1fr; }
+  .tries { gap: 4px; }
+  .offer { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .t, .band { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+<p class="name"><a href="/">howsure</a></p>
+
+<h1>Your robot passed 58 of 60 tests. Can you claim 90%?</h1>
+<p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many more tries you need, and when you can stop.</p>
+
+<figure aria-label="58 of 60 tries worked. The true success rate is somewhere from 89.8% to 99.5%, and the 90% target sits inside that range, so the verdict is not yet.">
+  <div class="tries" aria-hidden="true"><span class="t" style="--i:0"></span><span class="t" style="--i:1"></span><span class="t" style="--i:2"></span><span class="t" style="--i:3"></span><span class="t" style="--i:4"></span><span class="t" style="--i:5"></span><span class="t" style="--i:6"></span><span class="t" style="--i:7"></span><span class="t" style="--i:8"></span><span class="t" style="--i:9"></span><span class="t" style="--i:10"></span><span class="t" style="--i:11"></span><span class="t" style="--i:12"></span><span class="t" style="--i:13"></span><span class="t" style="--i:14"></span><span class="t" style="--i:15"></span><span class="t" style="--i:16"></span><span class="t" style="--i:17"></span><span class="t" style="--i:18"></span><span class="t" style="--i:19"></span><span class="t" style="--i:20"></span><span class="t" style="--i:21"></span><span class="t" style="--i:22"></span><span class="t f" style="--i:23"></span><span class="t" style="--i:24"></span><span class="t" style="--i:25"></span><span class="t" style="--i:26"></span><span class="t" style="--i:27"></span><span class="t" style="--i:28"></span><span class="t" style="--i:29"></span><span class="t" style="--i:30"></span><span class="t" style="--i:31"></span><span class="t" style="--i:32"></span><span class="t" style="--i:33"></span><span class="t" style="--i:34"></span><span class="t" style="--i:35"></span><span class="t" style="--i:36"></span><span class="t" style="--i:37"></span><span class="t" style="--i:38"></span><span class="t" style="--i:39"></span><span class="t" style="--i:40"></span><span class="t" style="--i:41"></span><span class="t" style="--i:42"></span><span class="t" style="--i:43"></span><span class="t" style="--i:44"></span><span class="t" style="--i:45"></span><span class="t" style="--i:46"></span><span class="t f" style="--i:47"></span><span class="t" style="--i:48"></span><span class="t" style="--i:49"></span><span class="t" style="--i:50"></span><span class="t" style="--i:51"></span><span class="t" style="--i:52"></span><span class="t" style="--i:53"></span><span class="t" style="--i:54"></span><span class="t" style="--i:55"></span><span class="t" style="--i:56"></span><span class="t" style="--i:57"></span><span class="t" style="--i:58"></span><span class="t" style="--i:59"></span></div>
+  <p class="tally"><b>58 worked</b>, 2 failed. A made-up example.</p>
+  <div class="scale" aria-hidden="true">
+    <div class="track"></div>
+    <div class="band"></div>
+    <div class="target"><span>target 90%</span></div>
+    <span class="tick" style="left:0;transform:none">80%</span>
+    <span class="tick" style="left:25.00%">85%</span>
+    <span class="tick" style="left:75.00%">95%</span>
+    <span class="tick" style="right:0;transform:none">100%</span>
+  </div>
+  <p class="reading">The blue band is where the true success rate could be: from 89.8% to 99.5%. The target line sits inside it, so these tests can't say yes or no.</p>
+  <div class="verdict"><b>NOT YET</b><span>Run 1 more try with no failure to reach yes.</span></div>
+</figure>
+
+<section>
+  <h2>Four questions it answers</h2>
+  <dl class="qs">
+    <div><dt>How sure can I be?</dt>
+      <dd>17 of 20 sounds like 85%, but the real rate could be anywhere from 64% to 95%.<br><code>range 17 20</code></dd></div>
+    <div><dt>How many tries do I need?</dt>
+      <dd>To claim 95% success, 59 tries in a row with no failures.<br><code>need 0.95</code></dd></div>
+    <div><dt>Is the new checkpoint better?</dt>
+      <dd>It compares two runs, episode by episode when the seeds match, and says whether the gap could just be chance.<br><code>compare 13 30 10 30</code></dd></div>
+    <div><dt>Is it ready to ship?</dt>
+      <dd>A one-page YES, NOT YET or NO against a target you set first, with rare failures and drift checked too.<br><code>ship results.csv --target 0.9</code></dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Try it</h2>
+  <p class="muted">One Python file. Nothing to install.</p>
+<pre><code>git clone https://github.com/elanklatif-boop/howsure
+cd howsure
+python3 howsure.py compare 13 30 10 30</code></pre>
+  <p class="muted">That runs a real comparison: two policies from the ArmnetBench SO-101 results, 13 of 30 against 10 of 30. If they were equally good, a gap this big would still show up 59.6% of the time.</p>
+  <p>It reads a CSV with one row per try, or a <code>lerobot-eval</code> output folder directly. <a href="https://github.com/elanklatif-boop/howsure">Read the docs on GitHub</a></p>
+</section>
+
+<section class="report">
+  <h2>The ship report</h2>
+  <p class="muted">One page you can print or send to someone who has to sign off. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
+  <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1191" loading="eager">
+</section>
+
+<section class="offer">
+  <h2>Already have test results?</h2>
+  <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
+  <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
+</section>
+
+<section>
+  <h2>What it can't tell you</h2>
+  <ul class="limits">
+    <li>It treats every try as the same chance. A real arm warms up, wears and gets bumped. The drift check catches big changes, not slow ones.</li>
+    <li>A success rate isn't a safety sign-off. It's evidence about one claim, under the conditions you tested.</li>
+    <li>Failure reasons are only as good as whoever writes them down.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by Elan Latif in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
