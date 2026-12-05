@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many trials do you need to trust a robot policy? | howsure</title>
+<meta name="description" content="To claim 90% success you need 29 robot trials in a row with no failures; for 95%, 59. Tables of trial counts, success rate ranges and policy comparisons.">
+<link rel="canonical" href="https://howsure.dev/how-many-trials/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/how-many-trials/">
+<meta property="og:title" content="How many trials do you need to trust a robot policy?">
+<meta property="og:description" content="29 clean trials to claim 90%. 59 to claim 95%. Here's the full table, and why 20 trials isn't enough.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How many trials do you need to trust a robot policy?",
+"description":"Trial counts for claiming a robot policy's success rate, success rate ranges for small tests, and how many trials it takes to compare two policies.",
+"author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"},
+"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"datePublished":"2026-12-05","dateModified":"2026-12-05","mainEntityOfPage":"https://howsure.dev/how-many-trials/","image":"https://howsure.dev/og.png"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <a class="button" href="/#free-report">Get a free report</a>
+</header>
+
+<article>
+<h1>How many trials do you need to trust a robot policy?</h1>
+<p class="by">Elan Latif, December 2026</p>
+
+<div class="short">
+  <p><strong>Short answer:</strong> to claim a robot policy succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95%, you need 59. Every failure you allow adds more: at 90% with one failure, it's 46 trials.</p>
+  <p class="muted">All numbers here use 95% confidence, the usual standard, and come from <a href="/">howsure</a>.</p>
+</div>
+
+<h2>Trials needed for each success rate</h2>
+<p>Pick the success rate you want to claim, then read across to how many failures you had along the way.</p>
+<div class="wrap"><table>
+  <thead><tr><th>To claim at least</th><th>0 failures</th><th>1 failure</th><th>2 failures</th><th>3 failures</th></tr></thead>
+  <tbody>
+    <tr><td>80%</td><td class="hi">14</td><td>22</td><td>30</td><td>37</td></tr>
+    <tr><td>90%</td><td class="hi">29</td><td>46</td><td>61</td><td>76</td></tr>
+    <tr><td>95%</td><td class="hi">59</td><td>93</td><td>124</td><td>153</td></tr>
+    <tr><td>99%</td><td class="hi">299</td><td>473</td><td>628</td><td>773</td></tr>
+  </tbody>
+</table></div>
+<p>So if your robot fails twice while you test, a 90% claim needs 61 trials, not 29. A 99% claim is a different job altogether: about 300 clean trials.</p>
+
+<h2>Why 20 trials isn't enough</h2>
+<p>Real robot trials are slow, so most teams run a handful and report the percentage. A <a href="https://arxiv.org/abs/2405.05439">paper from Stanford and Toyota Research Institute</a> notes that robot policies are commonly evaluated with fewer than 50 rollouts. The trouble is how much a small test can hide:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Result</th><th>Looks like</th><th>Real rate could be</th></tr></thead>
+  <tbody>
+    <tr><td>10 of 10</td><td>100%</td><td>72.2% to 100%</td></tr>
+    <tr><td>20 of 20</td><td>100%</td><td>83.9% to 100%</td></tr>
+    <tr><td>18 of 20</td><td>90%</td><td>69.9% to 97.2%</td></tr>
+    <tr><td>17 of 20</td><td>85%</td><td>64% to 94.8%</td></tr>
+    <tr><td>45 of 50</td><td>90%</td><td>78.6% to 95.7%</td></tr>
+    <tr><td>48 of 50</td><td>96%</td><td>86.5% to 98.9%</td></tr>
+    <tr><td>95 of 100</td><td>95%</td><td>88.8% to 97.8%</td></tr>
+  </tbody>
+</table></div>
+<p>A perfect 10 of 10 is consistent with a robot that fails more than 1 time in 4. The range only gets narrow once you're into the hundreds.</p>
+
+<h2>A shortcut: the rule of three</h2>
+<p>If a robot has no failures in a number of trials, its real failure rate could still be about 3 divided by that number. After 30 clean trials, it could still fail up to about 1 time in 10. After 100 clean trials, about 3 times in 100. It's a quick way to see what a clean streak really proves.</p>
+
+<h2>Comparing two policies needs more trials</h2>
+<p>Saying one policy beats another is harder than measuring one, because both numbers wobble. Here's how big the gap has to be before it counts, if policy B succeeds half the time:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Trials for each policy</th><th>B scores</th><th>A needs at least</th></tr></thead>
+  <tbody>
+    <tr><td>20</td><td>10 of 20</td><td>17 of 20 (85%)</td></tr>
+    <tr><td>30</td><td>15 of 30</td><td>24 of 30 (80%)</td></tr>
+    <tr><td>50</td><td>25 of 50</td><td>36 of 50 (72%)</td></tr>
+    <tr><td>100</td><td>50 of 100</td><td>65 of 100 (65%)</td></tr>
+  </tbody>
+</table></div>
+<p>With 30 trials each, a policy needs about 80% to clearly beat one at 50%. Smaller gaps need more trials. In the <a href="/#example">ArmnetBench example on the home page</a>, pi0.5 scored 13 of 30 and pi0 scored 10 of 30. If the two were equally good, a gap that big would still show up 59.6% of the time, so those trials can't pick a winner.</p>
+<p>One thing that helps: run both policies from the same starting positions, with the same seeds. Then you can compare them trial by trial, which often needs fewer trials to spot a real difference.</p>
+
+<h2>Make every trial count</h2>
+<ul>
+  <li><strong>Pick the target before you test.</strong> Deciding afterwards makes it easy to fool yourself.</li>
+  <li><strong>Spread the starting positions.</strong> Mark spots on the table and cycle through them, so one easy spot can't carry the score.</li>
+  <li><strong>Don't stop the moment it looks good.</strong> Checking after every trial and stopping at a lucky streak makes results look better than they are. Decide how many trials you'll run, or use a stopping rule built for checking as you go.</li>
+  <li><strong>Write down why each failure happened.</strong> A dropped block and a missed grasp need different fixes.</li>
+  <li><strong>Watch for the robot changing.</strong> Arms warm up, wear and get bumped. If the second half of your trials goes worse than the first, the average hides it.</li>
+</ul>
+
+<h2>Work it out for your own robot</h2>
+<p>Try the <a href="/">calculator on the home page</a>, or run howsure yourself. It's one Python file with nothing to install:</p>
+<pre><code><span class="c"># trials to claim 90%, then allowing 1 failure</span>
+python3 howsure.py need 0.9
+python3 howsure.py need 0.9 --failures 1
+
+<span class="c"># what 17 of 20 really means</span>
+python3 howsure.py range 17 20
+
+<span class="c"># is A really better than B?</span>
+python3 howsure.py compare 13 30 10 30</code></pre>
+<p>It also reads a CSV with one row per trial, or a <code>lerobot-eval</code> output folder. <a href="https://github.com/elanklatif-boop/howsure">Get it on GitHub</a></p>
+</article>
+
+<section class="offer">
+  <h2>Already have test results?</h2>
+  <p>Send me your eval logs and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
+  <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
+</section>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by Elan Latif in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
