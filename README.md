@@ -87,6 +87,10 @@ The file has one row per try:
 
 `success` is 1 or 0. `reason` is why it failed and can be left blank. Column names `policy`/`model`, `result`/`outcome` and `first_failure` also work.
 
+If more than one thing went wrong in a try, list them with `;` between them, like `missed_grasp; dropped`. Each one is counted, so the shares can add up to more than 100%, and the report says so when they do.
+
+With 20 or more tries for a brain, the report also checks for drift: did the success rate change between the first half of the test and the second? It reads the tries in the order of a `run` column if the file has one, otherwise in row order.
+
 To run the report on the failure atlas yourself, use `get_atlas.py`, the helper script in this repo next to `howsure.py`. It downloads the atlas and turns it into a file the report can read:
 ```
 python get_atlas.py
@@ -170,6 +174,7 @@ Why:     The true success rate could be anywhere from 89.8% to 99.5%. The 90% ta
    Measured:  58 of 60 = 96.7%
    At least:  89.8%   (the unlucky case)
    At most:   99.5%   (the lucky case)
+   Drift:     No sign the robot changed during the test (first half 29 of 30, second half 29 of 30).
 
 2. What would settle it
    Success target: Fastest YES: 1 more try with no failures.
@@ -187,7 +192,9 @@ It also writes `ship_report.html`, one page you can open in a browser, print or 
 ![One-page ship report: verdict NOT YET, measured 96.7%, true rate at least 89.8% and at most 99.5%, against a 90% target](docs/ship_report.png)
 
 - It takes the same file as `report`, or a `lerobot-eval` folder. If the file has several brains, pick one with `--brain NAME`.
-- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reason, which only records the first thing that went wrong, and it warns you that this can undercount.
+- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try, and it warns you that this can undercount.
+- **Drift.** If the success rate was clearly different in the second half of the test than in the first, the report says "Heads up" next to the verdict. The verdict itself does not change, but something about the robot or the setup probably did, so find out what before you trust it.
+- **Audit line.** The bottom of the page names the howsure version, when the page was made, the data file with the start of its SHA-256 fingerprint, and the command to run again. Anyone holding the same file can check that the page really came from it: change one cell and the fingerprint changes.
 - `--conditions "SO-101, red cube, desk lamp"` prints what you tested on the page. The verdict only covers those conditions. It is evidence about reliability, not a safety certification.
 
 **test**: walk through a test on a real arm, one try at a time.
@@ -200,17 +207,17 @@ For each try: y = it worked, n = it failed, u = undo the last one, q = quit.
 Try 1 of 36: put the object on T1. Did it work? [y/n/u/q] y
    1 of 1 so far = 100%   (not settled yet)
 Try 2 of 36: put the object on T5. Did it work? [y/n/u/q] n
-   What went wrong first?
+   What went wrong? More than one thing: put ; between them, first one first (like 1;3).
    1 missed_grasp   2 near_miss   3 dropped   4 wrong_place   5 stuck_or_timeout   6 collision   7 other
    Number, or type your own (Enter to skip): 3
 ```
 It makes the same shuffled plan as `plan`, saves after every try, and tells you when you can stop because the answer is already settled. A robot that keeps failing is caught in about ten tries instead of the whole plan. When you finish or stop, run `ship` on the file for the verdict page. The options are the same as `plan` (`--spots`, `--brains`, `--failures`), and `--file` picks where the tries are saved.
 
-Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%.
+Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version (this is 0.5.0).
 
 ## Failure reasons
 
-Label only the first thing that went wrong in each try:
+Put the first thing that went wrong first. If something else went wrong in the same try, add it after a `;` (for example `missed_grasp; collision`):
 
 | Reason | Means |
 |---|---|
@@ -233,14 +240,15 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
 - **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much.
 - **test** lets you check after every try, which the ordinary test does not allow: stop at the first YES and you get a lucky YES far too often (about 21% of the time for a robot sitting exactly on a 90% target, in simulation). The early stop uses a likelihood-ratio rule that stays valid however often you look (Ville's inequality), at a stricter 99% bar because the test can also end with the ordinary verdict at the end of the plan. The price is more tries: an early YES for 90% takes 62 clean tries, so in a normal plan the early stop mostly catches robots that are failing. The total chance of a wrong answer is at most 6% on paper and stayed under 5% in every simulated plan.
+- **The drift check** in `report` and `ship` splits a brain's tries into a first and a second half, in the order they were run, and compares the two with Fisher's exact test. In simulation a steady robot set it off under 5% of the time. It only catches a big change: a drop from 95% to 60% halfway through 60 tries was caught 89% of the time, a drop from 95% to 80% only 24% of the time, and a slow slide of 10 points across the whole test almost never (3%).
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
 ## Status
 
 - **Solid:** the maths. Every command is checked against scipy and statsmodels, and the example near the top of this page uses 255 real robot runs. The checks are in [`tests/`](tests) and you can run them yourself.
 - **Not proven yet:** howsure has not judged a robot I ran myself, and I don't know of anyone else using it so far. The `example_lerobot` and `example_ship.csv` data are made up, and `test` has only been tried with typed-in answers, not at a real arm.
-- **Known limits:** every try is treated as the same coin flip, but a real arm drifts during a session (heat, wear, lighting). Failure reasons depend on who labels them. Neither is measured yet.
-- **Next:** a first real test on an SO-101, a check for drift during a session, and a way to measure how much two people's failure labels agree.
+- **Known limits:** every try is treated as the same coin flip, but a real arm drifts during a session (heat, wear, lighting). The drift check only catches a big, sudden change, not a slow slide. Failure reasons depend on who labels them, and that is not measured yet.
+- **Next:** a first real test on an SO-101, and a way to measure how much two people's failure labels agree.
 
 If you try it on your own results and something breaks or reads wrong, please open an issue.
 

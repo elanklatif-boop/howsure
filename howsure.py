@@ -17,6 +17,7 @@ What it answers:
     python howsure.py report runs.csv
         "Here is a file of test runs. Give me the whole picture."
         One row per try. Columns: brain, success (1 or 0), reason (why it failed, can be blank).
+        More than one thing went wrong? Put ; between them: missed_grasp; dropped
 
     python howsure.py plan --target 0.9 --out plan.csv
         "I want to prove my robot hits 90%. Make me a test checklist."
@@ -51,12 +52,17 @@ No extra packages needed: only Python's built-in modules.
 import argparse
 import csv
 import datetime
+import hashlib
 import html
 import json
 import math
 import os
 import random
+import shlex
+import sys
 from statistics import NormalDist
+
+VERSION = "0.5.0"
 
 
 def z_for(confidence):
@@ -200,6 +206,36 @@ SUCCESS_COLS = ("success", "result", "outcome")
 REASON_COLS = ("reason", "first_failure", "failure")
 YES = {"1", "yes", "y", "true", "success", "pass", "ok"}
 NO = {"0", "no", "n", "false", "failure", "fail"}
+
+
+def split_reasons(cell):
+    """
+    One try can go wrong in more than one way. A reason cell may list several, separated by
+    ; or | (for example "missed_grasp; dropped"). Returns them in the order written, each once.
+    """
+    seen, out = set(), []
+    for part in cell.replace("|", ";").split(";"):
+        name = " ".join(part.split())
+        if name and name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out
+
+
+def count_reasons(cells):
+    """
+    Count how many failed tries each reason shows up in. `cells` holds one reason cell per failed try.
+    Returns (counts, several): `several` is True when any try lists more than one reason, in which
+    case the counts add up to more than the number of failed tries.
+    """
+    counts, several, spelling = {}, False, {}
+    for cell in cells:
+        names = split_reasons(cell) or ["(no reason given)"]
+        several = several or len(names) > 1
+        for name in names:
+            key = spelling.setdefault(name.lower(), name)  # "Dropped" and "dropped" are the same reason
+            counts[key] = counts.get(key, 0) + 1
+    return counts, several
 
 
 def pick_column(header, options):
@@ -392,19 +428,19 @@ def cmd_report(args):
         else:
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
 
-    failures = [reason or "(no reason given)" for _, ok, reason in runs if not ok]
+    failures = [reason for _, ok, reason in runs if not ok]
     print()
     print(f"{section}. Why it failed  ({len(failures)} failed tries)")
     section += 1
     if not failures:
         print("   No failures in this file.")
     else:
-        counts = {}
-        for r in failures:
-            counts[r] = counts.get(r, 0) + 1
+        counts, several = count_reasons(failures)
         for reason, k in sorted(counts.items(), key=lambda kv: kv[1], reverse=True):
             lo, hi = success_range(k, len(failures), conf)
             print(f"   {reason:<20} {k:>4}  = {pct(k / len(failures)):>6} of failures   probably {pct(lo)} to {pct(hi)}")
+        if several:
+            print("   (Some tries list more than one reason, so these add up to more than 100%.)")
 
     spots = {}
     for _, ok, _, spot in rows:
@@ -421,6 +457,21 @@ def cmd_report(args):
         if min(n_ for _, n_ in spots.values()) < 10:
             print("   (Few tries per spot, so these ranges are wide: use them to find problem spots, not to prove anything.)")
         section += 1
+
+    in_order, _ = read_rows(args.file)
+    drifts = []
+    for brain, _ in ranked:
+        mine, how = in_run_order([r for r in in_order if r["brain"] == brain])
+        found = drift_check([r["ok"] for r in mine], conf)
+        if found:
+            drifts.append((brain, found, how))
+    if drifts:
+        print()
+        print(f"{section}. Did the robot change during the test?")
+        section += 1
+        for brain, found, how in drifts:
+            print(f"   {brain:<{width}}  {'HEADS UP. ' if found['moved'] else ''}{drift_line(found)}")
+        print(f"   (Tries taken in {how}. Only a big change shows up: a slow slide in a short test will not.)")
 
     if args.target is not None:
         t = args.target
@@ -923,6 +974,62 @@ def pct_ceil(x, keep_at_most=None):
     return f"{shown:.{decimals}f}".rstrip("0").rstrip(".") + "%"
 
 
+DRIFT_MIN_TRIES = 20  # under this, each half is too small to show anything but a collapse
+ORDER_COLS = ("run", "order", "try", "trial")
+
+
+def in_run_order(rows):
+    """
+    Put tries in the order they were run. Uses a run / order / try / trial column when every row
+    has a number in it, otherwise the order of the rows in the file. Returns (rows, how).
+    """
+    for col in ORDER_COLS:
+        keys = []
+        for r in rows:
+            try:
+                keys.append(float(r["cells"].get(col, "")))
+            except ValueError:
+                break
+        else:
+            if any(a > b for a, b in zip(keys, keys[1:])):
+                return [r for _, r in sorted(zip(keys, rows), key=lambda kr: kr[0])], f"the {col} column"
+            return list(rows), f"the {col} column"
+    return list(rows), "the order of the rows in the file"
+
+
+def drift_check(outcomes, confidence=0.95):
+    """
+    Did the robot change while it was being tested? Every number in this tool assumes each try had
+    the same chance of working. Motors warm up, grippers wear, cameras get bumped, lights change.
+
+    `outcomes` is True/False per try in the order they were run. Splits them into a first and a
+    second half and asks how likely a gap that big is by luck (Fisher's exact test).
+    Returns None under DRIFT_MIN_TRIES tries, otherwise a dict:
+        first, second   (successes, tries) for each half
+        luck            chance of a gap this big if nothing changed
+        moved           True when that chance is under 1 - confidence
+    It only catches a big change. A slow slide in a short test will not show up.
+    """
+    n = len(outcomes)
+    if n < DRIFT_MIN_TRIES:
+        return None
+    half = n // 2
+    a, b = sum(outcomes[:half]), sum(outcomes[half:])
+    luck = fisher_two_sided(a, half, b, n - half)
+    return {"first": (a, half), "second": (b, n - half), "luck": luck, "moved": luck < 1 - confidence}
+
+
+def drift_line(drift):
+    """The drift check in one sentence, the same on the terminal and on the page."""
+    (a, an), (b, bn) = drift["first"], drift["second"]
+    halves = f"first half {a} of {an}, second half {b} of {bn}"
+    if not drift["moved"]:
+        return f"No sign the robot changed during the test ({halves})."
+    way = "dropped" if b / bn < a / an else "rose"
+    return (f"The success rate {way} during the test: {halves}. Chance that is just luck: {luck(drift['luck'])}. "
+            f"Find out what changed before trusting the verdict.")
+
+
 def read_rows(path, blanks=None):
     """
     Read tries for the ship report. Takes the same CSV as `report`, or a lerobot-eval folder.
@@ -998,7 +1105,7 @@ def count_rare(rows, columns, name):
             raise ValueError(f"the {name} column is empty. Put 1 or 0 in it for every try.")
         return sum(recorded), len(recorded), "column"
     if "reason" in columns:
-        return sum(r["reason"].strip().lower() == name for r in rows), len(rows), "reason"
+        return sum(name in [x.lower() for x in split_reasons(r["reason"])] for r in rows), len(rows), "reason"
     return None
 
 
@@ -1070,7 +1177,7 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
                 event["settle"] = (f"{more_tries(clean)} with no {name} would settle it as YES." if clean is not None
                                    else f"More than 100,000 more tries with no {name} would be needed.")
         if source == "reason":
-            hints.append(f"{name} is counted from the failure reason, which only records the first thing that went wrong. "
+            hints.append(f"{name} is counted from the failure reason, which only records what someone wrote down for a failed try. "
                          f"It can undercount. For a true count add a column called {name} (1 or 0 per try).")
         elif tries < len(rows):
             hints.append(f"{len(rows) - tries} tries have no value in the {name} column and are left out of its count.")
@@ -1104,12 +1211,15 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
         open_ones = ", ".join(e["name"] for e in events if e["verdict"] == "NOT YET")
         why = f"The success target is met, but there are not enough tries yet to back up the limit on: {open_ones}."
 
-    reasons = {}
+    reasons, several = {}, False
     if any(r["reason"] for r in rows if not r["ok"]):  # with no reasons written down there is nothing to break down
-        for r in rows:
-            if not r["ok"]:
-                key = r["reason"] or "(no reason given)"
-                reasons[key] = reasons.get(key, 0) + 1
+        reasons, several = count_reasons([r["reason"] for r in rows if not r["ok"]])
+    drift = None
+    if rows and "line" in rows[0]:  # a CSV keeps the order the tries were run in; a lerobot folder does not
+        ordered, order_by = in_run_order(rows)
+        drift = drift_check([r["ok"] for r in ordered], confidence)
+        if drift:
+            drift["order_by"] = order_by
     spots = {}
     for r in rows:
         if r["spot"]:
@@ -1119,8 +1229,8 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
     return {
         "brain": brain, "tries": n, "successes": s, "target": target, "confidence": confidence,
         "low": low, "high": high, "success_verdict": success_verdict, "verdict": overall, "why": why,
-        "settle": settle, "events": events, "hints": hints,
-        "reasons": sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0])),
+        "settle": settle, "events": events, "hints": hints, "drift": drift,
+        "reasons": sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0])), "several_reasons": several,
         "spots": sorted(((k, v) for k, v in spots.items() if v[0] < v[1]), key=lambda kv: (kv[1][0] / kv[1][1], kv[0])) if len(spots) >= 2 else [],
         "spot_count": len(spots), "spot_word": "task" if "(tasks)" in columns else "spot",
     }
@@ -1155,28 +1265,32 @@ svg { display:block; width:100%; height:auto; margin-top:12px; }
 svg text { fill: var(--text); font: 13px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 svg .quiet { fill: var(--muted); }
 table { width:100%; border-collapse:collapse; font-size:14px; }
-th { text-align:left; font-weight:600; color:var(--muted); font-size:12px; padding:4px 18px 4px 0; border-bottom:1px solid var(--line); }
+th { text-align:left; vertical-align:bottom; font-weight:600; color:var(--muted); font-size:12px; padding:4px 18px 4px 0; border-bottom:1px solid var(--line); }
 td { padding:5px 18px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; }
 td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
 ul { margin:0; padding-left:20px; }
 h1 { overflow-wrap: anywhere; } td, li, .meta, .verdict span { overflow-wrap: break-word; }
 .pair { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }
+.pair section { min-width:0; } .pair th.num { white-space:normal; } .pair td:last-child, .pair th:last-child { padding-right:0; }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } td.num, th.num { white-space: normal; }
   .verdict { flex-direction: column; align-items: flex-start; } .verdict b { font-size: 28px; } }
 .note { color:var(--muted); font-size:13px; margin:6px 0 0; }
 .note b { color:var(--text); }
 footer { margin-top:22px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
 footer b { color:var(--text); }
+.audit { margin-top:6px; overflow-wrap:anywhere; }
+.audit code { font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }
 @page { margin: 11mm; }
 @media print {
   body { font-size: 12px; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   main { padding: 0; max-width: none; }
-  h1 { font-size: 19px; } h2 { margin: 10px 0 4px; }
+  h1 { font-size: 19px; } h2 { margin: 8px 0 3px; }
   .verdict { margin-top: 10px; padding: 10px 14px; } .verdict b { font-size: 27px; }
   .badge { width: 42px; height: 42px; font-size: 23px; }
   .tile { padding: 8px 12px; } .tile strong { font-size: 21px; }
-  svg { margin-top: 4px; max-width: 520px; } table { font-size: 12.5px; } td { padding: 3px 10px 3px 0; }
-  .note { font-size: 11.5px; margin-top: 3px; } footer { margin-top: 12px; padding-top: 7px; font-size: 11px; }
+  svg { margin-top: 4px; max-width: 470px; } table { font-size: 12.5px; } td { padding: 2px 10px 2px 0; }
+  .note { font-size: 11.5px; margin-top: 3px; } footer { margin-top: 9px; padding-top: 6px; font-size: 10.5px; line-height: 1.3; }
+  .audit { margin-top: 3px; }
   .pair { grid-template-columns: 1fr 1fr; }
   .verdict, .tiles, table, ul, footer { break-inside: avoid; }
 }
@@ -1243,7 +1357,35 @@ def range_picture(facts):
     )
 
 
-def ship_page(facts, source, conditions, blanks):
+def file_fingerprint(path):
+    """
+    The first 12 characters of the data file's SHA-256. Change one cell and it changes, so anyone
+    holding the file can check that a report was really made from it.
+    """
+    if os.path.isdir(path):
+        path = find_eval_info(path)
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:12]
+
+
+def ship_audit(args):
+    """What a reader needs to check a ship report: tool version, when, which file, and the command to run again."""
+    parts = ["python", "howsure.py"]
+    if args.confidence != 0.95:
+        parts += ["--confidence", f"{args.confidence:g}"]
+    parts += ["ship", os.path.basename(os.path.abspath(args.file)), "--target", f"{args.target:g}"]  # no folders: they can hold a name
+    if args.brain:
+        parts += ["--brain", args.brain]
+    for item in args.rare or []:
+        parts += ["--rare", item]
+    return {
+        "version": VERSION, "made": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "file": os.path.basename(os.path.abspath(args.file)), "fingerprint": file_fingerprint(args.file),
+        "command": shlex.join(parts),
+    }
+
+
+def ship_page(facts, source, conditions, blanks, audit=None):
     """The one-page report as a single HTML file: no scripts, no downloads, prints on one page."""
     e = html.escape
     conf, target = facts["confidence"], facts["target"]
@@ -1260,11 +1402,20 @@ def ship_page(facts, source, conditions, blanks):
         f'<div class="verdict" style="--status:{colour}; --onstatus:{on_colour}"><div class="badge" aria-hidden="true">{mark}</div>'
         f"<div><b>{e(facts['verdict'])}</b><span>Target: at least {e(pct(target))} success. {e(facts['why'])}</span></div></div>",
         f'<p class="note"><b>{e(DISCLAIMER)}</b></p>',
+    ]
+    drift = facts.get("drift")
+    if drift and drift["moved"]:
+        out.append(f'<p class="note"><b>Heads up: {e(drift_line(drift))}</b> Order used: {e(drift["order_by"])}.</p>')
+    out += [
         "<h2>Success</h2>", '<div class="tiles">',
         f'<div class="tile"><small>Measured</small><strong>{e(pct(s / n))}</strong><small>{s} of {n} tries</small></div>',
         f'<div class="tile"><small>True rate is at least</small><strong>{e(pct_floor(facts["low"], target))}</strong><small>the unlucky case</small></div>',
         f'<div class="tile"><small>True rate is at most</small><strong>{e(pct_ceil(facts["high"], target))}</strong><small>the lucky case</small></div>',
         "</div>", range_picture(facts),
+    ]
+    if drift and not drift["moved"]:
+        out.append(f'<p class="note">{e(drift_line(drift))}</p>')
+    out += [
         "<h2>What would settle it</h2>", "<ul>" + "".join(f"<li>{e(line)}</li>" for line in facts["settle"]) + "</ul>",
     ]
     if facts["events"] or facts["hints"]:
@@ -1285,13 +1436,16 @@ def ship_page(facts, source, conditions, blanks):
     out.append('<div class="pair">')
     if facts["reasons"]:
         out.append(f"<section><h2>Why it failed ({n - s} failed tries)</h2>")
-        out.append('<table><tr><th>First thing that went wrong</th><th class="num">Seen, of all tries</th><th class="num">Could be as high as</th></tr>')
+        what = "What went wrong" if facts.get("several_reasons") else "First thing that went wrong"
+        out.append(f'<table><tr><th>{what}</th><th class="num">Seen, of all tries</th><th class="num">Could be as high as</th></tr>')
         for reason, k in facts["reasons"][:5]:
             out.append(f'<tr><td>{e(reason)}</td><td class="num">{k} of {n} = {e(pct(k / n))}</td>'
                        f'<td class="num">{e(pct_ceil(at_most(k, n, conf)))}</td></tr>')
         out.append("</table>")
         if len(facts["reasons"]) > 5:
             out.append(f'<p class="note">{len(facts["reasons"]) - 5} less common reasons are not shown.</p>')
+        if facts.get("several_reasons"):
+            out.append(f'<p class="note">Some tries list more than one reason, so the rows add up to more than the {n - s} failed tries.</p>')
         out.append("</section>")
     if facts["spots"]:
         out.append(f"<section><h2>Weakest {facts['spot_word']}s ({facts['spot_count']} tested)</h2>")
@@ -1308,9 +1462,14 @@ def ship_page(facts, source, conditions, blanks):
         "<footer>",
         f"How to read it: YES means that even in the unlucky case the true rate clears the target. NO means that even in the "
         f"lucky case it does not. NOT YET means the target is in between, so more tries are needed. Each bound is an exact "
-        f"one-sided binomial bound at {e(pct(conf))} confidence. Made with howsure.</footer>",
-        "</main></body></html>",
+        f"one-sided binomial bound at {e(pct(conf))} confidence. Made with howsure.",
     ]
+    if audit:
+        out.append(
+            f'<div class="audit">Audit: howsure {e(audit["version"])} &middot; made {e(audit["made"])} &middot; data file '
+            f'{e(audit["file"])}, SHA-256 starts {e(audit["fingerprint"])} &middot; to check, run: <code>{e(audit["command"])}</code></div>'
+        )
+    out += ["</footer>", "</main></body></html>"]
     return "\n".join(out)
 
 
@@ -1353,6 +1512,10 @@ def cmd_ship(args):
     print(f"   At most:   {pct_ceil(facts['high'], target)}   (the lucky case)")
     if n < 20:
         print("   Under 20 tries: the range is very wide, so almost any target will come out NOT YET.")
+    if facts["drift"]:
+        print(f"   Drift:     {'HEADS UP. ' if facts['drift']['moved'] else ''}{drift_line(facts['drift'])}")
+        if facts["drift"]["moved"]:
+            print(f"              (Tries taken in {facts['drift']['order_by']}. If that is not the order they were run in, ignore this.)")
     print()
     print("2. What would settle it")
     for line in facts["settle"]:
@@ -1379,6 +1542,8 @@ def cmd_ship(args):
             print(f"   {reason:<20} {k:>4} of {n} tries = {pct(k / n):>6}   could be as high as {pct_ceil(at_most(k, n, conf))}")
         if len(facts["reasons"]) > 5:
             print(f"   ... and {len(facts['reasons']) - 5} less common reasons.")
+        if facts["several_reasons"]:
+            print(f"   (Some tries list more than one reason, so these add up to more than the {n - s} failed tries.)")
     if facts["spots"]:
         print()
         print(f"{section}. Weakest {facts['spot_word']}s  ({facts['spot_count']} {facts['spot_word']}s tested)")
@@ -1391,9 +1556,11 @@ def cmd_ship(args):
     if blanks:
         print(f"Note: {len(blanks)} planned tries are not filled in yet (left out above).")
     print(DISCLAIMER)
+    audit = ship_audit(args)
+    print(f"Audit: howsure {audit['version']}, {audit['file']} SHA-256 starts {audit['fingerprint']}.")
     if args.out.lower() != "none":
         with open(args.out, "w", encoding="utf-8") as f:
-            f.write(ship_page(facts, args.file, args.conditions, len(blanks)))
+            f.write(ship_page(facts, args.file, args.conditions, len(blanks), audit))
         print(f"Wrote {args.out}: a one-page version you can open in a browser and print.")
 
 
@@ -1474,14 +1641,15 @@ def ask(prompt):
 
 
 def ask_reason():
-    print("   What went wrong first?")
+    print("   What went wrong? More than one thing: put ; between them, first one first (like 1;3).")
     print("   " + "   ".join(f"{i} {name}" for i, name in enumerate(REASONS, 1)))
     answer = ask("   Number, or type your own (Enter to skip): ")
     if not answer:
         return ""
-    if answer.isdigit() and 1 <= int(answer) <= len(REASONS):
-        return REASONS[int(answer) - 1]
-    return answer.replace(",", " ")
+    names = []
+    for part in split_reasons(answer.replace(",", " ")):  # a comma would break the CSV column
+        names.append(REASONS[int(part) - 1] if part.isdigit() and 1 <= int(part) <= len(REASONS) else part)
+    return "; ".join(split_reasons("; ".join(names)))
 
 
 def test_status(rows, target, confidence):
@@ -1612,6 +1780,7 @@ def cmd_test(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
+    parser.add_argument("--version", action="version", version=f"howsure {VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     r = sub.add_parser("range", help="real success rate from successes and tries")
