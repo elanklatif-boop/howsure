@@ -86,7 +86,7 @@ ok("Stopped with 32 tries to go" in o and "ship a.csv --target 0.9" in o and not
 ok("Heads up: this plan can no longer end in YES" in o and o.count("Heads up") == 1, "one failure against a zero-failure plan: told once")
 c, o, e = run("n\nslipped, then fell\nn\n\nq\n", "test", "--target", "0.9", "--file", "a.csv")
 r = rows("a.csv")
-ok(c == 0 and "Picking up a.csv: 4 of 36 tries already done." in o and r[4]["reason"] == "slipped  then fell" and r[5]["success"] == "0" and r[5]["reason"] == "", "carry on later; own words kept (comma removed); Enter skips the reason")
+ok(c == 0 and "Picking up a.csv: 4 of 36 tries already done." in o and r[4]["reason"] == "slipped then fell" and r[5]["success"] == "0" and r[5]["reason"] == "", "carry on later; own words kept (comma removed); Enter skips the reason")
 ok("Heads up" not in o, "no repeat of the heads-up when carrying on")
 c, o, e = run("", "test", "--target", "0.9", "--file", "a.csv")
 ok(c == 0 and "6 of 36 tries already done" in o and "Stopped with 30 tries to go" in o and rows("a.csv") == r, "nobody at the keyboard: nothing lost, nothing changed")

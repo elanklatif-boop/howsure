@@ -2,7 +2,7 @@
 import os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ["test_howsure.py", "test_scores.py", "test_plan.py", "test_edges.py", "test_lerobot.py", "test_ship.py", "test_helper.py"]
+FILES = ["test_howsure.py", "test_scores.py", "test_plan.py", "test_edges.py", "test_lerobot.py", "test_ship.py", "test_helper.py", "test_extras.py"]
 failed = []
 for name in FILES:
     start = time.time()

@@ -18,5 +18,6 @@ It takes about five minutes. howsure itself needs no packages; scipy and statsmo
 | `test_lerobot.py` | reading `lerobot-eval` results in all three layouts, matching by seed, exact McNemar against scipy and statsmodels |
 | `test_ship.py` | the exact bounds against scipy, the YES / NOT YET / NO verdict, and that the page never shows a number that contradicts it |
 | `test_helper.py` | the stopping rule: simulated robots are checked after every try, and wrong answers must stay at or under 5% |
+| `test_extras.py` | several failure reasons in one try, the drift check against scipy (and how often it raises a false alarm), and the audit line and file fingerprint on the ship page |
 
 The result files these tests read are made up by the tests themselves and written to a temporary folder.
