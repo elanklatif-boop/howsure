@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>howsure online: ship reports and policy comparisons for robot tests, in your browser</title>
+<meta name="description" content="Run howsure in your browser. Drop in a CSV of robot trials for a ship report, compare two policies, or plan how many trials to run. Nothing is uploaded.">
+<link rel="canonical" href="https://howsure.dev/tool/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/tool/">
+<meta property="og:title" content="Run howsure in your browser">
+<meta property="og:description" content="Drop in a CSV of robot trials and get a ship report. Compare two policies. Plan a test. Your file never leaves your computer.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --failed: #C0264B; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 52rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, .drop:focus-within { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font: inherit; font-weight: 700; padding: .6rem 1.1rem; border: 0; border-radius: 8px; line-height: 1.2; cursor: pointer; }
+.button:hover { background: #2453BD; }
+.button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+.button.quiet:hover { background: var(--code); }
+.button.fail { background: var(--failed); }
+.button.fail:hover { background: #A31D3F; }
+.term { font: .84rem/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: .9rem 1rem; margin: 0 0 .8rem; overflow-x: auto; white-space: pre; color: var(--ink); }
+.runs { list-style: none; margin: 0 0 1rem; padding: 0; }
+.runs li { display: flex; gap: .6rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--rule); font-size: .95rem; }
+.runs li input { flex: 1 1 10rem; width: auto; min-width: 0; }
+.runs li span { color: var(--slate); white-space: nowrap; }
+.asked { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 1.2rem 1.25rem; margin: 0 0 1rem; }
+.asked .count { color: var(--slate); font-size: .95rem; margin: 0 0 .2rem; }
+.asked .prompt { font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: 0 0 .9rem; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 .2rem; }
+.why { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.why .picks { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: .4rem 0 .8rem; font-size: .98rem; }
+.why .picks label { display: inline-flex; gap: .4rem; align-items: center; }
+.why .picks input { width: 1.05rem; height: 1.05rem; accent-color: var(--failed); }
+.err.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; white-space: pre-line; }
+.done h3 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1rem; }
+.lead { font-size: 1.15rem; color: var(--slate); max-width: 38rem; margin: 0 0 2rem; }
+.lead strong { color: var(--ink); }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+.small { font-size: .95rem; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 .9rem; padding: 0; }
+.tabs button { font: inherit; font-weight: 700; font-size: .98rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 999px; padding: .5rem .95rem; cursor: pointer; }
+.tabs button:hover { background: var(--code); }
+.tabs button[aria-selected="true"] { color: #fff; background: var(--ink); border-color: var(--ink); }
+.card { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.5rem; }
+.card h2 { font-size: 1.35rem; letter-spacing: -0.01em; line-height: 1.25; margin: 0 0 .4rem; }
+.card > section > p.what { color: var(--slate); margin-bottom: 1.25rem; max-width: 40rem; }
+.conf { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; color: var(--slate); font-size: .95rem; margin: 0 0 .75rem; }
+
+label.f { display: inline-flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+input[type="number"], input[type="text"], select { font: 700 1.05rem/1.2 "JetBrains Mono", ui-monospace, monospace; color: var(--ink); padding: .35rem .4rem;
+  border: 0; border-bottom: 2px solid var(--worked); background: var(--code); border-radius: 6px 6px 0 0; }
+input[type="number"] { width: 6ch; text-align: center; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="text"] { font-weight: 400; font-size: .95rem; width: min(100%, 22rem); }
+input::placeholder { color: #9AA5B8; opacity: 1; }
+select { font-size: .95rem; font-weight: 500; }
+.line { font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .6rem; margin: 0 0 .8rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.5rem; margin: 0 0 1rem; }
+.grid2 label { display: block; font-size: .95rem; color: var(--slate); }
+.grid2 label span { display: block; margin-bottom: .25rem; }
+.grid2 input[type="text"] { width: 100%; }
+.check { display: flex; gap: .6rem; align-items: flex-start; margin: .5rem 0 .9rem; font-size: 1rem; }
+.check input { width: 1.15rem; height: 1.15rem; margin-top: .3rem; accent-color: var(--worked); }
+.textbtn { font: inherit; color: var(--worked); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.drop { border: 2px dashed #A9B6CC; border-radius: 12px; padding: 1.6rem 1.25rem; text-align: center; background: var(--paper); margin: 0 0 .75rem; transition: background .15s, border-color .15s; }
+.drop.over { background: #E6EEFC; border-color: var(--worked); }
+.drop p { margin: 0 0 .35rem; }
+.drop p:last-child { margin: 0; }
+.drop .big { font-size: 1.15rem; font-weight: 700; }
+.private { display: flex; gap: .5rem; align-items: baseline; color: var(--slate); font-size: .95rem; margin: 0 0 1.25rem; }
+.private b { color: var(--ink); }
+details { margin: 0 0 1.25rem; }
+summary { cursor: pointer; color: var(--worked); font-size: 1rem; }
+details table { margin-top: .6rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--slate); font-size: .85rem; font-weight: 700; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code, p code, li code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .85rem; background: var(--code); padding: .08rem .3rem; border-radius: 4px; }
+
+.out { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+.verdict { display: flex; align-items: stretch; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 0 0 1rem; }
+.verdict .tape { flex: 0 0 18px; background: var(--worked); }
+.verdict .say { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .85rem; padding: .7rem 1rem; }
+.verdict b { white-space: nowrap; font-size: 1.2rem; letter-spacing: .02em; padding: .05rem .55rem; border-radius: 4px; color: #fff; background: var(--worked); }
+.verdict span { color: var(--slate); font-size: 1rem; }
+.verdict.no .tape, .verdict.no b { background: var(--failed); }
+.verdict.notyet { border-color: #E6C200; }
+.verdict.notyet .tape { background: repeating-linear-gradient(-45deg, var(--ink) 0 7px, var(--caution) 7px 14px); }
+.verdict.notyet b { background: var(--caution); color: #000; }
+.says { list-style: none; margin: 0; padding: 0; }
+.says li { padding: .4rem 0; border-bottom: 1px solid var(--rule); }
+.says li:last-child { border-bottom: 0; }
+.err { background: #FDECEF; border: 1px solid #F2B8C4; color: #7A1230; border-radius: 8px; padding: .7rem 1rem; margin: 1rem 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin: 0 0 .9rem; }
+.toolbar .meta { color: var(--slate); font-size: .95rem; }
+.toolbar .btns { display: flex; gap: .5rem; flex-wrap: wrap; }
+iframe { width: 100%; border: 1px solid var(--rule); border-radius: 8px; background: #fff; display: block; height: 600px; }
+.cmd { margin-top: .9rem; font-size: .9rem; color: var(--slate); overflow-wrap: anywhere; }
+.cmd code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .82rem; background: var(--code); padding: .1rem .35rem; border-radius: 4px; color: var(--ink); }
+.about { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
+.about h2 { font-size: 1.3rem; margin: 0 0 .8rem; }
+.about ul { margin: 0; padding-left: 1.2rem; color: var(--slate); }
+.about li { margin-bottom: .5rem; }
+footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .card { padding: 1.1rem 1rem; }
+  .tabs button { padding: .45rem .75rem; font-size: .92rem; }
+  .asked .prompt { font-size: 1.15rem; }
+  .grid2 { grid-template-columns: 1fr; }
+  .conf { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .drop { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/how-many-trials/">How many trials?</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Run howsure in your browser</h1>
+<p class="lead">The full tool, with nothing to install. <strong>Your numbers and files stay on your computer:</strong> this page does the maths itself and uploads nothing.</p>
+
+<div class="tabs" role="tablist" aria-label="howsure tools">
+  <button role="tab" id="tab-ship" aria-controls="ship" aria-selected="true">Ship report</button>
+  <button role="tab" id="tab-compare" aria-controls="compare" aria-selected="false">Compare</button>
+  <button role="tab" id="tab-plan" aria-controls="plan" aria-selected="false">Plan a test</button>
+  <button role="tab" id="tab-test" aria-controls="test" aria-selected="false">Run a test</button>
+  <button role="tab" id="tab-check" aria-controls="check" aria-selected="false">Check a result</button>
+  <button role="tab" id="tab-lerobot" aria-controls="lerobot" aria-selected="false">LeRobot runs</button>
+  <button role="tab" id="tab-scores" aria-controls="scores" aria-selected="false">Scores</button>
+</div>
+<div class="card">
+  <div class="conf"><label for="conf">Confidence</label>
+    <select id="conf"><option value="0.9">90%</option><option value="0.95" selected>95% (usual)</option><option value="0.99">99%</option></select></div>
+
+  <section id="ship" role="tabpanel" aria-labelledby="tab-ship">
+    <h2>Is it ready to ship?</h2>
+    <p class="what">Drop in a file of test results and get a one-page YES, NOT YET or NO against a target you set, with failure reasons, rare failures and a drift check. It's evidence for a sign-off, not the sign-off itself.</p>
+    <div class="drop" id="drop">
+      <p class="big">Drop your results file here</p>
+      <p>or <label class="textbtn" for="file">choose a file</label><input id="file" type="file" accept=".csv,.json,text/csv,application/json,text/plain" hidden>
+        or <label class="textbtn" for="folder">a folder</label><input id="folder" type="file" webkitdirectory hidden></p>
+      <p class="muted small">A CSV with one row per try, or a <code>lerobot-eval</code> output folder (or its <code>eval_info.json</code>). No file handy? <button class="textbtn" id="useExample" type="button">Try the example file</button></p>
+    </div>
+    <p class="private"><span aria-hidden="true">&#128274;</span><span><b>The file never leaves your computer.</b> This page reads it right here in your browser. Nothing is uploaded or stored.</span></p>
+    <details>
+      <summary>What the file needs</summary>
+      <table>
+        <tr><th>Column</th><th>Needed?</th><th>What goes in it</th></tr>
+        <tr><td><code>success</code></td><td>Yes</td><td>1 or 0 for each try. Also reads yes/no, true/false, pass/fail. Can be called <code>result</code> or <code>outcome</code>.</td></tr>
+        <tr><td><code>policy</code></td><td>No</td><td>Which policy ran the try, if the file holds more than one. Can be called <code>brain</code> or <code>model</code>.</td></tr>
+        <tr><td><code>reason</code></td><td>No</td><td>Why a failed try failed. Several reasons? Put <code>;</code> between them: <code>missed_grasp; dropped</code>.</td></tr>
+        <tr><td><code>spot</code></td><td>No</td><td>The start position or task, to find the weakest ones. Can be called <code>position</code>, <code>start</code> or <code>location</code>.</td></tr>
+        <tr><td><code>run</code></td><td>No</td><td>The order the tries were run in, for the drift check. Can be called <code>order</code>, <code>try</code> or <code>trial</code>. Without it, the row order is used.</td></tr>
+        <tr><td><code>collision</code></td><td>No</td><td>1 or 0: did a rare bad thing happen on this try? Any name works; list it under rare failures below.</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:.6rem">A <code>lerobot-eval</code> folder needs nothing added: howsure reads its <code>eval_info.json</code> as it is. <a id="dlExample" download="example_ship.csv" href="#">Download the example file</a> to see the layout. It's made-up data.</p>
+    </details>
+    <p class="line">
+      <label class="f">Target <input id="sTarget" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">% success</label>
+      <label class="f" id="sPolicyWrap" hidden>for policy <select id="sPolicy" aria-label="Policy"></select></label>
+    </p>
+    <div class="grid2">
+      <label><span>Rare failures to limit (optional)</span><input id="sRare" type="text" placeholder="collision=0.02, dropped=0.05" autocomplete="off" spellcheck="false"></label>
+      <label><span>Test conditions, shown on the report (optional)</span><input id="sCond" type="text" placeholder="SO-101, 6 start spots, daylight" autocomplete="off"></label>
+    </div>
+    <p class="muted small"><code>collision=0.02</code> means: collisions in at most 2% of tries.</p>
+    <p class="err" id="sErr" hidden role="alert"></p>
+    <div class="out" id="sOut" hidden>
+      <div class="toolbar">
+        <span class="meta" id="sMeta"></span>
+        <span class="btns"><button class="button" id="sPrint" type="button">Print or save as PDF</button><button class="button quiet" id="sDownload" type="button">Download report</button></span>
+      </div>
+      <iframe id="sFrame" title="Ship report"></iframe>
+      <p class="cmd">The same report from the command line: <code id="sCmd"></code></p>
+    </div>
+  </section>
+
+  <section id="compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+    <h2>Is one policy really better?</h2>
+    <p class="what">Type each policy's results. howsure says whether the gap is bigger than chance alone would give you.</p>
+    <p class="line"><label class="f">Policy A passed <input id="cA" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Policy A passed"></label><label class="f">of <input id="cAn" type="number" inputmode="numeric" min="1" step="1" placeholder="0" aria-label="Policy A tries"> tries</label></p>
+    <p class="line"><label class="f">Policy B passed <input id="cB" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Policy B passed"></label><label class="f">of <input id="cBn" type="number" inputmode="numeric" min="1" step="1" placeholder="0" aria-label="Policy B tries"> tries</label></p>
+    <label class="check"><input id="cMatched" type="checkbox"><span>Both policies ran the very same episodes (same seeds or start positions), and I know how each episode went</span></label>
+    <div id="cMatchedBox" hidden>
+      <p class="line"><label class="f">Episodes only A passed <input id="cOnlyA" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Episodes only A passed"></label></p>
+      <p class="line"><label class="f">Episodes only B passed <input id="cOnlyB" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Episodes only B passed"></label></p>
+      <p class="muted small">Episodes where both passed or both failed don't say which is better, so only the disagreements count. This often spots a real difference with fewer tries.</p>
+    </div>
+    <p class="muted small"><button class="textbtn" id="cExample" type="button">Use a real example</button>: pi0.5 against pi0 on ArmnetBench.</p>
+    <p class="err" id="cErr" hidden role="alert"></p>
+    <div class="out" id="cOut" hidden>
+      <div class="verdict" id="cVerdict"><div class="tape"></div><div class="say"><b id="cWord"></b><span id="cWhy"></span></div></div>
+      <ul class="says" id="cLines"></ul>
+      <p class="muted small" style="margin-top:.8rem">"Not sure yet" isn't proof the two are equal, only that these tries can't tell them apart.</p>
+    </div>
+  </section>
+
+  <section id="plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <h2>How many tries should I run?</h2>
+    <p class="what">Set the success rate you want to claim. howsure gives the fewest tries that could prove it, and how likely a good robot is to pass each plan.</p>
+    <p class="line"><label class="f">I want to claim at least <input id="pTarget" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">% success</label></p>
+    <p class="err" id="pErr" hidden role="alert"></p>
+    <div class="out" id="pOut" hidden>
+      <div class="verdict"><div class="tape"></div><div class="say"><b id="pWord"></b><span id="pWhy"></span></div></div>
+      <table>
+        <thead><tr><th>Plan</th><th class="n">Tries</th><th class="n" id="pH1"></th><th class="n" id="pH2"></th><th class="n" id="pH3"></th></tr></thead>
+        <tbody id="pRows"></tbody>
+      </table>
+      <p class="muted small" style="margin-top:.8rem">The last three columns are the chance a robot that good passes the plan. The shortest plan is the cheapest to run but the easiest to fail by bad luck, so if robot time is expensive, pick a plan that allows a failure or two. Decide the plan before you start and stick to it.</p>
+      <p style="margin-top:.9rem"><button class="button" id="pRun" type="button">Run this test step by step</button></p>
+    </div>
+  </section>
+
+  <section id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <h2>Run a test, one try at a time</h2>
+    <p class="what">howsure makes a shuffled checklist and asks how each try went. It tells you the moment the answer is settled, using a stopping rule that is safe to check after every try, so stopping early is honest here.</p>
+    <div id="tSetup">
+      <p class="line"><label class="f">I want to prove at least <input id="tTarget" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">% success</label></p>
+      <div class="grid2">
+        <label><span>Start spots or tasks, with commas between</span><input id="tSpots" type="text" value="T1, T2, T3, T4, T5, T6, T7, T8, T9" autocomplete="off" spellcheck="false"></label>
+        <label><span>Policies to test (optional)</span><input id="tBrains" type="text" placeholder="act, smolvla" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <details>
+        <summary>More options</summary>
+        <p class="line" style="margin-top:.8rem"><label class="f">Failures the plan allows <input id="tFail" type="number" inputmode="numeric" min="0" step="1" value="0"></label><label class="f">Shuffle seed <input id="tSeed" type="number" inputmode="numeric" step="1" value="0"></label></p>
+        <label class="check"><input id="tKeep" type="checkbox"><span>Run every planned try, even after the answer is settled</span></label>
+        <p class="muted small">The same seed always gives the same order, so a test can be repeated exactly.</p>
+      </details>
+      <p class="row"><button class="button" id="tStart" type="button">Start the test</button>
+        <span class="muted small">or <label class="textbtn" for="tFile">carry on from a saved checklist</label><input id="tFile" type="file" accept=".csv,text/csv" hidden> (set the target first)</span></p>
+      <p class="err" id="tErr" hidden role="alert"></p>
+    </div>
+    <div id="tRun" hidden>
+      <p class="muted small" id="tPlan"></p>
+      <div class="asked" id="tAsk">
+        <p class="count" id="tCount"></p>
+        <p class="prompt" id="tPrompt"></p>
+        <div class="row" id="tBtns"><button class="button" id="tYes" type="button">It worked</button><button class="button fail" id="tNo" type="button">It failed</button><button class="button quiet" id="tUndo" type="button">Undo last</button></div>
+        <div class="why" id="tWhy" hidden>
+          <p style="margin:0"><b>What went wrong?</b> <span class="muted small">Tick any that apply, first one first. You can skip this.</span></p>
+          <div class="picks" id="tPicks"></div>
+          <p class="row"><input id="tOwn" type="text" placeholder="or type your own" autocomplete="off"><button class="button fail" id="tSaveFail" type="button">Save this failure</button><button class="textbtn" id="tCancelFail" type="button">Cancel</button></p>
+        </div>
+      </div>
+      <div class="asked done" id="tEnd" hidden>
+        <h3 id="tEndHead"></h3>
+        <ul class="says" id="tEndLines"></ul>
+        <p class="row" style="margin-top:.9rem"><button class="button" id="tShip" type="button">Make the ship report</button><button class="button quiet" id="tMore" type="button"></button><button class="button quiet" id="tUndo2" type="button">Undo last</button></p>
+      </div>
+      <p class="muted small" id="tNote" aria-live="polite"></p>
+      <ul class="says" id="tStatus"></ul>
+      <p class="err warn" id="tWarn" hidden></p>
+      <p class="row" style="margin-top:1rem"><button class="button quiet" id="tStop" type="button">Stop here</button><button class="button quiet" id="tSave" type="button">Download the checklist</button><button class="textbtn" id="tNew" type="button">Start a new test</button></p>
+      <p class="muted small" style="margin-top:.6rem">Your progress is kept in this browser on your computer, so closing the page doesn't lose it. Download the checklist to keep a copy or move to another computer.</p>
+    </div>
+  </section>
+
+  <section id="check" role="tabpanel" aria-labelledby="tab-check" hidden>
+    <h2>What does my result really show?</h2>
+    <p class="what">Type what you measured. howsure gives the range the true success rate is probably in, and the claim your result can back up.</p>
+    <p class="line"><label class="f">Passed <input id="kS" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Tries that passed"></label><label class="f">of <input id="kN" type="number" inputmode="numeric" min="1" step="1" placeholder="0" aria-label="Total tries"> tries</label></p>
+    <p class="line"><label class="f">Target (optional) <input id="kT" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">%</label></p>
+    <p class="err" id="kErr" hidden role="alert"></p>
+    <div class="out" id="kOut" hidden>
+      <div class="verdict" id="kVerdict" hidden><div class="tape"></div><div class="say"><b id="kWord"></b><span id="kWhy"></span></div></div>
+      <ul class="says" id="kLines"></ul>
+    </div>
+  </section>
+  <section id="lerobot" role="tabpanel" aria-labelledby="tab-lerobot" hidden>
+    <h2>Read lerobot-eval results</h2>
+    <p class="what">Drop the folder <code>lerobot-eval</code> wrote (its <code>--output_dir</code>), or the <code>eval_info.json</code> inside it. Add a second run to compare two checkpoints. When both used the same seeds, howsure compares them episode by episode.</p>
+    <div class="drop" id="lDrop">
+      <p class="big">Drop one or more runs here</p>
+      <p>or <label class="textbtn" for="lFolder">choose a folder</label><input id="lFolder" type="file" webkitdirectory hidden>
+        or <label class="textbtn" for="lFile">choose files</label><input id="lFile" type="file" accept=".json,application/json" multiple hidden></p>
+      <p class="muted small">No runs handy? <button class="textbtn" id="lExample" type="button">Try two example runs</button></p>
+    </div>
+    <p class="private"><span aria-hidden="true">&#128274;</span><span><b>The files never leave your computer.</b> Nothing is uploaded.</span></p>
+    <ul class="runs" id="lRuns"></ul>
+    <p class="line"><label class="f">Target (optional) <input id="lTarget" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">%</label></p>
+    <label class="check"><input id="lAll" type="checkbox"><span>Show every task, not just the first 15</span></label>
+    <p class="err" id="lErr" hidden role="alert"></p>
+    <div class="out" id="lOut" hidden>
+      <div class="verdict" id="lVerdict" hidden><div class="tape"></div><div class="say"><b></b><span></span></div></div>
+      <pre class="term" id="lLines" tabindex="0"></pre>
+      <p class="muted small">This is the same output as <code>python3 howsure.py lerobot</code>. For a one-page report on one run, drop it on the <button class="textbtn" id="lToShip" type="button">Ship report</button> tab.</p>
+    </div>
+  </section>
+
+  <section id="scores" role="tabpanel" aria-labelledby="tab-scores" hidden>
+    <h2>When each try has a number</h2>
+    <p class="what">For results like reward, time or distance instead of pass or fail. howsure gives each policy's average with a range, and says whether the top one really beats the next.</p>
+    <div class="drop" id="vDrop">
+      <p class="big">Drop your scores file here</p>
+      <p>or <label class="textbtn" for="vFile">choose a file</label><input id="vFile" type="file" accept=".csv,text/csv,text/plain" hidden></p>
+      <p class="muted small">A CSV with a <code>score</code> column and, for more than one policy, a <code>policy</code> column. No file handy? <button class="textbtn" id="vExample" type="button">Try the example file</button></p>
+    </div>
+    <p class="private"><span aria-hidden="true">&#128274;</span><span><b>The file never leaves your computer.</b> Nothing is uploaded.</span></p>
+    <label class="check"><input id="vLow" type="checkbox"><span>Lower is better (for scores like time or error)</span></label>
+    <details>
+      <summary>More options</summary>
+      <p class="line" style="margin-top:.8rem"><label class="f">Random seed <input id="vSeed" type="number" inputmode="numeric" step="1" value="0"></label></p>
+      <p class="muted small">The score column can also be called <code>reward</code>, <code>return</code>, <code>value</code>, <code>distance</code> or <code>time</code>. Ranges come from 10,000 random resamples of your tries. The same seed always gives the same numbers.</p>
+    </details>
+    <p class="err" id="vErr" hidden role="alert"></p>
+    <div class="out" id="vOut" hidden>
+      <div class="verdict" id="vVerdict" hidden><div class="tape"></div><div class="say"><b></b><span></span></div></div>
+      <pre class="term" id="vLines" tabindex="0"></pre>
+      <p class="muted small">This is the same output as <code>python3 howsure.py scores</code>. With under 10 tries the range comes out too narrow, so treat it with care.</p>
+    </div>
+  </section>
+</div>
+
+<section class="about">
+  <h2>How this page works</h2>
+  <ul>
+    <li><strong>Same maths as the Python tool.</strong> This page runs a copy of howsure written for the browser. It's been checked against <code>howsure.py</code> on over 130,000 cases, including hundreds of full ship reports that matched character for character. <a href="howsure_engine.js">Read the code this page runs</a></li>
+    <li><strong>Nothing is uploaded.</strong> Files are read and fingerprinted on your own computer. You can turn off your internet after the page loads and it still works. The step-by-step test keeps its progress in this browser, on your computer.</li>
+    <li><strong>Every report can be checked.</strong> A ship report names the data file's fingerprint and the command that remakes it with <a href="https://github.com/elanklatif-boop/howsure">the open-source tool</a>.</li>
+    <li><strong>What it can't tell you.</strong> It treats every try as a separate, equal chance, and a success rate isn't a safety sign-off. <a href="/#method">How it's calculated, and the limits</a></li>
+  </ul>
+</section>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by Elan Latif in New York. <a href="/">Home</a> · <a href="/how-many-trials/">How many trials do you need?</a> · <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+<script src="howsure_engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const EXAMPLE = "run,brain,spot,success,reason,collision\r\n1,act_v3,T1,1,,0\r\n2,act_v3,T2,1,,0\r\n3,act_v3,T3,1,,0\r\n4,act_v3,T4,1,,0\r\n5,act_v3,T5,1,,0\r\n6,act_v3,T6,1,,0\r\n7,act_v3,T7,1,,0\r\n8,act_v3,T8,1,,0\r\n9,act_v3,T9,0,dropped,0\r\n10,act_v3,T1,1,,0\r\n11,act_v3,T2,1,,0\r\n12,act_v3,T3,1,,0\r\n13,act_v3,T4,1,,0\r\n14,act_v3,T5,1,,0\r\n15,act_v3,T6,1,,0\r\n16,act_v3,T7,1,,0\r\n17,act_v3,T8,1,,0\r\n18,act_v3,T9,1,,0\r\n19,act_v3,T1,1,,0\r\n20,act_v3,T2,1,,0\r\n21,act_v3,T3,1,,0\r\n22,act_v3,T4,1,,0\r\n23,act_v3,T5,1,,0\r\n24,act_v3,T6,1,,0\r\n25,act_v3,T7,1,,0\r\n26,act_v3,T8,1,,0\r\n27,act_v3,T9,1,,0\r\n28,act_v3,T1,1,,0\r\n29,act_v3,T2,1,,0\r\n30,act_v3,T3,1,,0\r\n31,act_v3,T4,1,,0\r\n32,act_v3,T5,1,,0\r\n33,act_v3,T6,1,,0\r\n34,act_v3,T7,1,,0\r\n35,act_v3,T8,1,,0\r\n36,act_v3,T9,1,,0\r\n37,act_v3,T1,1,,0\r\n38,act_v3,T2,1,,0\r\n39,act_v3,T3,1,,0\r\n40,act_v3,T4,1,,1\r\n41,act_v3,T5,1,,0\r\n42,act_v3,T6,1,,0\r\n43,act_v3,T7,1,,0\r\n44,act_v3,T8,1,,0\r\n45,act_v3,T9,1,,0\r\n46,act_v3,T1,1,,0\r\n47,act_v3,T2,1,,0\r\n48,act_v3,T3,1,,0\r\n49,act_v3,T4,1,,0\r\n50,act_v3,T5,1,,0\r\n51,act_v3,T6,1,,0\r\n52,act_v3,T7,1,,0\r\n53,act_v3,T8,1,,0\r\n54,act_v3,T9,1,,0\r\n55,act_v3,T1,1,,0\r\n56,act_v3,T2,1,,0\r\n57,act_v3,T3,0,missed_grasp,0\r\n58,act_v3,T4,1,,0\r\n59,act_v3,T5,1,,0\r\n60,act_v3,T6,1,,0\r\n", EXAMPLE_SCORES = "brain,score\nA,12.4\nA,17.0\nA,8.3\nA,16.0\nA,11.0\nA,11.0\nA,19.6\nA,12.6\nA,11.8\nA,14.9\nA,16.5\nA,11.9\nA,14.4\nA,8.1\nA,10.5\nA,10.2\nA,6.7\nA,6.0\nA,5.5\nA,11.0\nB,9.3\nB,8.7\nB,10.3\nB,4.7\nB,9.7\nB,11.0\nB,13.0\nB,6.6\nB,8.4\nB,1.9\nB,8.0\nB,1.2\nB,4.3\nB,14.4\nB,1.2\nB,13.2\nB,11.3\nB,8.8\nB,11.8\nB,12.1\nC,9.1\nC,5.3\nC,4.2\nC,4.2\nC,3.0\nC,5.9\nC,3.6\nC,9.2\nC,0.4\nC,2.7\nC,3.1\nC,0.0\nC,11.7\nC,0.0\nC,5.2\nC,4.4\nC,11.0\nC,0.0\nC,9.2\nC,3.8\n", EXAMPLE_RUNS = {"checkpoint_new": {"info": "{\n  \"per_task\": [\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 0,\n      \"metrics\": {\n        \"sum_rewards\": [\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 28,\n      \"pc_success\": 93.33333333333333,\n      \"pc_success_ci95\": [\n        78.6765416373831,\n        98.15229762087296\n      ]\n    },\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 1,\n      \"metrics\": {\n        \"sum_rewards\": [\n          0.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          0.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          false,\n          false,\n          true,\n          false,\n          false,\n          false,\n          true,\n          true,\n          false,\n          true,\n          false,\n          false,\n          false,\n          false,\n          true,\n          true,\n          true,\n          false,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 17,\n      \"pc_success\": 56.666666666666664,\n      \"pc_success_ci95\": [\n        39.19730700081361,\n        72.62251442353347\n      ]\n    },\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 2,\n      \"metrics\": {\n        \"sum_rewards\": [\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          true,\n          true,\n          false,\n          true,\n          true,\n          false,\n          true,\n          false,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          false,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 23,\n      \"pc_success\": 76.66666666666667,\n      \"pc_success_ci95\": [\n        59.07167384187784,\n        88.20761185551052\n      ]\n    }\n  ],\n  \"per_group\": {\n    \"tabletop\": {\n      \"avg_sum_reward\": 0.7555555555555555,\n      \"avg_max_reward\": 0.7555555555555555,\n      \"pc_success\": 75.55555555555556,\n      \"n_episodes\": 90,\n      \"n_success\": 68,\n      \"pc_success_ci95\": [\n        65.75162887069912,\n        83.26721693379085\n      ],\n      \"video_paths\": [],\n      \"predicted_video_paths\": []\n    }\n  },\n  \"overall\": {\n    \"avg_sum_reward\": 0.7555555555555555,\n    \"avg_max_reward\": 0.7555555555555555,\n    \"pc_success\": 75.55555555555556,\n    \"n_episodes\": 90,\n    \"n_success\": 68,\n    \"pc_success_ci95\": [\n      65.75162887069912,\n      83.26721693379085\n    ],\n    \"video_paths\": [],\n    \"predicted_video_paths\": [],\n    \"eval_s\": 412.0,\n    \"eval_ep_s\": 4.58\n  }\n}", "desc": "{\n  \"tabletop_0\": \"pick up the red cube and put it in the bowl\",\n  \"tabletop_1\": \"stack the blue cube on the red cube\",\n  \"tabletop_2\": \"push the cube to the marked square\"\n}"}, "checkpoint_old": {"info": "{\n  \"per_task\": [\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 0,\n      \"metrics\": {\n        \"sum_rewards\": [\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 27,\n      \"pc_success\": 90.0,\n      \"pc_success_ci95\": [\n        74.37891742081592,\n        96.54001112526657\n      ]\n    },\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 1,\n      \"metrics\": {\n        \"sum_rewards\": [\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          false,\n          false,\n          false,\n          false,\n          false,\n          false,\n          true,\n          true,\n          false,\n          true,\n          false,\n          false,\n          false,\n          false,\n          false,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          true,\n          false,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 15,\n      \"pc_success\": 50.0,\n      \"pc_success_ci95\": [\n        33.15412564053377,\n        66.84587435946622\n      ]\n    },\n    {\n      \"task_group\": \"tabletop\",\n      \"task_id\": 2,\n      \"metrics\": {\n        \"sum_rewards\": [\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"max_rewards\": [\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          0.0,\n          0.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0,\n          1.0,\n          0.0,\n          1.0,\n          1.0\n        ],\n        \"successes\": [\n          true,\n          true,\n          false,\n          true,\n          true,\n          false,\n          true,\n          false,\n          false,\n          false,\n          false,\n          false,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          true,\n          false,\n          false,\n          false,\n          true,\n          false,\n          true,\n          true,\n          true,\n          false,\n          true,\n          true\n        ],\n        \"video_paths\": [],\n        \"predicted_video_paths\": [],\n        \"per_episode\": [\n          {\n            \"episode_ix\": 0,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1000\n          },\n          {\n            \"episode_ix\": 1,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1001\n          },\n          {\n            \"episode_ix\": 2,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1002\n          },\n          {\n            \"episode_ix\": 3,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1003\n          },\n          {\n            \"episode_ix\": 4,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1004\n          },\n          {\n            \"episode_ix\": 5,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1005\n          },\n          {\n            \"episode_ix\": 6,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1006\n          },\n          {\n            \"episode_ix\": 7,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1007\n          },\n          {\n            \"episode_ix\": 8,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1008\n          },\n          {\n            \"episode_ix\": 9,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1009\n          },\n          {\n            \"episode_ix\": 10,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1010\n          },\n          {\n            \"episode_ix\": 11,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1011\n          },\n          {\n            \"episode_ix\": 12,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1012\n          },\n          {\n            \"episode_ix\": 13,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1013\n          },\n          {\n            \"episode_ix\": 14,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1014\n          },\n          {\n            \"episode_ix\": 15,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1015\n          },\n          {\n            \"episode_ix\": 16,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1016\n          },\n          {\n            \"episode_ix\": 17,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1017\n          },\n          {\n            \"episode_ix\": 18,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1018\n          },\n          {\n            \"episode_ix\": 19,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1019\n          },\n          {\n            \"episode_ix\": 20,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1020\n          },\n          {\n            \"episode_ix\": 21,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1021\n          },\n          {\n            \"episode_ix\": 22,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1022\n          },\n          {\n            \"episode_ix\": 23,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1023\n          },\n          {\n            \"episode_ix\": 24,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1024\n          },\n          {\n            \"episode_ix\": 25,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1025\n          },\n          {\n            \"episode_ix\": 26,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1026\n          },\n          {\n            \"episode_ix\": 27,\n            \"sum_reward\": 0.0,\n            \"max_reward\": 0.0,\n            \"success\": false,\n            \"seed\": 1027\n          },\n          {\n            \"episode_ix\": 28,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1028\n          },\n          {\n            \"episode_ix\": 29,\n            \"sum_reward\": 1.0,\n            \"max_reward\": 1.0,\n            \"success\": true,\n            \"seed\": 1029\n          }\n        ]\n      },\n      \"n_episodes\": 30,\n      \"n_success\": 18,\n      \"pc_success\": 60.0,\n      \"pc_success_ci95\": [\n        42.320360253322484,\n        75.40937188319813\n      ]\n    }\n  ],\n  \"per_group\": {\n    \"tabletop\": {\n      \"avg_sum_reward\": 0.6666666666666666,\n      \"avg_max_reward\": 0.6666666666666666,\n      \"pc_success\": 66.66666666666667,\n      \"n_episodes\": 90,\n      \"n_success\": 60,\n      \"pc_success_ci95\": [\n        56.422317760633746,\n        75.54649472055536\n      ],\n      \"video_paths\": [],\n      \"predicted_video_paths\": []\n    }\n  },\n  \"overall\": {\n    \"avg_sum_reward\": 0.6666666666666666,\n    \"avg_max_reward\": 0.6666666666666666,\n    \"pc_success\": 66.66666666666667,\n    \"n_episodes\": 90,\n    \"n_success\": 60,\n    \"pc_success_ci95\": [\n      56.422317760633746,\n      75.54649472055536\n    ],\n    \"video_paths\": [],\n    \"predicted_video_paths\": [],\n    \"eval_s\": 412.0,\n    \"eval_ep_s\": 4.58\n  }\n}", "desc": "{\n  \"tabletop_0\": \"pick up the red cube and put it in the bowl\",\n  \"tabletop_1\": \"stack the blue cube on the red cube\",\n  \"tabletop_2\": \"push the cube to the marked square\"\n}"}};
+  const conf = () => Number($("conf").value);
+  const whole = v => /^\d+$/.test(v.trim()) ? Number(v) : NaN;
+  const show = (id, on) => { $(id).hidden = !on; };
+  function fail(prefix, msg) { $(prefix + "Err").textContent = msg; show(prefix + "Err", !!msg); if (msg && $(prefix + "Out")) show(prefix + "Out", false); }
+  function lines(id, arr) { $(id).innerHTML = arr.map(l => `<li>${HS.esc(l)}</li>`).join(""); }
+  function verdict(box, word, why, kind) {
+    box.className = "verdict" + (kind ? " " + kind : "");
+    box.querySelector("b").textContent = word; box.querySelector("span").textContent = why;
+  }
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // ----- files: picked or dropped, as { path, file }. Nothing here leaves the page. -----
+  const base = p => p.split("/").pop(), dir = p => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+  const picked = input => [...input.files].map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
+  async function droppedFiles(dt) {
+    const out = [], entries = [...(dt.items || [])].map(it => (it.kind === "file" && it.webkitGetAsEntry ? it.webkitGetAsEntry() : null));
+    const plain = [...dt.files];
+    if (!entries.some(Boolean)) return plain.map(f => ({ path: f.name, file: f }));
+    async function walk(entry, path) {
+      if (entry.isFile) out.push({ path: path + entry.name, file: await new Promise((res, rej) => entry.file(res, rej)) });
+      else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        for (;;) {
+          const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+          if (!batch.length) break;
+          for (const e of batch) await walk(e, path + entry.name + "/");
+        }
+      }
+    }
+    for (const en of entries) if (en) await walk(en, "");
+    return out;
+  }
+  function decode(bytes, name) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch (e) { throw new Error(`${name} isn't a plain text file. If it's an Excel file, use "Save as" and pick CSV first.`); }
+  }
+  async function fingerprint(bytes) {
+    if (!(window.crypto && crypto.subtle)) return null;
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return [...h].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+  }
+  async function evalRuns(list) { // every lerobot-eval result among these files
+    const isDesc = x => base(x.path).toLowerCase() === "task_descriptions.json";
+    let evals = list.filter(x => base(x.path).toLowerCase() === "eval_info.json");
+    if (!evals.length) evals = list.filter(x => /\.json$/i.test(x.path) && !isDesc(x));
+    const runs = [];
+    for (const x of evals) {
+      const d = dir(x.path), desc = list.find(y => dir(y.path) === d && isDesc(y));
+      const bytes = new Uint8Array(await x.file.arrayBuffer());
+      runs.push({ label: d ? base(d) : base(x.path).replace(/\.json$/i, ""), fileName: d ? base(d) : base(x.path), bytes,
+        text: decode(bytes, base(x.path)), desc: desc ? await desc.file.text() : null });
+    }
+    return runs;
+  }
+  function dropZone(id, onFiles) {
+    const z = $(id);
+    ["dragenter", "dragover"].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove("over"); }));
+    z.addEventListener("drop", async e => { const p = droppedFiles(e.dataTransfer); onFiles(await p); });
+  }
+  ["dragover", "drop"].forEach(ev => window.addEventListener(ev, e => e.preventDefault())); // a file dropped beside a box shouldn't navigate away
+
+  // ----- tabs -----
+  const tabs = ["ship", "compare", "plan", "test", "check", "lerobot", "scores"];
+  function pick(name, push) {
+    if (!tabs.includes(name)) name = "ship";
+    for (const t of tabs) { $("tab-" + t).setAttribute("aria-selected", String(t === name)); $(t).hidden = t !== name; }
+    if (push) history.replaceState(null, "", "#" + name);
+    if (name === "ship") sizeFrame();
+  }
+  tabs.forEach((t, i) => {
+    $("tab-" + t).addEventListener("click", () => pick(t, true));
+    $("tab-" + t).addEventListener("keydown", e => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n, true); $("tab-" + n).focus(); }
+    });
+  });
+  window.addEventListener("hashchange", () => pick(location.hash.slice(1)));
+
+  // ----- ship report -----
+  let data = null, reportHtml = "";
+  $("dlExample").href = URL.createObjectURL(new Blob([EXAMPLE], { type: "text/csv" }));
+  function setShip(d) {
+    data = d;
+    $("sPolicy").innerHTML = ""; show("sPolicyWrap", false);
+    $("drop").querySelector(".big").textContent = `Loaded ${d.name}. Drop another to replace it.`;
+    drawShip();
+  }
+  async function loadShip(list) {
+    if (!list.length) return;
+    try {
+      const runs = await evalRuns(list);
+      if (runs.length > 1) { fail("s", `That holds ${runs.length} eval runs. Drop just one of them here, or compare them on the LeRobot runs tab.`); return; }
+      if (runs.length === 1) { setShip({ kind: "lerobot", name: runs[0].fileName, runName: runs[0].label, text: runs[0].text, fp: await fingerprint(runs[0].bytes) }); return; }
+      const csv = list.find(x => /\.csv$/i.test(x.path)) || list[0];
+      const bytes = new Uint8Array(await csv.file.arrayBuffer());
+      setShip({ kind: "csv", name: base(csv.path), text: decode(bytes, base(csv.path)), fp: await fingerprint(bytes) });
+    } catch (e) { fail("s", e.message); }
+  }
+  const pad = n => String(n).padStart(2, "0");
+  function drawShip() {
+    if (!data) return;
+    const tRaw = $("sTarget").value.trim();
+    if (tRaw === "") { fail("s", "Type your target success rate above to see the report."); return; }
+    const target = Number(tRaw) / 100, c = conf();
+    const rareItems = $("sRare").value.split(",").map(x => x.trim()).filter(Boolean);
+    const run = brain => (data.kind === "lerobot" ? HS.shipLerobot(data.text, data.name, data.runName, target, c, rareItems) : HS.ship(data.text, data.name, target, c, brain, rareItems));
+    let res, brain = $("sPolicyWrap").hidden ? null : $("sPolicy").value;
+    try {
+      try { res = run(brain); }
+      catch (e) {
+        if (!e.brains) throw e;
+        const want = data.wantPolicy && e.brains.includes(data.wantPolicy) ? data.wantPolicy : e.brains[0];
+        $("sPolicy").innerHTML = e.brains.map(b => `<option${b === want ? " selected" : ""}>${HS.esc(b)}</option>`).join("");
+        show("sPolicyWrap", true); brain = want; res = run(brain);
+      }
+    } catch (e) { fail("s", e.message); return; }
+    fail("s", "");
+    const now = new Date(), today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const command = HS.shipCommand(data.name, target, c, data.kind === "lerobot" ? null : brain, rareItems);
+    const audit = data.fp ? { version: HS.VERSION, made: `${today} ${pad(now.getHours())}:${pad(now.getMinutes())}`, file: data.name, fingerprint: data.fp, command } : null;
+    reportHtml = HS.shipPage(res.facts, data.name, $("sCond").value.trim(), res.blanks, audit, today);
+    const f = res.facts;
+    $("sMeta").textContent = `${data.name}: ${f.successes} of ${f.tries} tries passed` + (brain ? ` (${f.brain})` : "");
+    $("sCmd").textContent = command;
+    // on this page the report always shows in its light colours; the downloaded file keeps howsure's own styling
+    $("sFrame").srcdoc = reportHtml.replace(/@media \(prefers-color-scheme: dark\) \{[\s\S]*?\} \}/, "")
+      .replace("</style>", "html{height:auto} @media (max-width: 480px) { main { padding: 18px 14px 14px; } .pair { grid-template-columns: 1fr; } td, th { padding-right: 8px; } }</style>");
+    show("sOut", true);
+  }
+  function sizeFrame() {
+    const fr = $("sFrame");
+    try {
+      const el = fr.contentDocument && fr.contentDocument.documentElement;
+      if (el && !$("ship").hidden) fr.style.height = Math.ceil(el.getBoundingClientRect().height) + 2 + "px"; // the report's own height, so it can shrink as well as grow
+    } catch (e) {}
+  }
+  $("sFrame").addEventListener("load", sizeFrame);
+  window.addEventListener("resize", sizeFrame);
+  $("file").addEventListener("change", async e => { await loadShip(picked(e.target)); e.target.value = ""; });
+  $("folder").addEventListener("change", async e => { await loadShip(picked(e.target)); e.target.value = ""; });
+  dropZone("drop", loadShip);
+  $("useExample").addEventListener("click", async () => {
+    if ($("sTarget").value.trim() === "") $("sTarget").value = "90";
+    const bytes = new TextEncoder().encode(EXAMPLE);
+    setShip({ kind: "csv", name: "example_ship.csv", text: EXAMPLE, fp: await fingerprint(bytes) });
+  });
+  ["sTarget", "sRare", "sCond"].forEach(id => $(id).addEventListener("input", drawShip));
+  $("sPolicy").addEventListener("change", drawShip);
+  $("sPrint").addEventListener("click", () => { const w = $("sFrame").contentWindow; w.focus(); w.print(); });
+  $("sDownload").addEventListener("click", () => download("ship_report.html", reportHtml, "text/html"));
+
+  // ----- compare -----
+  function drawCompare() {
+    const matched = $("cMatched").checked;
+    show("cMatchedBox", matched);
+    const ids = matched ? ["cOnlyA", "cOnlyB"] : ["cA", "cAn", "cB", "cBn"];
+    const raw = ids.map(id => $(id).value.trim());
+    if (raw.every(v => v === "")) { fail("c", ""); show("cOut", false); return; }
+    if (raw.some(v => v === "")) { fail("c", matched ? "Fill in both boxes to see the result." : "Fill in all four boxes to see the result."); return; }
+    const v = raw.map(whole);
+    if (v.some(Number.isNaN)) { fail("c", "Use whole numbers, 0 or more."); return; }
+    let r;
+    if (matched) {
+      if (v[0] + v[1] > 100000) { fail("c", "Up to 100,000 episodes here. For more, run howsure itself."); return; }
+      r = HS.cmdMatched(v[0], v[1], conf());
+    } else {
+      const [a, an, b, bn] = v;
+      if (an < 1 || bn < 1) { fail("c", "Each policy needs at least 1 try."); return; }
+      if (a > an || b > bn) { fail("c", "Passed can't be more than tries."); return; }
+      if (an > 100000 || bn > 100000) { fail("c", "Up to 100,000 tries each here. For more, run howsure itself."); return; }
+      r = HS.cmdCompare(a, an, b, bn, conf());
+    }
+    fail("c", "");
+    const last = r.lines[r.lines.length - 1].replace(/^Verdict: /, "");
+    if (r.verdict === "not sure") verdict($("cVerdict"), "NOT SURE YET", last.replace(/^not sure yet\. /, ""), "notyet");
+    else verdict($("cVerdict"), `${r.verdict} IS BETTER`, last.replace(/^[AB] is better\.\s*/, ""), "");
+    lines("cLines", r.lines.slice(0, -1));
+    show("cOut", true);
+  }
+  ["cA", "cAn", "cB", "cBn", "cOnlyA", "cOnlyB"].forEach(id => $(id).addEventListener("input", drawCompare));
+  $("cMatched").addEventListener("change", drawCompare);
+  $("cExample").addEventListener("click", () => { $("cMatched").checked = false; $("cA").value = 13; $("cAn").value = 30; $("cB").value = 10; $("cBn").value = 30; drawCompare(); });
+
+  // ----- plan -----
+  function drawPlan() {
+    const raw = $("pTarget").value.trim();
+    if (raw === "") { fail("p", ""); show("pOut", false); return; }
+    const t = Number(raw) / 100, c = conf();
+    if (!(t > 0 && t < 1)) { fail("p", "The target needs to be between 0% and 100%, like 90."); return; }
+    if (t > 0.9999) { fail("p", "Targets above 99.99% need more tries than this page plans for. Run howsure itself."); return; }
+    fail("p", "");
+    const gap = 1 - t, rates = [t + gap * 0.5, t + gap * 0.7, t + gap * 0.9];
+    ["pH1", "pH2", "pH3"].forEach((id, i) => { $(id).textContent = `If truly ${HS.pct(rates[i])}`; });
+    let rows = "", first = null;
+    for (let f = 0; f <= 3; f++) {
+      const n = HS.triesNeeded(t, f, c);
+      if (n === null) break;
+      if (f === 0) first = n;
+      rows += `<tr><td>${f === 0 ? "No failures allowed" : f === 1 ? "Up to 1 failure" : `Up to ${f} failures`}</td><td class="n">${n.toLocaleString()}</td>` +
+        rates.map(r => `<td class="n">${HS.pct(Math.round(HS.chanceToPass(n, f, r) * 1000) / 1000)}</td>`).join("") + "</tr>";
+    }
+    $("pRows").innerHTML = rows;
+    $("pWord").textContent = `${first.toLocaleString()} TRIES`;
+    $("pWhy").textContent = `in a row with no failures is the fewest that can back up ${HS.pct(t)} (${HS.pct(c)} confidence).`;
+    show("pOut", true);
+  }
+  $("pTarget").addEventListener("input", drawPlan);
+  $("pRun").addEventListener("click", () => { if (!T) $("tTarget").value = $("pTarget").value; pick("test", true); });
+
+  // ----- run a test, one try at a time -----
+  const KEY = "howsure-test-v1";
+  let T = null, cur = null, order = [];
+  function restore() {
+    try {
+      const t = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (t && Array.isArray(t.rows) && t.rows.length && t.target > 0 && t.target < 1 && t.conf > 0 && t.conf < 1 &&
+          t.rows.every(r => r && HS.PLAN_FIELDS.every(k => typeof r[k] === "string") && ["", "0", "1"].includes(r.success))) return t;
+    } catch (e) {}
+    return null;
+  }
+  function store() { try { if (T) localStorage.setItem(KEY, JSON.stringify(T)); else localStorage.removeItem(KEY); } catch (e) {} }
+  $("tPicks").innerHTML = HS.REASONS.map((r, i) => `<label><input type="checkbox" value="${i + 1}">${HS.esc(r.replace(/_/g, " "))}</label>`).join("");
+  $("tPicks").addEventListener("change", e => { const v = e.target.value; order = order.filter(x => x !== v); if (e.target.checked) order.push(v); });
+  function resetWhy() { order = []; $("tOwn").value = ""; $("tPicks").querySelectorAll("input").forEach(i => { i.checked = false; }); show("tWhy", false); show("tBtns", true); }
+  function tRender(note) {
+    show("tSetup", !T); show("tRun", !!T);
+    $("tNew").textContent = "Start a new test"; delete $("tNew").dataset.armed;
+    if (!T) { store(); return; }
+    cur = null;
+    if (!T.ended) {
+      const next = HS.testNext(T.rows, T.target, T.conf, T.keep);
+      if (next.kind === "ask") cur = next; else T.ended = next.kind;
+    }
+    const sum = HS.testSummary(T.rows, T.target, T.conf, T.ended === "early"), tries = n => (n === 1 ? "1 try" : `${n} tries`);
+    $("tPlan").textContent = `${tries(T.rows.length)} planned, to prove at least ${HS.pct(T.target)} success (${HS.pct(T.conf)} confidence). ${sum.done} done so far.`;
+    lines("tStatus", sum.lines.map(l => l.trim()));
+    const lost = [...new Set(T.rows.map(r => r.brain))].sort().filter(b => HS.planIsLost(T.rows, b, T.target, T.conf));
+    $("tWarn").textContent = lost.map(b => HS.testHeadsUp(T.rows, b, T.target, T.conf).join(" ").replace(/\s+/g, " ").trim().replace("stop (q)", "stop")).join("\n");
+    show("tWarn", lost.length > 0 && T.ended !== "done");
+    show("tAsk", !T.ended); show("tEnd", !!T.ended); show("tStop", !T.ended);
+    resetWhy();
+    if (cur) {
+      $("tCount").textContent = `Try ${cur.number} of ${cur.total}`;
+      $("tPrompt").textContent = `Put the object on ${cur.spot}${cur.several ? " with " + cur.brain : ""}. Did it work?`;
+    } else {
+      const head = $("tEndHead"), more = $("tMore");
+      let end = [];
+      if (T.ended === "early") {
+        head.textContent = "You can stop here. The answer is settled.";
+        end = ["This stopping rule is safe to check after every try."];
+        if (sum.left) end.push(`${tries(sum.left)} on the plan ${sum.left === 1 ? "was" : "were"} not needed.`);
+        more.textContent = "Run the rest anyway"; show("tMore", sum.left > 0);
+      } else if (T.ended === "done") {
+        head.textContent = "All tries done.";
+        end = [`Can you claim at least ${HS.pct(T.target)} success? (${HS.pct(T.conf)} confidence)`].concat(sum.claims.map(l => l.trim()));
+        show("tMore", false);
+      } else {
+        head.textContent = `Stopped with ${tries(sum.left)} to go.`;
+        end = ["Carry on whenever you like. Your progress is kept in this browser."];
+        more.textContent = "Carry on"; show("tMore", true);
+      }
+      lines("tEndLines", end);
+      show("tShip", sum.done > 0);
+    }
+    $("tNote").textContent = note || "";
+    store();
+  }
+  function tBegin(rows, target, name) {
+    T = { rows, target, conf: conf(), keep: $("tKeep").checked, name, ended: null };
+    fail("t", ""); tRender();
+  }
+  function tTargetValue() {
+    const raw = $("tTarget").value.trim(), t = Number(raw) / 100;
+    if (raw === "" || !(t > 0 && t < 1)) { fail("t", "Type the success rate you want to prove first, like 90."); return null; }
+    return t;
+  }
+  $("tStart").addEventListener("click", () => {
+    const t = tTargetValue();
+    if (t === null) return;
+    try {
+      const f = whole($("tFail").value || "0"), seedRaw = $("tSeed").value.trim() || "0";
+      if (Number.isNaN(f)) throw new Error("Failures allowed needs to be a whole number, 0 or more.");
+      if (!/^-?\d+$/.test(seedRaw)) throw new Error("The seed needs to be a whole number.");
+      const spots = HS.resolveSpots($("tSpots").value), b = HS.parseList($("tBrains").value), brains = b.length ? b : ["robot"];
+      if (new Set(brains).size !== brains.length) throw new Error("The same policy is listed twice.");
+      if (HS.triesNeeded(t, f, conf()) > 20000 / brains.length) throw new Error("That plan needs more than 20,000 tries. Lower the target or the failures allowed.");
+      tBegin(HS.makePlan(t, f, conf(), spots, brains, BigInt(seedRaw))[0], t, "test.csv");
+    } catch (e) { fail("t", e.message); }
+  });
+  $("tFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = "";
+    const t = tTargetValue();
+    if (!f || t === null) return;
+    try { tBegin(HS.readPlan(decode(new Uint8Array(await f.arrayBuffer()), f.name), f.name), t, f.name); } catch (err) { fail("t", err.message); }
+  });
+  $("tYes").addEventListener("click", () => { if (!cur) return; const r = T.rows[cur.index]; r.success = "1"; r.reason = ""; tRender(); });
+  $("tNo").addEventListener("click", () => { if (!cur) return; show("tWhy", true); show("tBtns", false); $("tPicks").querySelector("input").focus(); });
+  $("tCancelFail").addEventListener("click", resetWhy);
+  function saveFail() {
+    if (!cur) return;
+    const own = $("tOwn").value.trim(), r = T.rows[cur.index];
+    r.success = "0"; r.reason = HS.reasonFromAnswer(order.concat(own ? [own] : []).join(";"));
+    tRender();
+  }
+  $("tSaveFail").addEventListener("click", saveFail);
+  $("tOwn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveFail(); } });
+  function undo() {
+    const row = HS.testUndo(T.rows);
+    if (row) T.ended = null;
+    tRender(row ? `Undone: the try on ${row.spot} is open again.` : "Nothing to undo yet.");
+  }
+  $("tUndo").addEventListener("click", undo);
+  $("tUndo2").addEventListener("click", undo);
+  $("tStop").addEventListener("click", () => { T.ended = "stopped"; tRender(); });
+  $("tMore").addEventListener("click", () => { if (T.ended === "early") T.keep = true; T.ended = null; tRender(); });
+  $("tSave").addEventListener("click", () => download(T.name, HS.planCsv(T.rows), "text/csv"));
+  $("tNew").addEventListener("click", e => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed && T.rows.some(r => r.success !== "")) { b.dataset.armed = "1"; b.textContent = "Click again to discard this test and start a new one"; return; }
+    T = null; tRender();
+  });
+  $("tShip").addEventListener("click", async () => {
+    const text = HS.planCsv(T.rows), bytes = new TextEncoder().encode(text);
+    $("sTarget").value = String(Math.round(T.target * 1e6) / 1e4);
+    $("conf").value = String(T.conf);
+    setShip({ kind: "csv", name: T.name, text, fp: await fingerprint(bytes) });
+    pick("ship", true);
+  });
+
+  // ----- check a result -----
+  function drawCheck() {
+    const rs = $("kS").value.trim(), rn = $("kN").value.trim(), rt = $("kT").value.trim();
+    if (rs === "" && rn === "") { fail("k", ""); show("kOut", false); return; }
+    if (rs === "" || rn === "") { fail("k", "Fill in both boxes to see the result."); return; }
+    const s = whole(rs), n = whole(rn), c = conf();
+    if (Number.isNaN(s) || Number.isNaN(n)) { fail("k", "Use whole numbers, 0 or more."); return; }
+    if (n < 1) { fail("k", "Tries needs to be 1 or more."); return; }
+    if (s > n) { fail("k", "Passed can't be more than tries."); return; }
+    if (n > 100000) { fail("k", "Up to 100,000 tries here. For more, run howsure itself."); return; }
+    const out = HS.cmdRange(s, n, c);
+    out.push(`As a minimum you can claim: at least ${HS.pctFloor(HS.atLeast(s, n, c))} (an exact one-sided bound, rounded down so it never overclaims).`);
+    if (rt !== "") {
+      const t = Number(rt) / 100;
+      if (!(t > 0 && t < 1)) { fail("k", "The target needs to be between 0% and 100%, like 90."); return; }
+      const say = HS.claimVerdict(s, n, t, c), word = say.split(". ")[0].replace(/\.$/, "");
+      verdict($("kVerdict"), word, say.slice(word.length + 2), word === "YES" ? "" : word === "NO" ? "no" : "notyet");
+      show("kVerdict", true);
+      if (word === "NOT YET") out.push("Decide how many tries to run before you start. Checking after every try and stopping at the first YES makes results look better than they are.");
+    } else show("kVerdict", false);
+    fail("k", "");
+    lines("kLines", out);
+    show("kOut", true);
+  }
+  ["kS", "kN", "kT"].forEach(id => $(id).addEventListener("input", drawCheck));
+
+  // a verdict sentence from the terminal output, as a banner
+  function banner(box, v) {
+    if (!v) { box.hidden = true; return; }
+    const m = v.match(/^(not sure yet|no gap at all)\. (.*)$/);
+    if (m) verdict(box, m[1] === "not sure yet" ? "NOT SURE YET" : "NO GAP", m[2], "notyet");
+    else verdict(box, "REAL GAP", v, "");
+    box.hidden = false;
+  }
+
+  // ----- lerobot-eval runs -----
+  let lruns = [];
+  function addRuns(found) {
+    if (!found.length) { fail("l", "No eval_info.json in what you dropped. Point at the folder lerobot-eval wrote (its --output_dir)."); return; }
+    try {
+      for (const r of found) {
+        let label = r.label || "run", k = 2;
+        while (lruns.some(x => x.label === label)) label = `${r.label} (${k++})`;
+        const [episodes, taskText] = HS.readLerobot(r.text, r.fileName, r.desc);
+        lruns.push({ label, episodes, taskText });
+      }
+    } catch (e) { fail("l", e.message); listRuns(); return; }
+    listRuns(); drawLerobot();
+  }
+  function listRuns() {
+    $("lRuns").innerHTML = lruns.map((r, i) => `<li><input type="text" value="${HS.esc(r.label)}" data-i="${i}" aria-label="Name of run ${i + 1}" autocomplete="off" spellcheck="false">` +
+      `<span>${r.episodes.length} episodes</span><button class="textbtn" type="button" data-rm="${i}">Remove</button></li>`).join("");
+  }
+  $("lRuns").addEventListener("input", e => { const i = e.target.dataset.i; if (i !== undefined) { lruns[i].label = e.target.value.trim(); drawLerobot(); } });
+  $("lRuns").addEventListener("click", e => { const i = e.target.dataset.rm; if (i !== undefined) { lruns.splice(Number(i), 1); listRuns(); drawLerobot(); } });
+  function drawLerobot() {
+    if (!lruns.length) { fail("l", ""); show("lOut", false); return; }
+    const names = lruns.map(r => r.label), rt = $("lTarget").value.trim();
+    if (names.some(n => !n)) { fail("l", "Give every run a name."); return; }
+    if (new Set(names).size !== names.length) { fail("l", "Give each run a different name."); return; }
+    let target = null;
+    if (rt !== "") { target = Number(rt) / 100; if (!(target > 0 && target < 1)) { fail("l", "The target needs to be between 0% and 100%, like 90."); return; } }
+    let r;
+    try { r = HS.cmdLerobot(lruns.map(x => ({ name: x.label, episodes: x.episodes, taskText: x.taskText })), conf(), target, $("lAll").checked); }
+    catch (e) { fail("l", e.message); return; }
+    fail("l", "");
+    banner($("lVerdict"), r.verdict);
+    $("lLines").textContent = r.lines.join("\n");
+    show("lOut", true);
+  }
+  const loadRuns = async list => { try { addRuns(await evalRuns(list)); } catch (e) { fail("l", e.message); } };
+  dropZone("lDrop", loadRuns);
+  $("lFolder").addEventListener("change", async e => { await loadRuns(picked(e.target)); e.target.value = ""; });
+  $("lFile").addEventListener("change", async e => { await loadRuns(picked(e.target)); e.target.value = ""; });
+  $("lExample").addEventListener("click", () => { lruns = []; addRuns(Object.keys(EXAMPLE_RUNS).map(k => ({ label: k, fileName: k, text: EXAMPLE_RUNS[k].info, desc: EXAMPLE_RUNS[k].desc }))); });
+  $("lTarget").addEventListener("input", drawLerobot);
+  $("lAll").addEventListener("change", drawLerobot);
+  $("lToShip").addEventListener("click", () => pick("ship", true));
+
+  // ----- scores -----
+  let vdata = null;
+  function drawScores() {
+    if (!vdata) return;
+    const seedRaw = $("vSeed").value.trim() || "0";
+    if (!/^-?\d+$/.test(seedRaw)) { fail("v", "The seed needs to be a whole number."); return; }
+    try {
+      let total = 0;
+      for (const xs of HS.readScores(vdata.text, vdata.name).values()) total += xs.length;
+      if (total > 20000) throw new Error("Up to 20,000 tries here. For more, run howsure itself.");
+      const r = HS.cmdScores(vdata.text, vdata.name, conf(), BigInt(seedRaw), $("vLow").checked);
+      fail("v", "");
+      banner($("vVerdict"), r.verdict);
+      $("vLines").textContent = r.lines.join("\n");
+      show("vOut", true);
+    } catch (e) { fail("v", e.message); }
+  }
+  async function loadScores(list) {
+    if (!list.length) return;
+    const x = list.find(y => /\.csv$/i.test(y.path)) || list[0];
+    try { vdata = { name: base(x.path), text: decode(new Uint8Array(await x.file.arrayBuffer()), base(x.path)) }; }
+    catch (e) { fail("v", e.message); return; }
+    $("vDrop").querySelector(".big").textContent = `Loaded ${vdata.name}. Drop another to replace it.`;
+    drawScores();
+  }
+  dropZone("vDrop", loadScores);
+  $("vFile").addEventListener("change", async e => { await loadScores(picked(e.target)); e.target.value = ""; });
+  $("vExample").addEventListener("click", () => { vdata = { name: "example_scores.csv", text: EXAMPLE_SCORES }; $("vDrop").querySelector(".big").textContent = "Loaded example_scores.csv. Drop another to replace it."; drawScores(); });
+  $("vLow").addEventListener("change", drawScores);
+  $("vSeed").addEventListener("input", drawScores);
+
+  $("conf").addEventListener("change", () => { drawShip(); drawCompare(); drawPlan(); drawCheck(); drawLerobot(); drawScores(); });
+  T = restore();
+  tRender();
+  pick(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
