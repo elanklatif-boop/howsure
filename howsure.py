@@ -62,7 +62,7 @@ import shlex
 import sys
 from statistics import NormalDist
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 
 
 def z_for(confidence):
@@ -101,6 +101,15 @@ def binom_cdf(k, n, q):
         return 0.0
     if k > n / 2:  # fewer terms to add from the other end
         return max(0.0, 1 - binom_cdf(n - k - 1, n, 1 - q))
+    return lower_tail(k, n, q)
+
+
+def lower_tail(k, n, q):
+    """
+    Chance of k or fewer events in n tries (0 < q < 1), by adding up the terms themselves.
+    Slower than binom_cdf when k is large, but a tiny answer stays tiny: "1 minus the other side"
+    can't show anything smaller than about 1e-16.
+    """
     step = math.log(q) - math.log(1 - q)
     log_term = n * math.log(1 - q)  # the i = 0 term
     logs = [log_term]
@@ -1623,7 +1632,12 @@ def settled_any_time(successes, failures, target, confidence=0.95):
     log_at_target = successes * math.log(target) + failures * math.log(1 - target)
     # log of the area under (rate ** successes) * ((1 - rate) ** failures), over all rates from 0 to 1
     log_area = math.lgamma(successes + 1) + math.lgamma(failures + 1) - math.lgamma(n + 2)
-    above = binom_cdf(successes, n + 1, target)  # the share of that area lying above the target
+    # `above` is the share of that area lying above the target. Its log is used below, so when the
+    # results sit under the target and the share is tiny, it has to be worked out as a tiny number.
+    if n + 1 > 1000 and successes < (n + 1) * target:
+        above = lower_tail(successes, n + 1, target)
+    else:
+        above = binom_cdf(successes, n + 1, target)
     below = 1 - above
     if above > 0 and log_area + math.log(above) - math.log(1 - target) - log_at_target >= bar:
         return "YES"
