@@ -161,6 +161,21 @@ for oa in range(0, 31):
         for c in CONFS:
             p = h.matched_luck(oa, ob)
             cases["matched"].append(dict(oa=oa, ob=ob, c=c, p=p, **matched_gap(oa, ob, c), line=h.gap_line(p, 1 - c, "A and B were equally good", "a split this lopsided")))
+cases["cplan"] = []
+for k in range(420):
+    lo_ = round(rng.uniform(0.02, 0.9), rng.choice([2, 3])); hi_ = min(0.995, round(lo_ + rng.choice([0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, rng.uniform(0.01, 0.6)]), rng.choice([2, 3])))
+    if rng.random() < 0.05: hi_ = lo_
+    c_ = rng.choice(CONFS); ch_ = rng.choice([0.8, 0.8, 0.8, 0.9, 0.5, 0.95, 0.4])
+    a_, b_ = (hi_, lo_) if rng.random() < 0.7 else (lo_, hi_)
+    d = dict(a=a_, b=b_, c=c_, ch=ch_)
+    try:
+        n_, exact_, got_ = h.tries_to_compare(a_, b_, c_, ch_)
+        d.update(n=n_, exact=exact_, got=got_, lines=[l.replace("both brains", "both policies") for l in run(h.cmd_compare_plan, a_rate=a_, b_rate=b_, confidence=c_, chance=ch_)])
+        if k < 150:
+            m_ = rng.randint(2, 120); d.update(m=m_, tell=h.chance_to_tell(m_, max(a_, b_), min(a_, b_), c_), cut=h.fisher_cutoffs(m_, 1 - c_))
+    except ValueError:
+        d.update(n=None)
+    cases["cplan"].append(d)
 cases["drift"] = []
 for _ in range(2500):
     n_ = rng.randint(1, 300); p_ = rng.random()

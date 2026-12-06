@@ -43,6 +43,20 @@ for (const c of cases.drift) {
   if (d && (H.driftLine(d) !== c.line || d.moved !== c.moved)) show("drift", c.o.length, "\n  py:", c.line, "\n  js:", H.driftLine(d));
 }
 let okBoth = 0, errBoth = 0;
+for (const c of cases.cplan) {
+  checks++;
+  let r = null, err = null;
+  try { r = H.triesToCompare(c.a, c.b, c.c, c.ch); } catch (e) { err = e.message; }
+  if (c.n === null) { if (!err) show("cplan: py refused, js did not", JSON.stringify(c)); continue; }
+  if (err) { show("cplan: js refused", err, JSON.stringify(c)); continue; }
+  if (r[0] !== c.n || r[1] !== c.exact || r[2] !== c.got) { show("cplan", JSON.stringify(c).slice(0, 160), r); continue; }
+  const lines = H.cmdComparePlan(c.a, c.b, c.c, c.ch).lines;
+  if (lines.join("\n") !== c.lines.join("\n")) { show("cplan lines", "\n  py:", c.lines.join(" | "), "\n  js:", lines.join(" | ")); continue; }
+  if ("m" in c) {
+    if (H.chanceToTell(c.m, Math.max(c.a, c.b), Math.min(c.a, c.b), c.c) !== c.tell) show("chanceToTell", c.m, c.a, c.b, c.tell);
+    if (JSON.stringify(H.fisherCutoffs(c.m, 1 - c.c)) !== JSON.stringify(c.cut)) show("fisherCutoffs", c.m, c.c);
+  }
+}
 for (const c of cases.ship) {
   checks++;
   const text = fs.readFileSync(WORK + "csv/" + c.file, "utf8");
