@@ -1,9 +1,9 @@
 // howsure in the browser. A line-for-line port of howsure.py (same rules, same wording),
-// checked against the Python on over 40,000 cases (every verdict, and whole ship reports character for character).
+// checked against the Python on over 130,000 cases (every verdict, and whole ship reports character for character).
 // Nothing here sends data anywhere: files are read and hashed on the visitor's own computer.
 "use strict";
 const HS = (() => {
-  const VERSION = "0.5.2";
+  const VERSION = "0.6.0";
   const SHIP_CSS = "\n:root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666;\n        --band:#2f6fd0; --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d; }\n@media (prefers-color-scheme: dark) { :root { --surface:#191919; --panel:#232323; --line:#3a3a3a;\n        --text:#efefef; --muted:#9c9c9c; --band:#6ea0ee; } }\n@media print { :root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666; --band:#2f6fd0; } }\n* { box-sizing: border-box; }\nbody { margin:0; background:var(--surface); color:var(--text);\n       font: 15px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nmain { max-width: 760px; margin: 0 auto; padding: 28px 24px 20px; }\nh1 { font-size: 22px; margin: 0 0 2px; }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }\n.meta { color: var(--muted); font-size: 13px; }\n.verdict { display:flex; gap:16px; align-items:center; margin-top:18px; padding:16px 18px;\n           background:var(--panel); border-left:8px solid var(--status); border-radius:6px; }\n.badge { flex:none; width:52px; height:52px; border-radius:50%; background:var(--status);\n         color:var(--onstatus); font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; }\n.verdict b { display:block; font-size:34px; line-height:1.1; }\n.verdict span { display:block; margin-top:4px; }\n.tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; }\n.tile { background:var(--panel); border-radius:6px; padding:12px 14px; }\n.tile small { display:block; color:var(--muted); font-size:12px; }\n.tile strong { display:block; font-size:26px; line-height:1.2; }\nsvg { display:block; width:100%; height:auto; margin-top:12px; }\nsvg text { fill: var(--text); font: 13px system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nsvg .quiet { fill: var(--muted); }\ntable { width:100%; border-collapse:collapse; font-size:14px; }\nth { text-align:left; vertical-align:bottom; font-weight:600; color:var(--muted); font-size:12px; padding:4px 18px 4px 0; border-bottom:1px solid var(--line); }\ntd { padding:5px 18px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; }\ntd.num, th.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }\nul { margin:0; padding-left:20px; }\nh1 { overflow-wrap: anywhere; } td, li, .meta, .verdict span { overflow-wrap: break-word; }\n.pair { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }\n.pair section { min-width:0; } .pair th.num { white-space:normal; } .pair td:last-child, .pair th:last-child { padding-right:0; }\n@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } td.num, th.num { white-space: normal; }\n  .verdict { flex-direction: column; align-items: flex-start; } .verdict b { font-size: 28px; } }\n.note { color:var(--muted); font-size:13px; margin:6px 0 0; }\n.note b { color:var(--text); }\nfooter { margin-top:22px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }\nfooter b { color:var(--text); }\n.audit { margin-top:6px; overflow-wrap:anywhere; }\n.audit code { font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }\n@page { margin: 11mm; }\n@media print {\n  body { font-size: 12px; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n  main { padding: 0; max-width: none; }\n  h1 { font-size: 19px; } h2 { margin: 8px 0 3px; }\n  .verdict { margin-top: 10px; padding: 10px 14px; } .verdict b { font-size: 27px; }\n  .badge { width: 42px; height: 42px; font-size: 23px; }\n  .tile { padding: 8px 12px; } .tile strong { font-size: 21px; }\n  svg { margin-top: 4px; max-width: 470px; } table { font-size: 12.5px; } td { padding: 2px 10px 2px 0; }\n  .note { font-size: 11.5px; margin-top: 3px; } footer { margin-top: 9px; padding-top: 6px; font-size: 10.5px; line-height: 1.3; }\n  .audit { margin-top: 3px; }\n  .pair { grid-template-columns: 1fr 1fr; }\n  .verdict, .tiles, table, ul, footer { break-inside: avoid; }\n}\n";
   const DISCLAIMER = "Tested under these conditions only. This is evidence about reliability, not a safety certification.";
 
@@ -91,7 +91,6 @@ const HS = (() => {
     return f % 2 === 0 ? f : f + 1;
   }
   const commas = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const moreTries = c => c === 1 ? "1 more try" : `${commas(c)} more tries`;
 
   // ---------- statistics ----------
   function invNorm(p) { // Wichura AS241, accurate to about 1e-16
@@ -208,10 +207,10 @@ const HS = (() => {
     const top = Math.max(...logs);
     return Math.min(1, Math.exp(top) * fsum(logs.map(v => Math.exp(v - top))));
   }
-  function triesNeeded(target, failures = 0, conf = 0.95, limit = 1000000) {
+  function triesNeeded(target, failures = 0, conf = 0.95, limit = 1000000, start = 0) {
     const q = 1 - target, alpha = 1 - conf;
     if (failures === 0) return Math.ceil(Math.log(alpha) / Math.log(target));
-    for (let n = failures + 1; n <= limit; n++) if (binomCdf(failures, n, q) <= alpha) return n;
+    for (let n = Math.max(failures + 1, start); n <= limit; n++) if (binomCdf(failures, n, q) <= alpha) return n;
     return null;
   }
   function fisherTwoSided(as, an, bs, bn) {
@@ -244,33 +243,32 @@ const HS = (() => {
     if (binomCdf(s, n, t) <= a) return "NO";
     return "NOT YET";
   }
-  function cleanTriesToYes(f, n, t, conf, cap = 100000) {
-    if (canClaim(f, n, t, conf)) return 0;
-    let high = 1;
-    while (!canClaim(f, n + high, t, conf)) { high *= 2; if (high > cap) return null; }
-    let low = Math.floor(high / 2);
-    while (high - low > 1) { const mid = Math.floor((low + high) / 2); if (canClaim(f, n + mid, t, conf)) high = mid; else low = mid; }
-    return high;
+  const planWords = (tries, failures) => failures === 0 ? `${commas(tries)} tries with no failures` : `${commas(tries)} tries with at most ${failures} failure(s)`;
+  function about(share) { // a chance in round numbers: "about 38%"
+    if (share >= 0.995) return "over 99%";
+    if (share < 0.005) return "under 1%";
+    return `about ${pyRound(100 * share)}%`;
   }
-  function triesAtThisRate(s, n, t, conf, cap = 20000) {
-    const rate = s / n;
-    if (rate === t) return [null, null];
-    const want = rate > t ? "YES" : "NO";
-    let extra = 1;
-    while (extra <= cap) {
-      const m = n + extra;
-      if (judge(pyRound(rate * m), m, t, conf) === want) return [extra, want];
-      extra = extra < 200 ? extra + 1 : Math.floor(extra * 1.05) + 1;
+  function easierPlan(target, rate, conf, want = 0.8, most = 5) { // the shortest plan with failures allowed that a robot at `rate` passes 80% of the time
+    let tries = triesNeeded(target, 0, conf);
+    if (tries > 1000) return null;
+    for (let failures = 1; failures <= most; failures++) {
+      tries = triesNeeded(target, failures, conf, 1000000, tries);
+      if (chanceToPass(tries, failures, rate) >= want) return [tries, failures];
     }
-    return [null, null];
+    return null;
   }
+  function passChanceLine(tries, allowed, target, web) { // said when a plan is made
+    const better = target + (1 - target) / 2;
+    return `A robot better than the target can still fail this plan: one that truly succeeds ${pct(better)} of the time ` +
+      `passes it ${about(chanceToPass(tries, allowed, better))} of the time. Allowing more failures${web ? "" : " (--failures)"} gives a longer test that is easier to pass.`;
+  }
+  const NEW_TEST = "Adding tries to this one until it says YES is not safe: it makes a lucky YES too likely";
   function claimVerdict(s, n, t, conf) { // one sentence: can this robot claim at least the target?
     const fails = n - s, v = judge(s, n, t, conf);
     if (v === "YES") return `YES. ${fails} failure(s) in ${n} tries is enough to back up ${pct(t)}.`;
     if (v === "NO") return `NO. ${fails} failure(s) in ${n} tries: this robot is probably below ${pct(t)}.`;
-    const extra = cleanTriesToYes(fails, n, t, conf);
-    const need = extra !== null ? `${moreTries(extra)} with no failures would do it` : "it would take over 100,000 more clean tries";
-    const Need = need[0].toUpperCase() + need.slice(1);
+    const Need = `To back up ${pct(t)}, run a new test: ${planWords(triesNeeded(t, 0, conf), 0)}. ${NEW_TEST}`;
     if (s / n >= t) return `NOT YET. ${fails} failure(s) in ${n} tries. ${Need}.`;
     return `NOT YET. ${fails} failure(s) in ${n} tries looks below ${pct(t)}, but that is too few tries to be sure. ${Need}.`;
   }
@@ -308,11 +306,26 @@ const HS = (() => {
   function chanceToPass(n, failures, trueRate) { // the chance a robot this good passes the plan
     return binomCdf(failures, n, 1 - trueRate);
   }
+  function gapRange(as, an, bs, bn, conf = 0.95) { // A minus B with Newcombe's range, built from the two Wilson ranges
+    const a = as / an, b = bs / bn, [alo, ahi] = successRange(as, an, conf), [blo, bhi] = successRange(bs, bn, conf), gap = a - b;
+    return [gap, gap - Math.sqrt((a - alo) ** 2 + (bhi - b) ** 2), gap + Math.sqrt((ahi - a) ** 2 + (b - blo) ** 2)];
+  }
+  function matchedGapRange(onlyA, onlyB, n, conf = 0.95) { // A minus B for matched pairs (Agresti and Min's adjusted range)
+    const z = invNorm(0.5 + conf / 2), b = onlyA + 0.5, c = onlyB + 0.5, m = n + 2;
+    const mid = (b - c) / m, half = z * Math.sqrt((b + c) - (b - c) ** 2 / m) / m;
+    return [(onlyA - onlyB) / n, Math.max(-1, mid - half), Math.min(1, mid + half)];
+  }
+  function points(x) { // a gap in percentage points, with its sign
+    const text = pct(Math.abs(x)).slice(0, -1);
+    return text === "0" ? "0" : (x < 0 ? "-" : "+") + text;
+  }
+  const gapSizeLine = (gap, low, high) => `Gap: A minus B = ${points(gap)} points  (probably ${points(low)} to ${points(high)})`;
   function cmdCompare(as, an, bs, bn, conf = 0.95) {
     const ar = as / an, br = bs / bn, p = fisherTwoSided(as, an, bs, bn);
     const [alo, ahi] = successRange(as, an, conf), [blo, bhi] = successRange(bs, bn, conf);
     const out = [`A: ${as} of ${an} = ${pct(ar)}  (probably ${pct(alo)} to ${pct(ahi)})`,
                  `B: ${bs} of ${bn} = ${pct(br)}  (probably ${pct(blo)} to ${pct(bhi)})`,
+                 gapSizeLine(...gapRange(as, an, bs, bn, conf)),
                  gapLine(p, 1 - conf, "A and B were equally good")];
     let verdict;
     if (p < 1 - conf) {
@@ -325,9 +338,10 @@ const HS = (() => {
     }
     return { p, verdict, lines: out };
   }
-  function cmdMatched(onlyA, onlyB, conf = 0.95) {
+  function cmdMatched(onlyA, onlyB, conf = 0.95, episodes = null) {
     const p = matchedLuck(onlyA, onlyB), n = onlyA + onlyB, out = [];
     out.push(`Episodes where only A succeeded: ${onlyA}. Only B: ${onlyB}. The episodes where both did the same carry no information about which is better.`);
+    if (episodes) out.push(gapSizeLine(...matchedGapRange(onlyA, onlyB, episodes, conf)));
     out.push(gapLine(p, 1 - conf, "A and B were equally good", "a split this lopsided"));
     let verdict;
     if (n > 0 && p < 1 - conf) { verdict = onlyA > onlyB ? "A" : "B"; out.push(`Verdict: ${verdict} is better.`); }
@@ -336,8 +350,14 @@ const HS = (() => {
   }
 
   // ---------- reading a CSV the way Python's csv.DictReader does ----------
-  function csvRecords(text) {
+  function separator(firstLine) { // comma, semicolon or tab: whichever the header line uses most
+    let best = ",", most = 0;
+    for (const mark of [",", ";", "\t"]) { const count = firstLine.split(mark).length - 1; if (count > most) { best = mark; most = count; } }
+    return best;
+  }
+  function csvRecords(text, delimiter) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // utf-8-sig
+    const D = delimiter || separator((text.match(/^[^\r\n]*(?:\r\n|\r|\n)?/) || [""])[0]);
     const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) || [];
     const records = [];
     let fields = [], field = "", state = "START_RECORD", fieldLen = 0;
@@ -353,12 +373,12 @@ const HS = (() => {
         case "START_FIELD":
           if (c === "\n" || c === "\r" || c === EOL) { save(); state = c === EOL ? "START_RECORD" : "EAT_CRNL"; }
           else if (c === '"') state = "IN_QUOTED_FIELD";
-          else if (c === ",") save();
+          else if (c === D) save();
           else { add(c); state = "IN_FIELD"; }
           return;
         case "IN_FIELD":
           if (c === "\n" || c === "\r" || c === EOL) { save(); state = c === EOL ? "START_RECORD" : "EAT_CRNL"; }
-          else if (c === ",") { save(); state = "START_FIELD"; }
+          else if (c === D) { save(); state = "START_FIELD"; }
           else add(c);
           return;
         case "IN_QUOTED_FIELD":
@@ -368,7 +388,7 @@ const HS = (() => {
           return;
         case "QUOTE_IN_QUOTED_FIELD":
           if (c === '"') { add(c); state = "IN_QUOTED_FIELD"; }
-          else if (c === ",") { save(); state = "START_FIELD"; }
+          else if (c === D) { save(); state = "START_FIELD"; }
           else if (c === "\n" || c === "\r" || c === EOL) { save(); state = c === EOL ? "START_RECORD" : "EAT_CRNL"; }
           else { add(c); state = "IN_FIELD"; }
           return;
@@ -395,8 +415,9 @@ const HS = (() => {
     return records;
   }
   function dictRows(text) {
-    const recs = csvRecords(text);
-    if (!recs.length || !recs[0].length) return { fieldnames: null, rows: [] };
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const delimiter = separator((text.match(/^[^\r\n]*(?:\r\n|\r|\n)?/) || [""])[0]), recs = csvRecords(text, delimiter);
+    if (!recs.length || !recs[0].length) return { fieldnames: null, rows: [], delimiter };
     const fieldnames = recs[0], rows = [];
     for (const rec of recs.slice(1)) {
       if (rec.length === 0) continue;
@@ -405,7 +426,7 @@ const HS = (() => {
       if (rec.length > fieldnames.length) d.set(null, rec.slice(fieldnames.length));
       rows.push(d);
     }
-    return { fieldnames, rows };
+    return { fieldnames, rows, delimiter };
   }
 
   const BRAIN_COLS = ["brain", "policy", "model"], SUCCESS_COLS = ["success", "result", "outcome"];
@@ -461,7 +482,7 @@ const HS = (() => {
       const get = c => (c === null ? null : row.get(c));
       const rawOk = pyStrip(get(successCol) || "").toLowerCase();
       if (rawOk === "") {
-        if (blanks && [...row.values()].some(v => typeof v === "string" && pyStrip(v))) blanks.push(lineNo);
+        if (blanks && [...row.values()].some(v => typeof v === "string" && pyStrip(v))) blanks.push([lineNo, (brainCol ? pyStrip(get(brainCol) || "") : "") || "all"]);
         continue;
       }
       if (!YES.has(rawOk) && !NO.has(rawOk)) throw new Error(`line ${lineNo}: '${get(successCol)}' is not a success value (use 1 or 0)`);
@@ -544,32 +565,44 @@ const HS = (() => {
       const name = pyStrip(at < 0 ? item : item.slice(0, at)).toLowerCase(), limit = at < 0 ? "" : item.slice(at + 1);
       if (!name) throw new Error("A rare failure needs a name, e.g. collision or collision=0.02");
       if (pyStrip(limit) === "") { out.push([name, null]); continue; }
-      const v = pyFloat(limit);
-      if (typeof v !== "number" || Number.isNaN(v)) throw new Error(`${item}: '${limit}' is not a number. Use e.g. ${name}=0.02 for 2%.`);
-      if (!(v > 0 && v < 1)) throw new Error(`${item}: the limit must be between 0 and 1, e.g. ${name}=0.02 for 2%`);
+      const lim = pyStrip(limit), raw = lim.endsWith("%") ? pyFloat(lim.slice(0, -1)) : pyFloat(lim);
+      if (typeof raw !== "number" || Number.isNaN(raw)) throw new Error(`${item}: '${lim}' is not a number. Use e.g. ${name}=0.02 or ${name}=2%.`);
+      const v = lim.endsWith("%") ? raw / 100 : raw;
+      if (!(v > 0 && v < 1)) throw new Error(`${item}: the limit must be between 0 and 1, e.g. ${name}=0.02 or ${name}=2%`);
       out.push([name, v]);
     }
     if (new Set(out.map(x => x[0])).size !== out.length) throw new Error("The same rare failure is listed twice");
     return out;
   }
 
-  function shipFacts(rows, columns, brain, target, conf, rare) {
+  function shipFacts(rows, columns, brain, target, conf, rare, unfinished = 0) {
     const n = rows.length, s = rows.filter(r => r.ok).length;
-    const low = atLeast(s, n, conf), high = atMost(s, n, conf), successVerdict = judge(s, n, target, conf);
+    const low = atLeast(s, n, conf), high = atMost(s, n, conf);
+    let successVerdict = judge(s, n, target, conf);
+    // A plan stopped part-way can't use the ordinary verdict, so it is judged by the any-time rule the step-by-step test stops on.
+    if (unfinished) successVerdict = (n >= MIN_TRIES_TO_SETTLE ? settledAnyTime(s, n - s, target, earlyStopConfidence(conf)) : null) || "NOT YET";
     let settle = [];
-    if (successVerdict === "YES") settle.push(`Settled. This data backs up any target up to ${pctFloor(low)}.`);
+    if (unfinished && successVerdict !== "NOT YET") settle.push(`Settled early, by the stopping rule that is safe to check after every try. The ${unfinished} planned tries left were not needed.`);
+    else if (unfinished) {
+      settle.push(`Finish the plan: ${unfinished} of ${n + unfinished} planned tries are still to run.`);
+      settle.push("A plan stopped part-way has no verdict unless the any-time stopping rule (the one `howsure test` uses) has settled, and it has not.");
+    } else if (successVerdict === "YES") settle.push(`Settled. This data backs up any target up to ${pctFloor(low)}.`);
     else if (successVerdict === "NO") {
       settle.push(`Settled. Even in the lucky case the true rate is under ${pct(target)}.`);
       settle.push(`The highest target this data could back up today is ${pctFloor(low)}.`);
     } else {
-      const clean = cleanTriesToYes(n - s, n, target, conf);
-      if (clean === null) settle.push("Fastest YES: more than 100,000 more tries, even with no failures.");
-      else settle.push(clean === 1 ? `Fastest YES: ${moreTries(clean)} with no failures.` : `Fastest YES: ${moreTries(clean)} in a row with no failures.`);
-      const [extra, outcome] = triesAtThisRate(s, n, target, conf);
-      if (s / n === target) settle.push(`The measured rate sits exactly on the target. The robot has to do better than ${pct(target)} to ever prove it.`);
-      else if (extra === null) settle.push(`At the measured rate (${pct(s / n)}): more than 20,000 more tries. It is too close to the target to tell apart.`);
-      else if (outcome === "YES") settle.push(`If it keeps succeeding at the measured ${pct(s / n)}: about ${moreTries(extra)} to reach YES.`);
-      else settle.push(`If it keeps succeeding at the measured ${pct(s / n)}: it will not reach YES, and about ${moreTries(extra)} would make it a clear NO.`);
+      const rate = s / n, fewest = triesNeeded(target, 0, conf), chance = chanceToPass(fewest, 0, rate);
+      settle.push("Don't add tries to this test until it says YES: that makes a lucky YES too likely. Run a new, planned test instead.");
+      let line = `Fewest tries: a new test of ${planWords(fewest, 0)}.`;
+      if (target < rate && rate < 1) line += ` A robot truly at the measured ${pct(rate)} would pass that ${about(chance)} of the time.`;
+      settle.push(line);
+      if (rate === target) settle.push(`The measured rate sits exactly on the target. The robot has to do better than ${pct(target)} to ever prove it.`);
+      else if (rate < target) settle.push(`The measured ${pct(rate)} is under the target, so a new test would most likely fail too. Improve the robot first.`);
+      else if (rate < 1 && chance < 0.8) {
+        const plan = easierPlan(target, rate, conf);
+        settle.push(plan ? `For a better chance, allow failures: ${planWords(...plan)} would pass ${about(chanceToPass(...plan, rate))} of the time at that rate.`
+          : "For a better chance of passing, plan a longer test that allows some failures.");
+      }
     }
     const events = [], hints = [];
     for (const [name, limit] of rare) {
@@ -586,8 +619,7 @@ const HS = (() => {
           ev.verdict = "NOT YET";
           ev.settle = `Counting ${name} from failure reasons can miss it, so this limit can't be met that way. Add a ${name} column (1 or 0 for every try) to settle it.`;
         } else if (ev.verdict === "NOT YET") {
-          const clean = cleanTriesToYes(k, tries, 1 - limit, conf);
-          ev.settle = clean !== null ? `${moreTries(clean)} with no ${name} would settle it as YES.` : `More than 100,000 more tries with no ${name} would be needed.`;
+          ev.settle = `A new test of ${commas(triesNeeded(1 - limit, 0, conf))} tries with no ${name} would back up this limit.`;
         }
       }
       if (source === "reason") hints.push(`${name} is counted from the failure reason, which only records what someone wrote down for a failed try. It can undercount. For a true count add a column called ${name} (1 or 0 per try).`);
@@ -606,16 +638,22 @@ const HS = (() => {
     const verdicts = [successVerdict, ...events.filter(e => e.verdict).map(e => e.verdict)];
     const overall = verdicts.includes("NO") ? "NO" : verdicts.every(v => v === "YES") ? "YES" : "NOT YET";
     let why;
+    const stopped = `Stopped at ${n} of ${n + unfinished} planned tries`;
     if (overall === "YES") {
-      why = `With ${pct(conf)} confidence the true success rate is at least ${pctFloor(low, target)}, which clears the ${pct(target)} target.`;
+      why = unfinished ? `${stopped}, because the stopping rule that is safe to check after every try had settled: the true success rate clears the ${pct(target)} target.`
+        : `With ${pct(conf)} confidence the true success rate is at least ${pctFloor(low, target)}, which clears the ${pct(target)} target.`;
       if (verdicts.length > 1) why += " Every rare-failure limit is met too.";
+    } else if (successVerdict === "NO" && unfinished) {
+      why = `${stopped}, because the stopping rule that is safe to check after every try had settled: the true success rate is under the ${pct(target)} target.`;
     } else if (successVerdict === "NO") {
       why = `With ${pct(conf)} confidence the true success rate is at most ${pctCeil(high, target)}, which is under the ${pct(target)} target.`;
     } else if (overall === "NO") {
       const bad = events.find(e => e.verdict === "NO");
       why = `${bad.name} happened in ${bad.times} of ${bad.tries} tries, which is over the ${pct(bad.limit)} limit even in the lucky case.`;
+    } else if (successVerdict === "NOT YET" && unfinished) {
+      why = `${stopped}, before the plan was finished and before the early-stopping rule had settled. There is no verdict until the plan is finished.`;
     } else if (successVerdict === "NOT YET") {
-      why = `The true success rate could be anywhere from ${pctFloor(low, target)} to ${pctCeil(high, target)}. The ${pct(target)} target is inside that range, so these tests can't say yes or no yet.`;
+      why = `The true success rate is at least ${pctFloor(low, target)} and at most ${pctCeil(high, target)} (each with ${pct(conf)} confidence). The ${pct(target)} target sits between the two, so these tests can't say yes or no yet.`;
     } else {
       const open = events.filter(e => e.verdict === "NOT YET"), names = open.map(e => e.name).join(", ");
       why = open.every(e => e.source === "reason")
@@ -634,7 +672,7 @@ const HS = (() => {
     for (const r of rows) if (r.spot) { const [a, b] = spots.get(r.spot) || [0, 0]; spots.set(r.spot, [a + (r.ok ? 1 : 0), b + 1]); }
     const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
     return {
-      brain, tries: n, successes: s, target, confidence: conf, low, high, success_verdict: successVerdict, verdict: overall, why,
+      brain, tries: n, successes: s, target, confidence: conf, unfinished, low, high, success_verdict: successVerdict, verdict: overall, why,
       settle, events, hints, drift,
       reasons: [...reasons.entries()].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])), several_reasons: several,
       spots: spots.size >= 2 ? [...spots.entries()].filter(([, v]) => v[0] < v[1]).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1] || cmpStr(a[0], b[0])) : [],
@@ -678,7 +716,7 @@ const HS = (() => {
       "</svg>" +
       '<p class="note">Band: where the true success rate could be. Dot: measured. Line: target. YES needs the whole band on or right of the line.</p>';
   }
-  function shipPage(f, source, conditions, blanks, audit, today, targetFrom) {
+  function shipPage(f, source, conditions, audit, today, targetFrom) {
     const conf = f.confidence, target = f.target, n = f.tries, s = f.successes;
     const [colour, onColour, mark] = STATUS_LOOK[f.verdict];
     const out = [
@@ -686,13 +724,15 @@ const HS = (() => {
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       `<title>Ship report: ${esc(f.brain)}</title>`, `<style>${SHIP_CSS}</style></head><body><main>`,
       `<h1>Ship report: ${esc(f.brain)}</h1>`,
-      `<div class="meta">${esc(source)} &middot; ${n} tries &middot; ${esc(today)} &middot; ${esc(pct(conf))} confidence</div>`,
+      `<div class="meta">${esc(source)} &middot; ${f.unfinished ? `${n} of ${n + f.unfinished} planned tries run` : `${n} tries`} &middot; ${esc(today)} &middot; ${esc(pct(conf))} confidence</div>`,
       `<div class="meta">Conditions: ${conditions ? esc(conditions) : "not recorded"}</div>`,
       `<div class="meta">Target set by: ${targetFrom ? esc(targetFrom) : "not recorded"}</div>`,
       `<div class="verdict" style="--status:${colour}; --onstatus:${onColour}"><div class="badge" aria-hidden="true">${mark}</div>` +
       `<div><b>${esc(f.verdict)}</b><span>Target: at least ${esc(pct(target))} success. ${esc(f.why)}</span></div></div>`,
       `<p class="note"><b>${esc(DISCLAIMER)}</b></p>`,
     ];
+    const missing = [["the test conditions", conditions], ["who set the target", targetFrom]].filter(x => !x[1]).map(x => x[0]);
+    if (missing.length) out.push(`<p class="note">Not recorded: ${missing.join(" and ")}. Without ${missing.length > 1 ? "them" : "it"}, a reader can't tell what this verdict covers.</p>`);
     const d = f.drift;
     if (d && d.moved) out.push(`<p class="note"><b>Heads up: ${esc(driftLine(d))}</b> Order used: ${esc(d.order_by)}.</p>`);
     out.push("<h2>Success</h2>", '<div class="tiles">',
@@ -732,11 +772,11 @@ const HS = (() => {
       out.push("</table>", `<p class="note">${esc(spotNote(f))}</p>`, "</section>");
     }
     out.push("</div>");
-    if (blanks) out.push(`<p class="note">${blanks} planned tries are not filled in yet and are left out.</p>`);
     out.push("<footer>",
       `How to read it: YES means that even in the unlucky case the true rate clears the target. NO means that even in the ` +
-      `lucky case it does not. NOT YET means the target is in between, so more tries are needed. Each bound is an exact ` +
-      `one-sided binomial bound at ${esc(pct(conf))} confidence. Made with howsure.`);
+      `lucky case it does not. NOT YET means the target is in between. Each bound is an exact ` +
+      `one-sided binomial bound at ${esc(pct(conf))} confidence. It assumes every try had the same chance of success and no try ` +
+      `affected another; where that is not true, the real range is wider. Made with howsure.`);
     if (audit) out.push(`<div class="audit">Audit: howsure ${esc(audit.version)} &middot; made ${esc(audit.made)} &middot; data file ` +
       `${esc(audit.file)}, SHA-256 starts ${esc(audit.fingerprint)} &middot; to check, run: <code>${esc(audit.command)}</code></div>`);
     out.push("</footer>", "</main></body></html>");
@@ -836,7 +876,7 @@ const HS = (() => {
   // ---------- scores: averages with ranges, when each try has a number ----------
   const SCORE_COLS = ["score", "reward", "return", "value", "distance", "time"];
   function readScores(text, name) {
-    const { fieldnames, rows } = dictRows(text);
+    const { fieldnames, rows, delimiter } = dictRows(text);
     if (!fieldnames) throw new Error(`${name} is empty`);
     const brainCol = pickColumn(fieldnames, BRAIN_COLS), scoreCol = pickColumn(fieldnames, SCORE_COLS);
     if (scoreCol === null) throw new Error(`${name} needs a column called one of: ${SCORE_COLS.join(", ")}`);
@@ -846,7 +886,7 @@ const HS = (() => {
       lineNo++;
       const cell = row.get(scoreCol), raw = pyStrip(typeof cell === "string" ? cell : "");
       if (raw === "") continue;
-      const v = pyFloat(raw);
+      const v = pyFloat(delimiter !== "," && raw.includes(",") && !raw.includes(".") ? raw.split(",").join(".") : raw); // 0,85
       if (typeof v !== "number" && v !== "nan") throw new Error(`line ${lineNo}: '${raw}' is not a number`);
       if (Number.isNaN(v)) throw new Error(`line ${lineNo}: '${raw}' is not a number`);
       if (v === "nan" || !Number.isFinite(v)) throw new Error(`line ${lineNo}: '${raw}' is not a usable number`);
@@ -1152,6 +1192,7 @@ const HS = (() => {
       `Tries per policy: ${total}  (${perSpot} at each of ${spots.length} spots: ${spots.join(", ")})`];
     if (brains.length > 1) out.push(`Policies: ${brains.join(", ")}  (${total * brains.length} tries in all, mixed together)`);
     out.push(`Pass rule: at most ${allowed} failure(s) in ${total} tries means you can claim at least ${pct(target)}.`,
+      passChanceLine(total, allowed, target),
       `Order is shuffled so easy and hard spots don't bunch up (seed ${seed}, same seed gives the same order).`);
     return out;
   }
@@ -1211,7 +1252,7 @@ const HS = (() => {
   }
   const earlyStopConfidence = conf => 1 - (1 - conf) / 5;
   const brainsOf = rows => [...new Set(rows.map(r => r.brain))].sort();
-  function testStatus(rows, target, conf) { // one line per policy, and whether the any-time rule has settled it
+  function testStatus(rows, target, conf, final = false) { // one line per policy, and whether the any-time rule has settled it
     const lines = [], verdicts = new Map(), brains = brainsOf(rows);
     for (const brain of brains) {
       const done = rows.filter(r => r.brain === brain && r.success !== ""), s = done.filter(r => r.success === "1").length, n = done.length;
@@ -1219,7 +1260,8 @@ const HS = (() => {
       const v = n >= MIN_TRIES_TO_SETTLE ? settledAnyTime(s, n - s, target, earlyStopConfidence(conf)) : null;
       verdicts.set(brain, v);
       const state = v === "YES" ? `settled: YES, it clears ${pct(target)}` : v === "NO" ? `settled: NO, it is below ${pct(target)}` : "not settled yet";
-      lines.push(`   ${brains.length > 1 ? brain + ": " : ""}${s} of ${n} so far = ${pct(s / n)}   (${state})`);
+      const label = brains.length > 1 ? brain + ": " : "";
+      lines.push(final ? `   ${label}${s} of ${n} = ${pct(s / n)}` : `   ${label}${s} of ${n} so far = ${pct(s / n)}   (${state})`);
     }
     return [lines, verdicts];
   }
@@ -1255,7 +1297,7 @@ const HS = (() => {
   }
   function testSummary(rows, target, conf, stoppedEarly) { // the closing words, in pieces
     const done = rows.filter(r => r.success !== ""), left = rows.length - done.length, several = brainsOf(rows).length > 1;
-    const [lines, verdicts] = testStatus(rows, target, conf);
+    const [lines, verdicts] = testStatus(rows, target, conf, !left);
     const claims = [];
     if (!left) for (const brain of [...verdicts.keys()].sort()) {
       const mine = rows.filter(r => r.brain === brain);
@@ -1277,8 +1319,10 @@ const HS = (() => {
       out.push(`Picking up ${path}: ${rows.filter(r => r.success !== "").length} of ${rows.length} tries already done.`);
     } else {
       const spots = resolveSpots(o.spots), brains = parseList(o.brains);
-      rows = makePlan(target, o.failures, conf, spots, brains.length ? brains : ["robot"], o.seed)[0];
+      const made = makePlan(target, o.failures, conf, spots, brains.length ? brains : ["robot"], o.seed);
+      rows = made[0];
       out.push(`New test: ${rows.length} tries to prove at least ${pct(target)} success (${pct(conf)} confidence).`,
+        `Pass rule: at most ${made[3]} failure(s) in ${made[1]} tries${brains.length > 1 ? " per policy" : ""}.`, passChanceLine(made[1], made[3], target),
         `Saved as ${path}. You can quit any time and carry on later with the same command.`);
     }
     out.push("For each try: y = it worked, n = it failed, u = undo the last one, q = quit.", "");
@@ -1335,24 +1379,25 @@ const HS = (() => {
         throw new Error(`${name}: this file has no ${name} column and no failure reasons to count it from`);
       rare = asked;
     } else rare = [...columns].some(c => c !== "(tasks)") ? [["collision", null]] : [];
-    return { facts: shipFacts(rows, columns, brain, target, conf, rare), blanks, brains };
+    const unfinished = blanks.filter(b => b[1] === brain).length;
+    return { facts: shipFacts(rows, columns, brain, target, conf, rare, unfinished), blanks: blanks.length, brains };
   }
   // the whole ship flow, as cmd_ship does it (minus the terminal printing)
   function ship(text, fileName, target, conf, brainAsked, rareItems) {
     if (!(target > 0 && target < 1)) throw new Error("The target must be between 0% and 100%, e.g. 90");
     const blanks = [], [rows, columns] = readRows(text, fileName, blanks);
-    return shipFrom(rows, columns, blanks.length, fileName, target, conf, brainAsked, rareItems);
+    return shipFrom(rows, columns, blanks, fileName, target, conf, brainAsked, rareItems);
   }
   function shipLerobot(infoText, fileName, runName, target, conf, rareItems) {
     if (!(target > 0 && target < 1)) throw new Error("The target must be between 0% and 100%, e.g. 90");
     const [rows, columns] = lerobotRows(readLerobot(infoText, fileName)[0], runName);
-    return shipFrom(rows, columns, 0, fileName, target, conf, null, rareItems);
+    return shipFrom(rows, columns, [], fileName, target, conf, null, rareItems);
   }
 
   return { VERSION, pct, pctFloor, pctCeil, pyG, fixed, successRange, binomCdf, triesNeeded, fisherTwoSided, matchedLuck,
-    atLeast, atMost, judge, claimVerdict, cleanTriesToYes, triesAtThisRate, luck, howOften, gapLine, cmdRange, cmdNeed, cmdCompare, cmdMatched,
+    atLeast, atMost, judge, claimVerdict, planWords, about, easierPlan, passChanceLine, gapRange, matchedGapRange, points, gapSizeLine, separator, luck, howOften, gapLine, cmdRange, cmdNeed, cmdCompare, cmdMatched,
     chanceToPass, csvRecords, dictRows, readRows, splitReasons, countReasons, inRunOrder, driftCheck, driftLine, countRare, parseRare,
-    shipFacts, shipPage, shipCommand, ship, shipLerobot, shQuote, esc, moreTries, DISCLAIMER,
+    shipFacts, shipPage, shipCommand, ship, shipLerobot, shQuote, esc, DISCLAIMER,
     PyRandom, readScores, averageRange, differenceRange, permutationP, num, cmdScores, readLerobot, matchBySeed, cmdLerobot, lerobotRows,
     REASONS, PLAN_FIELDS, SPOT_GROUPS, parseList, resolveSpots, makePlan, planLines, planCsv, readPlan, lgamma, lowerTail, settledAnyTime,
     earlyStopConfidence, testStatus, planIsLost, reasonFromAnswer, testNext, testUndo, testHeadsUp, testSummary, simulateTest };
