@@ -37,6 +37,11 @@ a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border
 .button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
 .button:hover { background: #2453BD; }
 .bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
 h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
 .by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
 .short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
@@ -67,7 +72,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <main>
 <header class="bar">
   <a class="name" href="/">howsure</a>
-  <a class="button" href="/#free-report">Get a free report</a>
+  <nav><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
 </header>
 
 <article>
@@ -143,13 +148,13 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <ul>
   <li><strong>Pick the target before you test.</strong> Deciding afterwards makes it easy to fool yourself.</li>
   <li><strong>Spread the starting positions.</strong> Mark spots on the table and cycle through them, so one easy spot can't carry the score. All these numbers assume each trial is a separate, fair test: 299 near-identical clean runs don't prove 99% in the real world.</li>
-  <li><strong>Don't stop the moment it looks good.</strong> Checking after every trial and stopping at a lucky streak makes results look better than they are. Decide how many trials you'll run, or use a stopping rule built for checking as you go.</li>
+  <li><strong>Don't stop the moment it looks good.</strong> Checking after every trial and stopping at a lucky streak makes results look better than they are. Decide how many trials you'll run, or use a stopping rule built for checking as you go, like howsure's <a href="/tool/#test">step-by-step test</a>.</li>
   <li><strong>Write down why each failure happened.</strong> A dropped block and a missed grasp need different fixes.</li>
   <li><strong>Watch for the robot changing.</strong> Arms warm up, wear and get bumped. If the second half of your trials goes worse than the first, the average hides it.</li>
 </ul>
 
 <h2>Work it out for your own robot</h2>
-<p>Try the <a href="/">calculator on the home page</a>, or run howsure yourself. It's one Python file with nothing to install:</p>
+<p><a href="/tool/#plan">Plan your test in the online tool</a>: it makes these tables for any target. Or run howsure yourself. It's one Python file with nothing to install:</p>
 <pre><code><span class="c"># trials to claim 90%, then allowing 1 failure</span>
 python3 howsure.py need 0.9
 python3 howsure.py need 0.9 --failures 1
