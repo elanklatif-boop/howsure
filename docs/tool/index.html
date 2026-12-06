@@ -80,6 +80,8 @@ input[type="text"] { font-weight: 400; font-size: .95rem; width: min(100%, 22rem
 input::placeholder { color: #9AA5B8; opacity: 1; }
 select { font-size: .95rem; font-weight: 500; }
 .line { font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .6rem; margin: 0 0 .8rem; }
+.from { font-size: 1rem; margin-top: -.3rem; }
+.from input { width: 17rem; max-width: 100%; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.5rem; margin: 0 0 1rem; }
 .grid2 label { display: block; font-size: .95rem; color: var(--slate); }
 .grid2 label span { display: block; margin-bottom: .25rem; }
@@ -189,6 +191,10 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <p class="line">
       <label class="f">Target <input id="sTarget" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Target success rate in percent">% success</label>
       <label class="f" id="sPolicyWrap" hidden>for policy <select id="sPolicy" aria-label="Policy"></select></label>
+    </p>
+    <p class="line from">
+      <label class="f">Who set this target? <input id="sFrom" type="text" placeholder="customer spec v2, or our own call" autocomplete="off" aria-label="Who set this target, and why (optional, shown on the report)"></label>
+      <span class="muted small">Optional. The verdict only means as much as the target, so the report says who chose it.</span>
     </p>
     <div class="grid2">
       <label><span>Rare failures to limit (optional)</span><input id="sRare" type="text" placeholder="collision=0.02, dropped=0.05" autocomplete="off" spellcheck="false"></label>
@@ -487,7 +493,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     const now = new Date(), today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const command = HS.shipCommand(data.name, target, c, data.kind === "lerobot" ? null : brain, rareItems);
     const audit = data.fp ? { version: HS.VERSION, made: `${today} ${pad(now.getHours())}:${pad(now.getMinutes())}`, file: data.name, fingerprint: data.fp, command } : null;
-    reportHtml = HS.shipPage(res.facts, data.name, $("sCond").value.trim(), res.blanks, audit, today);
+    reportHtml = HS.shipPage(res.facts, data.name, $("sCond").value.trim(), res.blanks, audit, today, $("sFrom").value.trim());
     const f = res.facts;
     $("sMeta").textContent = `${data.name}: ${f.successes} of ${f.tries} tries passed` + (brain ? ` (${f.brain})` : "");
     $("sCmd").textContent = command;
@@ -513,7 +519,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     const bytes = new TextEncoder().encode(EXAMPLE);
     setShip({ kind: "csv", name: "example_ship.csv", text: EXAMPLE, fp: await fingerprint(bytes) });
   });
-  ["sTarget", "sRare", "sCond"].forEach(id => $(id).addEventListener("input", drawShip));
+  ["sTarget", "sRare", "sCond", "sFrom"].forEach(id => $(id).addEventListener("input", drawShip));
   $("sPolicy").addEventListener("change", drawShip);
   $("sPrint").addEventListener("click", () => { const w = $("sFrame").contentWindow; w.focus(); w.print(); });
   $("sDownload").addEventListener("click", () => download("ship_report.html", reportHtml, "text/html"));
