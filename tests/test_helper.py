@@ -23,6 +23,21 @@ for _ in range(6000):
 ok(hs.settled_any_time(0, 0, 0.9) is None, "no tries -> nothing settled")
 ok(next(n for n in range(1, 500) if hs.settled_any_time(n, 0, 0.9) == "YES") == 43, "43 clean tries settle 90%")
 
+# ---------- 1b. long tests (past 1,000 tries) still match scipy; a robot far below its target is never a YES ----------
+ok(hs.settled_any_time(700, 300, 0.9, 0.99) == "NO", "700 of 1,000 against a 90% target is a NO")
+for _ in range(1500):
+    n = rng.randint(1000, 4000); t = rng.choice([0.5, 0.7, 0.8, 0.9, 0.95, 0.99]); conf = rng.choice([0.9, 0.95, 0.99])
+    s = rng.randint(0, n) if rng.random() < 0.5 else min(n, max(0, round(n * t + rng.gauss(0, 3) * math.sqrt(n * t * (1 - t)))))
+    v = hs.settled_any_time(s, n - s, t, conf)
+    ok(v == reference(s, n - s, t, conf), f"settled_any_time({s},{n - s},{t},{conf}) vs scipy")
+    ok(not (v == "YES" and s < n * t) and not (v == "NO" and s > (n + 1) * t), f"{s} of {n} against {t} came out {v}")
+for t in (0.8, 0.9, 0.95):
+    for n in (999, 1000, 1001, 2000):
+        for s in range(n // 2, n + 1, 4):
+            v = hs.settled_any_time(s, n - s, t, 0.99)
+            ok(not (v == "YES" and s < n * t), f"{s} of {n} against {t} came out YES")
+            if v: ok(hs.judge(s, n, t) == v, f"any-time says {v} at {s}/{n} target {t} but the fixed test says {hs.judge(s, n, t)}")
+
 # ---------- 2. whenever the any-time rule settles, the ordinary fixed test agrees ----------
 for t in (0.5, 0.7, 0.8, 0.9, 0.95, 0.99):
     for n in range(1, 261):
