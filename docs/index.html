@@ -199,7 +199,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </div>
   <p class="reading" id="reading"></p>
   <div class="verdict notyet" id="verdict" aria-live="polite"><div class="tape"></div><div class="say"><b id="vword">NOT YET</b><span id="vwhy"></span></div></div>
-  <p class="fine" id="stopnote">Decide how many tries to run before you start. Checking after every try and stopping at the first YES makes results look better than they are. For checking as you go, howsure's <a href="/tool/#test">step-by-step test</a> has a stopping rule made for it.</p>
+  <p class="fine" id="stopnote">Why a new test? Adding tries to this one until it says YES makes a lucky YES too likely: about 13 times in 100 instead of 5, in simulation. Decide the number of tries before you start. To check as you go, use howsure's <a href="/tool/#test">step-by-step test</a>, which has a stopping rule made for it.</p>
   <p class="fine">Each end of the band is an exact one-sided 95% bound, rounded so it never overclaims. This calculator runs in your browser; nothing you type is sent anywhere. <a href="#method">How it's calculated</a></p>
 </div>
 <p class="next">Have a file of results? <a href="/tool/">Get the full ship report in your browser</a>. No install, and your file never leaves your computer.</p>
@@ -231,7 +231,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <section class="report">
   <h2>The ship report</h2>
   <p class="muted">One page you can print or send to someone who has to sign off. It's evidence for that decision, not the decision itself: it checks one success rate claim under the conditions you tested. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
-  <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1210" loading="lazy">
+  <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1336" loading="lazy">
 </section>
 
 <section class="offer" id="free-report">
@@ -329,16 +329,8 @@ function judge(s, n, t, conf) {
   if (binomCdf(s, n, t) <= 1 - conf) return "NO";
   return "NOT YET";
 }
-function cleanTriesToYes(f, n, t, conf, cap = 100000) {
-  if (canClaim(f, n, t, conf)) return 0;
-  let high = 1;
-  while (!canClaim(f, n + high, t, conf)) { high *= 2; if (high > cap) return null; }
-  let low = Math.floor(high / 2);
-  while (high - low > 1) {
-    const mid = Math.floor((low + high) / 2);
-    if (canClaim(f, n + mid, t, conf)) high = mid; else low = mid;
-  }
-  return high;
+function fewestTries(t, conf) { // the shortest test that can back up the target: this many tries with no failures
+  return Math.ceil(Math.log(1 - conf) / Math.log(t));
 }
 function fixed(v, d) { // like Python's f"{v:.{d}f}": an exact half rounds to the even digit
   const sc = 10 ** d, x = v * sc, fl = Math.floor(x);
@@ -459,15 +451,13 @@ function pct(x) {
     let where = word === "YES" ? `Even the low end clears the ${T} target.`
       : word === "NO" ? `Even the high end is under the ${T} target.`
       : `The ${T} target sits inside it, so these tests can't say yes or no yet.`;
-    $("reading").innerHTML = `The blue band is where the true success rate could be: from <b>${L}</b> to <b>${U}</b>. ${where}`;
+    $("reading").innerHTML = `The blue band runs from <b>${L}</b> to <b>${U}</b>: the true success rate is at least the first and at most the second, each with 95% confidence. ${where}`;
 
     let why;
     if (word === "YES") why = `${s.toLocaleString()} of ${n.toLocaleString()} is enough to back up ${T}.`;
     else if (word === "NO") why = `This robot is probably below ${T}.`;
     else {
-      const extra = cleanTriesToYes(f, n, t, CONF);
-      const need = extra === null ? "It would take over 100,000 more tries with no failure."
-        : `${extra === 1 ? "1 more try" : extra.toLocaleString() + " more tries"} with no failure would be enough.`;
+      const need = `A new test of ${fewestTries(t, CONF).toLocaleString()} tries with no failures would back it up.`;
       why = s / n >= t - 1e-12 ? need : `It looks below ${T}, but that's too few tries to be sure. ${need}`;
     }
     v.className = "verdict " + (word === "YES" ? "yes" : word === "NO" ? "no" : "notyet");
