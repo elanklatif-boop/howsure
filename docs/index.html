@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="howsure">
 <meta property="og:url" content="https://howsure.dev/">
 <meta property="og:title" content="Your robot passed 58 of 60 tests. Can you claim 90%?">
-<meta property="og:description" content="howsure tells robot teams what their test results actually prove, how many more trials they need, and when they can stop.">
+<meta property="og:description" content="howsure tells robot teams what their test results actually prove, how many trials to plan for, and whether one policy really beats another.">
 <meta property="og:image" content="https://howsure.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
 "license":"https://opensource.org/licenses/MIT","sameAs":["https://github.com/elanklatif-boop/howsure"],
 "author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"}}
 </script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many trials do I need to evaluate a robot policy?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it's 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials."}}, {"@type": "Question", "name": "Is a 20-trial success rate meaningful?", "acceptedAnswer": {"@type": "Answer", "text": "Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only shows it's above 83.9%."}}, {"@type": "Question", "name": "How can I tell if one robot policy is really better than another?", "acceptedAnswer": {"@type": "Answer", "text": "Check whether the gap could be chance. howsure uses Fisher's exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn't enough: if the two were equally good, a gap that big would still show up 59.6% of the time."}}, {"@type": "Question", "name": "Does howsure work with LeRobot?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Point it at a lerobot-eval output folder and it reads each episode's result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials."}}, {"@type": "Question", "name": "Is howsure free, and does my data leave my computer?", "acceptedAnswer": {"@type": "Answer", "text": "It's free and open source under the MIT license. It's one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many trials do I need to evaluate a robot policy?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it's 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. These are minimums: a robot that's truly 95% good passes the 29-trial test only about 23% of the time, so plan for more."}}, {"@type": "Question", "name": "Is a 20-trial success rate meaningful?", "acceptedAnswer": {"@type": "Answer", "text": "Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only backs up a claim of 86%."}}, {"@type": "Question", "name": "How can I tell if one robot policy is really better than another?", "acceptedAnswer": {"@type": "Answer", "text": "Check whether the gap could be chance. howsure uses Fisher's exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn't enough: if the two were equally good, a gap that big would still show up 59.6% of the time."}}, {"@type": "Question", "name": "Does howsure work with LeRobot?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Point it at a lerobot-eval output folder and it reads each episode's result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials."}}, {"@type": "Question", "name": "Is howsure free, and does my data leave my computer?", "acceptedAnswer": {"@type": "Answer", "text": "It's free and open source under the MIT license. It's one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -51,7 +51,15 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 
 h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1.25rem; max-width: 15ch; }
 .lead { font-size: 1.2rem; color: var(--slate); max-width: 36rem; margin: 0 0 2.25rem; }
+.lead { margin-bottom: 1rem; }
 .lead strong { color: var(--ink); }
+.trust { color: var(--slate); font-size: 1rem; max-width: 36rem; margin: 0 0 2.25rem; }
+.fine { color: var(--slate); font-size: .9rem; max-width: 34rem; margin: .9rem 0 0; }
+.fine code { background: var(--code); padding: .05rem .3rem; border-radius: 4px; }
+.ask input::placeholder { color: #9AA5B8; opacity: 1; }
+.method li { margin-bottom: .6rem; }
+.method { margin: 0; padding-left: 1.2rem; color: var(--slate); }
+.method b { color: var(--ink); }
 
 /* the calculator */
 .calc { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.5rem 1.5rem 1.6rem; margin: 0 0 1rem; }
@@ -106,7 +114,7 @@ section { padding-top: 2.75rem; margin-top: 2.75rem; border-top: 1px solid var(-
 p { margin: 0 0 1rem; }
 .muted { color: var(--slate); }
 
-/* real example: range per robot brain */
+/* real example: range per policy */
 .ranges { margin: 1.5rem 0 .5rem; max-width: 40rem; }
 .row { display: grid; grid-template-columns: 6.5rem 1fr 4.6rem; align-items: center; gap: .9rem; height: 2.1rem; }
 .row .who { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88rem; }
@@ -163,15 +171,16 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 </header>
 
 <h1>Your robot passed 58 of 60 tests. Can you claim 90%?</h1>
-<p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many more tries you need, and when you can stop.</p>
+<p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many tries to plan for, and whether one policy really beats another.</p>
+<p class="trust">Free and open source. One Python file that runs on your own computer, so your results stay with you.</p>
 
 <div class="calc first" id="calc">
   <form class="ask" onsubmit="return false">
-    <label>Passed <input id="passed" type="number" inputmode="numeric" min="0" max="10000" step="1" value="58" aria-label="Tries that worked"></label>
-    <label>of <input id="tries" type="number" inputmode="numeric" min="1" max="10000" step="1" value="60" aria-label="Total tries"> tries.</label>
-    <label>Target <input id="target" type="number" inputmode="decimal" min="1" max="99.9" step="any" value="90" aria-label="Target success rate in percent">%</label>
+    <label>Passed <input id="passed" type="number" inputmode="numeric" min="0" max="10000" step="1" placeholder="0" aria-label="Tries that worked"></label>
+    <label>of <input id="tries" type="number" inputmode="numeric" min="1" max="10000" step="1" placeholder="0" aria-label="Total tries"> tries.</label>
+    <label>Target <input id="target" type="number" inputmode="decimal" min="1" max="99.9" step="any" placeholder="0" aria-label="Target success rate in percent">%</label>
   </form>
-  <p class="hint">Change the numbers to check your own results.</p>
+  <p class="hint" id="hint">Type your own numbers. Until you do, this shows the example: 58 of 60 against a 90% target.</p>
   <div id="picture" aria-hidden="true">
     <div class="tries" id="dots"></div>
     <p class="tally" id="tally"></p>
@@ -183,14 +192,16 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </div>
   <p class="reading" id="reading"></p>
   <div class="verdict notyet" id="verdict" aria-live="polite"><div class="tape"></div><div class="say"><b id="vword">NOT YET</b><span id="vwhy"></span></div></div>
+  <p class="fine" id="stopnote">Decide how many tries to run before you start. Checking after every try and stopping at the first YES makes results look better than they are. For checking as you go, howsure's <code>test</code> helper has a stopping rule made for it.</p>
+  <p class="fine">Each end of the band is an exact one-sided 95% bound, rounded so it never overclaims. This calculator runs in your browser; nothing you type is sent anywhere. <a href="#method">How it's calculated</a></p>
 </div>
 
 <section id="example">
   <h2>A real example: 255 runs on a real robot arm</h2>
-  <p>ArmnetBench ran seven robot brains on the same block-stacking job with an SO-101 arm and published every run. Here is what howsure says about each one.</p>
+  <p>ArmnetBench ran seven policies on the same block-stacking job with an SO-101 arm and published every run. Here is what howsure says about each one.</p>
   <div class="ranges" role="img" aria-label="Success rate ranges. pi0.5 13 of 30, from 27.4% to 60.8%. pi0 10 of 30, from 19.2% to 51.2%. grootn1.7 8 of 30, from 14.2% to 44.4%. smolvla 3 of 45, from 2.3% to 17.9%. molmoact2 3 of 60, from 1.7% to 13.7%. diffusion 0 of 30, from 0% to 11.4%. act 0 of 30, from 0% to 11.4%." id="ranges"></div>
-  <p class="key">The bar is where each brain's true success rate probably is. The dot is what it scored.</p>
-  <p>pi0.5 came top, but its range overlaps pi0's almost completely. If the two were equally good, a gap this big would still show up 59.6% of the time, so 30 tries each can't name a winner. And 0 of 30 doesn't mean never: diffusion and act could still be as high as 11.4%.</p>
+  <p class="key">The bar is where each policy's true success rate probably is (a two-sided 95% range). The dot is what it scored.</p>
+  <p>pi0.5 came top, but its range overlaps pi0's almost completely. If the two were equally good, a gap this big would still show up 59.6% of the time, so 30 tries each can't name a winner. That isn't proof they're equal, only that these tries can't tell them apart. And 0 of 30 doesn't mean never: diffusion and act could still be as high as 11.4%.</p>
   <p class="muted">These two were compared because they came top, so treat it as a first look, not a test planned in advance. Success is ArmnetBench's own call for each run. <a href="https://huggingface.co/datasets/axiomrobotics/armnetbench-failure-atlas">The data</a></p>
 </section>
 
@@ -204,19 +215,20 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <div><dt>Is the new checkpoint better?</dt>
       <dd>It compares two runs, episode by episode when the seeds match, and says whether the gap could just be chance.<br><code>compare 13 30 10 30</code></dd></div>
     <div><dt>Is it ready to ship?</dt>
-      <dd>A one-page YES, NOT YET or NO against a target you set first, with rare failures and drift checked too.<br><code>ship results.csv --target 0.9</code></dd></div>
+      <dd>A one-page YES, NOT YET or NO against a target you set first, with rare failures and drift checked too. It's evidence for a sign-off, not the sign-off itself.<br><code>ship results.csv --target 0.9</code></dd></div>
   </dl>
 </section>
 
 <section class="report">
   <h2>The ship report</h2>
-  <p class="muted">One page you can print or send to someone who has to sign off. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
+  <p class="muted">One page you can print or send to someone who has to sign off. It's evidence for that decision, not the decision itself: it checks one success rate claim under the conditions you tested. It names the data file's fingerprint and the exact command, so anyone can check it came from your data.</p>
   <img src="ship_report.png" alt="A howsure ship report for 58 of 60 tries against a 90% target, showing the verdict NOT YET, the range from 89.8% to 99.5%, rare failures, failure reasons and the weakest test spots." width="860" height="1191" loading="lazy">
 </section>
 
 <section class="offer" id="free-report">
   <h2>Get a free report on your test results</h2>
-  <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
+  <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what your results can and can't claim within 48 hours. Free while howsure is early.</p>
+  <p class="muted">Logs confidential? Send just the counts, like "58 of 60 against a 90% target", with names removed. Or skip the email and make the report yourself, on your own computer: <code>python3 howsure.py ship results.csv --target 0.9</code></p>
   <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
 </section>
 
@@ -233,9 +245,9 @@ python3 howsure.py compare 13 30 10 30</code></pre>
 <section class="faq">
   <h2>Questions people ask</h2>
   <h3>How many trials do I need to evaluate a robot policy?</h3>
-  <p>It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it&#x27;s 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. <a href="/how-many-trials/">The full table of trial counts</a></p>
+  <p>It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it&#x27;s 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. These are minimums: a robot that&#x27;s truly 95% good passes the 29-trial test only about 23% of the time, so plan for more. <a href="/how-many-trials/">The full table of trial counts</a></p>
   <h3>Is a 20-trial success rate meaningful?</h3>
-  <p>Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only shows it&#x27;s above 83.9%.</p>
+  <p>Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only backs up a claim of 86%.</p>
   <h3>How can I tell if one robot policy is really better than another?</h3>
   <p>Check whether the gap could be chance. howsure uses Fisher&#x27;s exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn&#x27;t enough: if the two were equally good, a gap that big would still show up 59.6% of the time.</p>
   <h3>Does howsure work with LeRobot?</h3>
@@ -244,10 +256,21 @@ python3 howsure.py compare 13 30 10 30</code></pre>
   <p>It&#x27;s free and open source under the MIT license. It&#x27;s one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report.</p>
 </section>
 
+<section id="method">
+  <h2>How it's calculated</h2>
+  <ul class="method">
+    <li><b>Claims and verdicts</b> (the calculator, <code>need</code>, <code>ship</code>) use exact one-sided binomial bounds (Clopper-Pearson) at 95% confidence. "At least" and "at most" are each their own one-sided bound. Read together as a range, they make a 90% two-sided interval, not a 95% one.</li>
+    <li><b>Ranges for an estimate</b> (<code>range</code>, the chart above) are two-sided 95% Wilson intervals. That's why the same result can show two slightly different low ends: 20 of 20 has a range that starts at 83.9%, but backs up a claim of 86%.</li>
+    <li><b>Comparisons</b> use Fisher's exact test, two-sided, or an exact McNemar test when both policies ran on the same seeds.</li>
+    <li><b>Rounding</b> always goes the cautious way: low ends round down and high ends round up. So 89.876% shows as 89.8%.</li>
+    <li><b>Checked</b> against SciPy and statsmodels. The tests are in the repo and you can run them yourself.</li>
+  </ul>
+</section>
+
 <section>
   <h2>What it can't tell you</h2>
   <ul class="limits">
-    <li>It treats every try as the same chance. A real arm warms up, wears and gets bumped. The drift check catches big changes, not slow ones.</li>
+    <li>It treats every try as a separate, equal chance. 60 near-identical tries from one start position on one afternoon prove less than 60 varied ones, so spread your tries across positions, objects and sessions. A real arm also warms up, wears and gets bumped. The drift check catches big changes, not slow ones, and finding no drift isn't proof the robot was stable.</li>
     <li>A success rate isn't a safety sign-off. It's evidence about one claim, under the conditions you tested.</li>
     <li>Failure reasons are only as good as whoever writes them down.</li>
   </ul>
@@ -346,9 +369,9 @@ function pct(x) {
   const calc = $("calc");
 
   // real example rows (from howsure's range command on ArmnetBench)
-  const brains = [["pi0.5",13,30,27.4,60.8,1],["pi0",10,30,19.2,51.2,1],["grootn1.7",8,30,14.2,44.4],
+  const policies = [["pi0.5",13,30,27.4,60.8,1],["pi0",10,30,19.2,51.2,1],["grootn1.7",8,30,14.2,44.4],
     ["smolvla",3,45,2.3,17.9],["molmoact2",3,60,1.7,13.7],["diffusion",0,30,0,11.4],["act",0,30,0,11.4]];
-  $("ranges").innerHTML = brains.map(([w,s,n,lo,hi,top]) =>
+  $("ranges").innerHTML = policies.map(([w,s,n,lo,hi,top]) =>
     `<div class="row${top ? " top" : ""}" title="${w}: ${s} of ${n}, probably ${lo}% to ${hi}%"><span class="who">${w}</span>` +
     `<span class="lane"><span class="rng" style="left:${lo}%;width:${hi - lo}%"></span><span class="dot" style="left:${100 * s / n}%"></span></span>` +
     `<span class="got">${s} of ${n}</span></div>`).join("") +
@@ -357,9 +380,14 @@ function pct(x) {
   function label(x) { return trim(Math.round(x * 1000) / 10, 1) + "%"; }
 
   function draw() {
-    const n = Number($("tries").value), s = Number($("passed").value), tp = Number($("target").value);
+    const raw = ["passed", "tries", "target"].map(id => $(id).value.trim());
+    const example = raw.every(v => v === "");
+    const s = example ? 58 : Number(raw[0]), n = example ? 60 : Number(raw[1]), tp = example ? 90 : Number(raw[2]);
+    $("hint").textContent = example ? "Type your own numbers. Until you do, this shows the example: 58 of 60 against a 90% target."
+      : "Showing your numbers. Clear all three boxes to see the example again.";
     let problem = "";
-    if (!Number.isInteger(n) || n < 1) problem = "Tries needs to be a whole number, 1 or more.";
+    if (!example && raw.some(v => v === "")) problem = "Fill in all three boxes to see your result.";
+    else if (!Number.isInteger(n) || n < 1) problem = "Tries needs to be a whole number, 1 or more.";
     else if (n > 10000) problem = "Up to 10,000 tries here. For more, run howsure itself.";
     else if (!Number.isInteger(s) || s < 0) problem = "Passed needs to be a whole number, 0 or more.";
     else if (s > n) problem = "Passed can't be more than tries.";
@@ -367,7 +395,7 @@ function pct(x) {
     const v = $("verdict");
     if (problem) {
       $("picture").classList.add("stale"); $("reading").classList.add("stale");
-      v.className = "verdict oops"; $("vwhy").textContent = problem; return;
+      v.className = "verdict oops"; $("vwhy").textContent = problem; $("stopnote").hidden = true; return;
     }
     $("picture").classList.remove("stale"); $("reading").classList.remove("stale");
     const t = tp / 100, f = n - s;
@@ -386,7 +414,7 @@ function pct(x) {
     let html = "";
     for (let i = 0; i < cells; i++) html += `<span class="t${fail.has(i) ? " f" : ""}" style="--i:${i}"></span>`;
     $("dots").innerHTML = html;
-    $("tally").innerHTML = `<b>${s.toLocaleString()} worked</b>, ${f.toLocaleString()} failed.` +
+    $("tally").innerHTML = `${example ? "Example: " : ""}<b>${s.toLocaleString()} worked</b>, ${f.toLocaleString()} failed.` +
       (many ? ` Each dot is about ${Math.round(n / 100).toLocaleString()} tries.` : "");
 
     // range bar
@@ -427,12 +455,12 @@ function pct(x) {
     else if (word === "NO") why = `This robot is probably below ${T}.`;
     else {
       const extra = cleanTriesToYes(f, n, t, CONF);
-      const need = extra === null ? "It would take over 100,000 more tries with no failure to reach yes."
-        : `Run ${extra === 1 ? "1 more try" : extra.toLocaleString() + " more tries"} with no failure to reach yes.`;
+      const need = extra === null ? "It would take over 100,000 more tries with no failure."
+        : `${extra === 1 ? "1 more try" : extra.toLocaleString() + " more tries"} with no failure would be enough.`;
       why = s / n >= t - 1e-12 ? need : `It looks below ${T}, but that's too few tries to be sure. ${need}`;
     }
     v.className = "verdict " + (word === "YES" ? "yes" : word === "NO" ? "no" : "notyet");
-    $("vword").textContent = word; $("vwhy").textContent = why;
+    $("vword").textContent = word; $("vwhy").textContent = why; $("stopnote").hidden = word !== "NOT YET";
   }
 
   ["passed", "tries", "target"].forEach(id => $(id).addEventListener("input", () => { calc.classList.remove("first"); draw(); }));
