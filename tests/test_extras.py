@@ -296,5 +296,53 @@ c, o, e = run("ship", write("rr.csv", [{"brain": "a", "success": 1, "reason": ""
 page = open(os.path.join(D, "rr.html")).read()
 ok("Verdict: NOT YET" in o and "needs its own column" in o and "needs its own column" in page, "the page says why: the limit needs its own column")
 
+# ---------- compare: the size of the gap, with Newcombe's range ----------
+from statsmodels.stats.proportion import confint_proportions_2indep
+for _ in range(1500):
+    an = rng.randint(1, 250); bn = rng.randint(1, 250); a = rng.randint(0, an); b = rng.randint(0, bn); conf = rng.choice([0.9, 0.95, 0.99])
+    gap, lo, hi = hs.gap_range(a, an, b, bn, conf)
+    L, U = confint_proportions_2indep(a, an, b, bn, method="newcomb", compare="diff", alpha=1 - conf)
+    ok(close(gap, a / an - b / bn) and abs(lo - L) < 1e-9 and abs(hi - U) < 1e-9 and lo <= gap <= hi, f"gap_range({a},{an},{b},{bn},{conf}) vs statsmodels")
+ok(hs.points(0.2) == "+20" and hs.points(-0.031) == "-3.1" and hs.points(0) == "0", "points wording")
+c, o, e = run("compare", "16", "20", "8", "20")
+ok(c == 0 and "Gap: A minus B = +40 points  (probably +9.6 to +61.7)" in o, f"compare prints the gap {o}")
+c, o, e = run("compare", "500", "1000", "480", "1000")
+ok(c == 0 and "Gap: A minus B = +2 points" in o and "not sure yet" in o, "a small gap is shown as small")
+
+# ---------- files saved with ; or tabs (Excel does this in many countries) ----------
+ok(hs.separator("brain,success,reason\n") == "," and hs.separator("brain;success;reason\r\n") == ";" and hs.separator("brain\tsuccess\n") == "\t" and hs.separator("success\n") == "," and hs.separator("") == ",", "separator")
+rows_ = [{"brain": "act", "spot": f"T{i % 3}", "success": int(i % 7 != 0), "reason": "" if i % 7 else "dropped | missed_grasp", "collision": int(i == 7)} for i in range(40)]
+plain = write("sep_comma.csv", rows_)
+outs = {}
+for mark, name in ((";", "sep_semi.csv"), ("\t", "sep_tab.csv")):
+    with open(os.path.join(D, name), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows_[0]), delimiter=mark); w.writeheader(); w.writerows(rows_)
+    for cmd in (("ship", "--target", "0.7", "--rare", "collision", "--out", "none"), ("report", "--target", "0.7")):
+        c1, o1, e1 = run(cmd[0], plain, *cmd[1:]); c2, o2, e2 = run(cmd[0], os.path.join(D, name), *cmd[1:])
+        ok(c1 == 0 and c2 == 0 and re.sub(r"sep_\w+\.csv|SHA-256 starts \w+", "", o1) == re.sub(r"sep_\w+\.csv|SHA-256 starts \w+", "", o2), f"{cmd[0]} reads a {name} file the same as a comma file {e2}")
+with open(os.path.join(D, "sc_comma.csv"), "w") as f: f.write("brain,score\n" + "".join(f"{'A' if i % 2 else 'B'},{1 + i * 0.25}\n" for i in range(30)))
+with open(os.path.join(D, "sc_semi.csv"), "w") as f: f.write("brain;score\n" + "".join(f"{'A' if i % 2 else 'B'};{str(1 + i * 0.25).replace('.', ',')}\n" for i in range(30)))
+c1, o1, e1 = run("scores", "sc_comma.csv"); c2, o2, e2 = run("scores", "sc_semi.csv")
+ok(c1 == 0 and c2 == 0 and o1.replace("sc_comma", "X") == o2.replace("sc_semi", "X"), f"scores reads ; files with decimal commas {e2}")
+with open(os.path.join(D, "sc_bad.csv"), "w") as f: f.write("brain;score\nA;1,5\nA;x,y\n")
+c, o, e = run("scores", "sc_bad.csv")
+ok(c != 0 and "line 3: 'x,y' is not a number" in e, "a bad number in a ; file is still named as typed")
+run("plan", "--target", "0.9", "--out", "pl.csv")
+text = open(os.path.join(D, "pl.csv")).read().replace(",", ";")
+with open(os.path.join(D, "pl_semi.csv"), "w", newline="") as f: f.write(text)
+c, o, e = run("test", "--target", "0.9", "--file", "pl_semi.csv", answers="q\n")
+ok(c == 0 and "Picking up pl_semi.csv: 0 of 36 tries already done." in o, f"a checklist re-saved with ; is still a checklist {e}")
+
+# ---------- a plan says how hard it is to pass, and a finished test does not say "not settled yet" ----------
+c, o, e = run("plan", "--target", "0.9", "--out", "pc.csv")
+ok(c == 0 and f"one that truly succeeds 95% of the time passes it {hs.about(0.95 ** 36)} of the time" in o and hs.about(0.95 ** 36) == "about 16%", f"plan prints the pass chance {o}")
+c, o, e = run("plan", "--target", "0.9", "--failures", "2", "--out", "pc2.csv")
+total = int(re.search(r"Tries per brain: (\d+)", o).group(1)); allowed = int(re.search(r"at most (\d+) failure", o).group(1))
+ok(f"passes it {hs.about(hs.chance_to_pass(total, allowed, 0.95))} of the time" in o and hs.chance_to_pass(total, allowed, 0.95) > 2 * hs.chance_to_pass(36, 0, 0.95), "allowing failures makes the plan easier to pass")
+c, o, e = run("test", "--target", "0.9", "--file", "fin.csv", answers="y\n" * 36)
+end = o.split("All tries done:")[1]
+ok(c == 0 and "36 of 36 = 100%" in end and "not settled" not in end and "so far" not in end and "YES. 0 failure(s) in 36 tries" in end, f"a finished plan gives one answer {end}")
+ok("Pass rule: at most 0 failure(s) in 36 tries." in o and "passes it about 16% of the time" in o, "a new test says its pass rule and pass chance")
+
 print(f"steady robot: false drift heads-up at most {100 * worst_alarm:.1f}% of the time (must be at most 5%); 95% -> 60% drop caught {100 * caught / SIMS:.0f}%")
 print(f"All {checks} extras checks passed.")

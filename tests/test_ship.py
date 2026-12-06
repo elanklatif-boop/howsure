@@ -69,27 +69,31 @@ for _ in range(4000):
 ok(hs.judge(8, 10, 0.9) == "NOT YET" and hs.judge(59, 59, 0.95) == "YES" and hs.judge(58, 58, 0.95) == "NOT YET", "known cases")
 ok(hs.judge(13, 30, 0.9) == "NO" and hs.judge(32, 36, 0.9) == "NOT YET" and hs.judge(24, 36, 0.9) == "NO", "known cases 2")
 
-# ---------- 3. "what would settle it" numbers ----------
+# ---------- 3. "what would settle it": a new planned test, never "keep going until YES" ----------
 for _ in range(600):
-    n = rng.randint(1, 80); f = rng.randint(0, min(n, 6)); t = rng.choice([0.7, 0.8, 0.9, 0.95]); conf = rng.choice([0.9, 0.95])
-    got = hs.clean_tries_to_yes(f, n, t, conf)
-    brute = next(e for e in range(0, 5000) if hs.can_claim(f, n + e, t, conf))
-    ok(got == brute, f"clean_tries_to_yes({f},{n},{t},{conf}) = {got}, brute force {brute}")
-    ok(got == max(0, hs.tries_needed(t, f, conf) - n), "equals need minus tries done")
-ok(hs.clean_tries_to_yes(50, 100, 0.999999, 0.95) is None, "over the cap -> None")
-for _ in range(400):
-    n = rng.randint(5, 120); s = rng.randint(0, n); t = rng.choice([0.6, 0.8, 0.9, 0.95])
-    if hs.judge(s, n, t) != "NOT YET": continue
-    extra, outcome = hs.tries_at_this_rate(s, n, t, 0.95)
-    if s / n == t:
-        ok(extra is None and outcome is None, "rate exactly on target -> no answer")
-        continue
-    if extra is not None:
-        ok(outcome == ("YES" if s / n > t else "NO"), "direction follows the measured rate")
-        ok(hs.judge(round(s / n * (n + extra)), n + extra, t) == outcome, "the stated number of tries really gives that verdict")
-        if extra <= 200:
-            ok(all(hs.judge(round(s / n * (n + e)), n + e, t) != outcome for e in range(1, extra)), "and no smaller number does")
-ok(hs.more_tries(1) == "1 more try" and hs.more_tries(2) == "2 more tries" and hs.more_tries(1500) == "1,500 more tries", "wording")
+    n = rng.randint(1, 400); k = rng.randint(0, 6); rate = rng.uniform(0.5, 0.999)
+    ok(close(hs.chance_to_pass(n, k, rate), binom.cdf(k, n, 1 - rate), 1e-9), "chance_to_pass vs scipy")
+for _ in range(300):
+    t = rng.choice([0.7, 0.8, 0.9, 0.95, 0.99]); conf = rng.choice([0.9, 0.95]); k = rng.randint(1, 5)
+    start = hs.tries_needed(t, k - 1, conf)
+    ok(hs.tries_needed(t, k, conf, start=start) == hs.tries_needed(t, k, conf), "starting the search higher gives the same answer")
+    rate = rng.uniform(t + 0.001, 0.9999); plan = hs.easier_plan(t, rate, conf)
+    if plan:
+        tries, fails = plan
+        ok(tries == hs.tries_needed(t, fails, conf) and hs.chance_to_pass(tries, fails, rate) >= 0.8, "the easier plan is a real plan that passes 80% of the time")
+        ok(all(hs.chance_to_pass(hs.tries_needed(t, f, conf), f, rate) < 0.8 for f in range(1, fails)), "and no shorter plan with failures does")
+    else:
+        ok(all(hs.chance_to_pass(hs.tries_needed(t, f, conf), f, rate) < 0.8 for f in range(1, 6)), "no easier plan only when none reaches 80%")
+ok(hs.easier_plan(0.9999, 0.99999, 0.95) is None, "huge plans are not searched")
+ok(hs.about(0.376) == "about 38%" and hs.about(0.999) == "over 99%" and hs.about(0.001) == "under 1%" and hs.plan_words(1500, 0) == "1,500 tries with no failures" and hs.plan_words(46, 1) == "46 tries with at most 1 failure(s)", "wording")
+# the advice the old version gave ("N more tries with no failures") is not safe: following it turns a 5% error into far more
+sim = random.Random(11); wrong = 0
+for _ in range(1500):
+    s_ = sum(sim.random() < 0.9 for _ in range(29)); n_ = 29
+    while n_ < 120 and hs.judge(s_, n_, 0.9) == "NOT YET":
+        s_ += sim.random() < 0.9; n_ += 1
+    wrong += hs.judge(s_, n_, 0.9) == "YES"
+ok(wrong / 1500 > 0.08, f"adding tries until YES gives a wrong YES {wrong / 1500:.3f} of the time for a robot exactly on the target")
 
 # ---------- 4. rounding never makes the page contradict the verdict ----------
 for _ in range(3000):
@@ -113,14 +117,19 @@ page = open(os.path.join(D, "yes.html")).read()
 ok("<b>YES</b>" in page and "&#10003;" in page and "var(--good)" in page and "not a safety certification" in page, "YES page")
 p = simple("notyet.csv", 58, 58)
 c, o, e = run("ship", p, "--target", "0.95", "--out", "none")
-ok(c == 0 and "Verdict: NOT YET" in o and "Fastest YES: 1 more try with no failures." in o and "Wrote" not in o, f"NOT YET run {o}")
+ok(c == 0 and "Verdict: NOT YET" in o and "Fewest tries: a new test of 59 tries with no failures." in o and "Wrote" not in o, f"NOT YET run {o}")
+ok("Don't add tries to this test until it says YES" in o and "more tr" not in o and "would pass that" not in o, "NOT YET never says to keep adding tries; no pass chance for a perfect score")
+ok("is at least " in o and "(each with 95% confidence)" in o and "anywhere from" not in o, "the two bounds are named as two one-sided bounds, not one range")
 ok(not os.path.exists(os.path.join(D, "none")), "--out none writes nothing")
 p = simple("below.csv", 8, 10)
 c, o, e = run("ship", p, "--target", "0.9", "--out", "below.html")
 ok(c == 0 and "Verdict: NOT YET" in o and "Under 20 tries" in o, "8 of 10 at 90% is NOT YET, not NO")
-extra, outcome = hs.tries_at_this_rate(8, 10, 0.9, 0.95)
-ok(outcome == "NO" and f"it will not reach YES, and about {hs.more_tries(extra)} would make it a clear NO" in o, "says where the current rate leads")
-ok(f"Fastest YES: {hs.more_tries(hs.clean_tries_to_yes(2, 10, 0.9, 0.95))} in a row with no failures." in o, "fastest YES printed")
+ok("The measured 80% is under the target, so a new test would most likely fail too." in o, "says where the current rate leads")
+ok("Fewest tries: a new test of 29 tries with no failures." in o and "would pass that" not in o, "fewest tries printed, with no pass chance for a rate under the target")
+c, o, e = run("ship", os.path.join(ROOT, "example_ship.csv"), "--target", "0.9", "--out", "none")
+plan = hs.easier_plan(0.9, 58 / 60, 0.95)
+ok(f"A robot truly at the measured 96.7% would pass that {hs.about(0.9 ** 0 * (58 / 60) ** 29)} of the time." in o, "pass chance of the shortest plan")
+ok(plan == (89, 4) and f"For a better chance, allow failures: {hs.plan_words(*plan)} would pass {hs.about(hs.chance_to_pass(*plan, 58 / 60))} of the time at that rate." in o, f"the easier plan is printed {o}")
 page = open(os.path.join(D, "below.html")).read()
 ok("<b>NOT YET</b>" in page and "var(--warning)" in page and "#0b0b0b" in page, "NOT YET page uses dark ink on the yellow mark")
 p = simple("no.csv", 13, 30)
@@ -156,10 +165,14 @@ c, o, e = run("ship", p, "--target", "0.9", "--rare", "collision=0.1", "--out", 
 ok(c == 0 and "limit 10%: YES" in o and "Verdict: YES" in o and "Every rare-failure limit is met too." in o, "limit met")
 ok("collision limit: settled as YES." in o, "settle section names the met limit")
 c, o, e = run("ship", p, "--target", "0.9", "--rare", "collision=0.05", "--out", "none")
-need = hs.clean_tries_to_yes(3, 100, 0.95, 0.95)
-ok(c == 0 and "limit 5%: NOT YET" in o and f"{hs.more_tries(need)} with no collision would settle it as YES." in o, "limit not yet")
+need = hs.tries_needed(0.95, 0, 0.95)
+ok(c == 0 and "limit 5%: NOT YET" in o and f"A new test of {need} tries with no collision would back up this limit." in o, "limit not yet")
+c2, o2, e2 = run("ship", p, "--target", "0.9", "--rare", "collision=5%", "--out", "none")
+ok(c2 == 0 and o2 == o, "a limit can be written as a percent")
+c2, o2, e2 = run("ship", p, "--target", "0.9", "--rare", "collision=five", "--out", "none")
+ok(c2 != 0 and "collision=0.02 or collision=2%" in e2, "a limit that is not a number says both ways to write it")
 ok("Verdict: NOT YET" in o and "not enough tries yet to back up the limit on: collision" in o, "success YES + limit NOT YET -> NOT YET overall")
-ok("Success target: Settled." in o and f"collision limit: {hs.more_tries(need)} with no collision would settle it as YES." in o, "settle section says which line is about what")
+ok("Success target: Settled." in o and f"collision limit: A new test of {need} tries with no collision would back up this limit." in o, "settle section says which line is about what")
 rows2 = [dict(r) for r in rows]
 for i in range(20, 35): rows2[i]["collision"] = 1
 p2 = write("rare_bad.csv", rows2)
@@ -189,7 +202,18 @@ p = write("two.csv", rows)
 c, o, e = run("ship", p, "--target", "0.9", "--out", "none")
 ok(c != 0 and "has 2 brains (good, weak)" in e and "--brain NAME" in e and "Traceback" not in e, "two brains need --brain")
 c, o, e = run("ship", p, "--target", "0.9", "--brain", "good", "--out", "none")
-ok(c == 0 and "(good, 30 tries" in o and "Verdict: YES" in o and "Weakest spots" not in o and "4 planned tries are not filled in yet" in o, f"--brain good {o}")
+ok(c == 0 and "(good, 30 tries" in o and "Weakest spots" not in o and "4 planned tries are not filled in yet" in o, f"--brain good {o}")
+ok(hs.judge(30, 30, 0.9) == "YES" and "Verdict: NOT YET" in o and "Stopped at 30 of 34 planned tries, before the plan was finished" in o and "Finish the plan: 4 of 34 planned tries are still to run." in o,
+   f"a plan stopped part-way gets no YES from the ordinary test {o}")
+rows_done = rows[:60] + [{"brain": "good", "spot": "T1", "success": 1, "reason": ""}] * 4
+c, o, e = run("ship", write("two_done.csv", rows_done), "--target", "0.9", "--brain", "good", "--out", "none")
+ok(c == 0 and "Verdict: YES" in o and "(good, 34 tries" in o and "planned tries" not in o, "the same plan, finished, gets its YES")
+c, o, e = run("ship", p, "--target", "0.9", "--brain", "weak", "--out", "none")
+ok(c == 0 and "planned tries" not in o and "Stopped at" not in o, "blank tries of another brain do not count against this one")
+long_plan = [{"brain": "r", "spot": "T1", "success": 1, "reason": ""}] * 70 + [{"brain": "r", "spot": "T1", "success": "", "reason": ""}] * 5
+c, o, e = run("ship", write("early.csv", long_plan), "--target", "0.9", "--out", "early.html")
+ok(hs.settled_any_time(70, 0, 0.9, hs.early_stop_confidence(0.95)) == "YES" and "Verdict: YES" in o and "Stopped at 70 of 75 planned tries, because the stopping rule" in o and "Settled early" in o, f"an early stop the any-time rule allows keeps its YES {o}")
+ok("70 of 75 planned tries run" in open(os.path.join(D, "early.html")).read(), "the page says how much of the plan was run")
 c, o, e = run("ship", p, "--target", "0.9", "--brain", "weak", "--out", "weak.html")
 ok(c == 0 and "Verdict: NO" in o and "Weakest spots  (3 spots tested)" in o and "T1         0 of 10 = 0%" in o, "--brain weak")
 ok("The other 2 spots succeeded every time." in o and "dropped" in o and "10 of 30 tries" in o, "spot note and reasons")
@@ -227,10 +251,16 @@ for label in ("At least:", "At most:"):
     value = re.search(label + r"\s+([0-9.]+%)", term).group(1)
     ok(f"<strong>{value}</strong>" in page, f"page and terminal show the same '{label}' number")
 ok("Conditions: not recorded" in open(os.path.join(D, "yes.html")).read(), "no --conditions -> says not recorded")
+ok("Not recorded: the test conditions and who set the target. Without them, a reader can't tell" in open(os.path.join(D, "yes.html")).read() and "every try had the same chance of success" in open(os.path.join(D, "yes.html")).read(), "the page says what is missing, and what it assumes")
 ok("Target set by: not recorded" in open(os.path.join(D, "yes.html")).read() and "Set by:  not recorded (add --target-from" in term, "no --target-from -> says not recorded, and the terminal says how to add it")
 _, term2, _ = run("ship", os.path.join(D, "rare.csv"), "--target", "0.9", "--rare", "collision=0.05", "--target-from", "customer spec v2", "--out", "same2.html")
 ok(term2.replace("Set by:  customer spec v2", "X") == term.replace(term.split("Set by:  ")[1].split("\n")[0], "").replace("Set by:  ", "X").replace("same.html", "same2.html"), "--target-from changes only its own line, never the verdict")
-ok(open(os.path.join(D, "same2.html")).read().replace("Target set by: customer spec v2", "X").split("Made ")[0] == page.replace("Target set by: not recorded", "X").split("Made ")[0], "and only its own line on the page")
+page2 = open(os.path.join(D, "same2.html")).read()
+ok("Not recorded: the test conditions. Without it, a reader" in page2 and "Not recorded: the test conditions and who set the target. Without them, a reader" in page, "the page names exactly what was left out")
+strip = lambda text: re.sub(r'<p class="note">Not recorded:.*?</p>\n', "", text).split("Made ")[0]
+ok(strip(page2).replace("Target set by: customer spec v2", "X") == strip(page).replace("Target set by: not recorded", "X"), "and only its own lines on the page")
+c, o, e = run("ship", os.path.join(D, "rare.csv"), "--target", "0.9", "--conditions", "bench", "--target-from", "spec", "--out", "full.html")
+ok("Not recorded" not in open(os.path.join(D, "full.html")).read(), "nothing missing, no note")
 
 # ---------- 9. mistakes get a short message ----------
 for args, needle in [

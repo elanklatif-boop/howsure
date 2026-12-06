@@ -21,3 +21,14 @@ It takes about five minutes. howsure itself needs no packages; scipy and statsmo
 | `test_extras.py` | several failure reasons in one try, the drift check against scipy (and how often it raises a false alarm), and the audit line and file fingerprint on the ship page |
 
 The result files these tests read are made up by the tests themselves and written to a temporary folder.
+
+## The online tool
+
+The tool at [howsure.dev/tool](https://howsure.dev/tool/) runs a copy of howsure written for the browser (`docs/tool/howsure_engine.js`). These scripts check that the copy says exactly what `howsure.py` says, down to whole ship reports character for character. They need Node as well as Python:
+
+```
+python tests/browser/make_cases.py && node tests/browser/compare.js
+python tests/browser/make_more_cases.py && node tests/browser/compare_more.js
+```
+
+The first step runs `howsure.py` on thousands of made-up inputs and saves what it says in `tests/browser/cases/` (safe to delete afterwards). The second step runs the browser copy on the same inputs and counts every difference. Together they make over 130,000 checks, and the count of mismatches must be 0.

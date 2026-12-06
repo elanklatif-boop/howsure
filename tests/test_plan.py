@@ -50,8 +50,8 @@ c, o = run("report", plan, "--target", "0.9"); check("no", c == 0 and "NO. 12 fa
 plan2 = os.path.join(d, "p2.csv"); run("plan", "--target", "0.9", "--out", plan2)
 fill(plan2, set(), how_many=20)
 c, o = run("report", plan2, "--target", "0.9"); check("not_yet", c == 0 and "NOT YET" in o and "16 planned tries are not filled in yet" in o, o)
-# NOT YET should say how many more: 0 failures in 20 -> need 29 total -> 9 more
-check("not_yet_count", "9 more tries" in o, o)
+# NOT YET never says "N more tries": adding tries until it says YES is not a fair test
+check("not_yet_count", "more tries" not in o and "run a new test: 29 tries with no failures" in o and "A plan only gives its verdict once every planned try is run" in o, o)
 # one failure early, still ok to claim with enough tries?
 c, o = run("report", os.path.join(ROOT, "example_runs.csv"), "--target", "0.6"); check("example_target", c == 0 and "Can you claim at least 60%" in o, o)
 c, o = run("report", os.path.join(ROOT, "example_runs.csv")); check("old_report_unchanged", "by spot" not in o and "Can you claim" not in o and "not filled" not in o, o)
