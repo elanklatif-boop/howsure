@@ -82,6 +82,7 @@ select { font-size: .95rem; font-weight: 500; }
 .line { font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .6rem; margin: 0 0 .8rem; }
 .from { font-size: 1rem; margin-top: -.3rem; }
 .from input { width: 17rem; max-width: 100%; }
+.second { margin-top: 1.8rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
 .pickq { margin: .2rem 0 .5rem; }
 .plans { display: grid; gap: .45rem; margin: 0 0 .6rem; }
 .plans label { display: grid; grid-template-columns: auto 1fr; gap: .1rem .7rem; align-items: baseline; padding: .6rem .8rem; border: 1px solid var(--rule); border-radius: 8px; background: #fff; cursor: pointer; }
@@ -246,7 +247,8 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <div class="out" id="cOut" hidden>
       <div class="verdict" id="cVerdict"><div class="tape"></div><div class="say"><b id="cWord"></b><span id="cWhy"></span></div></div>
       <ul class="says" id="cLines"></ul>
-      <p class="muted small" style="margin-top:.8rem">"Not sure yet" isn't proof the two are equal, only that these tries can't tell them apart. The gap line shows how big the difference is: with thousands of tries even a tiny gap can be real, so check that it is big enough to matter. Right at the edge the gap's range and the verdict can disagree, because they are worked out in different ways; the verdict follows the exact test.</p>
+      <p class="muted small" id="cNotSure" style="margin-top:.8rem">"Not sure yet" isn't proof the two are equal, only that these tries can't tell them apart.</p>
+      <p class="muted small" style="margin-top:.8rem">The gap line shows how big the difference is: with thousands of tries even a tiny gap can be real, so check that it is big enough to matter. Right at the edge the gap's range and the verdict can disagree, because they are worked out in different ways; the verdict follows the exact test.</p>
     </div>
   </section>
 
@@ -263,6 +265,20 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
       </table>
       <p class="muted small" style="margin-top:.8rem">The last three columns are the chance a robot that good passes the plan. The shortest plan is the cheapest to run but the easiest to fail by bad luck, so if robot time is expensive, pick a plan that allows a failure or two. Decide the plan before you start and stick to it.</p>
       <p style="margin-top:.9rem"><button class="button" id="pRun" type="button">Run this test step by step</button></p>
+    </div>
+    <div class="second">
+      <h2>Comparing two policies instead?</h2>
+      <p class="what">Guess each policy's true success rate. howsure says how many tries each one needs before a comparison can tell them apart. Do this before you start: 20 tries each usually misses even a big gap.</p>
+      <p class="line"><label class="f">A succeeds about <input id="qA" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Policy A's success rate in percent">%</label><label class="f">and B about <input id="qB" type="number" inputmode="decimal" min="1" max="99.99" step="any" placeholder="0" aria-label="Policy B's success rate in percent">%</label></p>
+      <p class="err" id="qErr" hidden role="alert"></p>
+      <div class="out" id="qOut" hidden>
+        <div class="verdict"><div class="tape"></div><div class="say"><b id="qWord"></b><span id="qWhy"></span></div></div>
+        <table id="qTable">
+          <thead><tr><th>Tries each</th><th class="n">Chance the test finds the gap</th></tr></thead>
+          <tbody id="qRows"></tbody>
+        </table>
+        <p class="muted small" style="margin-top:.8rem">This is the number you need if your two guesses are right; a smaller real gap needs more. "Finds the gap" means the comparison comes out as "A is better" and not "not sure yet". If both policies can run the very same episodes (same seeds), matching them can settle it with fewer.</p>
+      </div>
     </div>
   </section>
 
@@ -394,10 +410,10 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   const conf = () => Number($("conf").value);
   const whole = v => /^\d+$/.test(v.trim()) ? Number(v) : NaN;
   // A target typed as a percent. Under 1 nearly always means 0.9 was typed for 90%, so it is asked about instead of judged.
-  function readTarget(raw, prefix) {
+  function readTarget(raw, prefix, what = "target") {
     const v = Number(raw);
-    if (raw === "" || !(v > 0 && v < 100)) { fail(prefix, "The target needs to be between 0% and 100%, like 90."); return null; }
-    if (v < 1) { fail(prefix, `${raw}% is almost no target at all. Did you mean ${Number((v * 100).toPrecision(6))}%? This page takes a percent, so type ${Number((v * 100).toPrecision(6))}.`); return null; }
+    if (raw === "" || !(v > 0 && v < 100)) { fail(prefix, `The ${what} needs to be between 0% and 100%, like 90.`); return null; }
+    if (v < 1) { fail(prefix, `${raw}% is very low for a ${what}. Did you mean ${Number((v * 100).toPrecision(6))}%? This page takes a percent, so type ${Number((v * 100).toPrecision(6))}.`); return null; }
     return v / 100;
   }
   const show = (id, on) => { $(id).hidden = !on; };
@@ -608,7 +624,16 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     const last = r.lines[r.lines.length - 1].replace(/^Verdict: /, "");
     if (r.verdict === "not sure") verdict($("cVerdict"), "NOT SURE YET", last.replace(/^not sure yet\. /, ""), "notyet");
     else verdict($("cVerdict"), `${r.verdict} IS BETTER`, last.replace(/^[AB] is better\.\s*/, ""), "");
-    lines("cLines", r.lines.slice(0, -1));
+    const said = r.lines.slice(0, -1);
+    if (!matched && r.verdict === "not sure") { // how many tries would settle it, if the measured rates are the true ones
+      const ar = v[0] / v[1], br = v[2] / v[3];
+      if (ar !== br && ar > 0 && ar < 1 && br > 0 && br < 1) {
+        const need = HS.triesToCompare(ar, br, conf())[0];
+        said.push(`If the true rates are what you measured (${HS.pct(ar)} and ${HS.pct(br)}), a comparison needs about ${need.toLocaleString()} tries each to find the gap 80% of the time.`);
+      }
+    }
+    lines("cLines", said);
+    show("cNotSure", r.verdict === "not sure");
     show("cOut", true);
   }
   ["cA", "cAn", "cB", "cBn", "cOnlyA", "cOnlyB"].forEach(id => $(id).addEventListener("input", drawCompare));
@@ -639,6 +664,23 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     show("pOut", true);
   }
   $("pTarget").addEventListener("input", drawPlan);
+  function drawCplan() { // how many tries each to tell two policies apart
+    const ra = $("qA").value.trim(), rb = $("qB").value.trim();
+    if (ra === "" && rb === "") { fail("q", ""); show("qOut", false); return; }
+    if (ra === "" || rb === "") { fail("q", "Fill in both boxes to see the answer."); return; }
+    const a = readTarget(ra, "q", "success rate"), b = a === null ? null : readTarget(rb, "q", "success rate");
+    if (a === null || b === null) return;
+    let r;
+    try { r = HS.cmdComparePlan(a, b, conf()); } catch (e) { fail("q", e.message); return; }
+    fail("q", "");
+    $("qWord").textContent = `${r.n.toLocaleString()} TRIES EACH`;
+    $("qWhy").textContent = `to tell ${HS.pct(Math.max(a, b))} from ${HS.pct(Math.min(a, b))}, finding the gap about 80% of the time (${HS.pct(conf())} confidence).` +
+      (r.exact ? "" : " Over 400 tries each, this is the textbook estimate, not an exact count.");
+    $("qRows").innerHTML = r.rows.map(([size, chance]) => `<tr><td>${size.toLocaleString()}</td><td class="n">${chance}</td></tr>`).join("");
+    show("qTable", r.exact);
+    show("qOut", true);
+  }
+  ["qA", "qB"].forEach(id => $(id).addEventListener("input", drawCplan));
   $("pRun").addEventListener("click", () => { if (!T) { $("tTarget").value = $("pTarget").value; drawPlans(); } pick("test", true); });
 
   // ----- run a test, one try at a time -----
@@ -721,7 +763,9 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
         `<span>A robot that truly succeeds ${HS.pct(better)} of the time passes ${HS.about(HS.chanceToPass(total, allowed, better))} of the time.</span></label>`;
     }
     $("tPlanRows").innerHTML = html;
-    $("tPlansNote").textContent = `Each one can prove at least ${HS.pct(t)} (${HS.pct(c)} confidence).`;
+    const fewest = HS.triesNeeded(t, 0, c), first = HS.makePlan(t, 0, c, spots, ["robot"], 0n)[1];
+    $("tPlansNote").textContent = `Each one can prove at least ${HS.pct(t)} (${HS.pct(c)} confidence).` +
+      (first > fewest ? ` The fewest tries is ${fewest.toLocaleString()}; plans are rounded up so each of your ${spots.length} spots gets the same number of tries.` : "");
     show("tPlans", html !== "");
   }
   ["tTarget", "tSpots", "tBrains"].forEach(id => $(id).addEventListener("input", drawPlans));
@@ -797,6 +841,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     if (n > 100000) { fail("k", "Up to 100,000 tries here. For more, run howsure itself."); return; }
     const out = HS.cmdRange(s, n, c);
     out.push(`As a minimum you can claim: at least ${HS.pctFloor(HS.atLeast(s, n, c))} (an exact one-sided bound, rounded down so it never overclaims).`);
+    out.push("Why two low ends? The range above is for estimating the rate, with room on both sides. The minimum is for making a claim, and it is the one the verdict uses.");
     if (rt !== "") {
       const t = readTarget(rt, "k");
       if (t === null) return;
@@ -895,7 +940,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   $("vLow").addEventListener("change", drawScores);
   $("vSeed").addEventListener("input", drawScores);
 
-  $("conf").addEventListener("change", () => { drawShip(); drawCompare(); drawPlan(); drawPlans(); drawCheck(); drawLerobot(); drawScores(); });
+  $("conf").addEventListener("change", () => { drawShip(); drawCompare(); drawPlan(); drawCplan(); drawPlans(); drawCheck(); drawLerobot(); drawScores(); });
   T = restore();
   tRender();
   pick(location.hash.slice(1));

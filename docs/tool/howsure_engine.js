@@ -3,7 +3,7 @@
 // Nothing here sends data anywhere: files are read and hashed on the visitor's own computer.
 "use strict";
 const HS = (() => {
-  const VERSION = "0.6.0";
+  const VERSION = "0.7.0";
   const SHIP_CSS = "\n:root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666;\n        --band:#2f6fd0; --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d; }\n@media (prefers-color-scheme: dark) { :root { --surface:#191919; --panel:#232323; --line:#3a3a3a;\n        --text:#efefef; --muted:#9c9c9c; --band:#6ea0ee; } }\n@media print { :root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666; --band:#2f6fd0; } }\n* { box-sizing: border-box; }\nbody { margin:0; background:var(--surface); color:var(--text);\n       font: 15px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nmain { max-width: 760px; margin: 0 auto; padding: 28px 24px 20px; }\nh1 { font-size: 22px; margin: 0 0 2px; }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }\n.meta { color: var(--muted); font-size: 13px; }\n.verdict { display:flex; gap:16px; align-items:center; margin-top:18px; padding:16px 18px;\n           background:var(--panel); border-left:8px solid var(--status); border-radius:6px; }\n.badge { flex:none; width:52px; height:52px; border-radius:50%; background:var(--status);\n         color:var(--onstatus); font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; }\n.verdict b { display:block; font-size:34px; line-height:1.1; }\n.verdict span { display:block; margin-top:4px; }\n.tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; }\n.tile { background:var(--panel); border-radius:6px; padding:12px 14px; }\n.tile small { display:block; color:var(--muted); font-size:12px; }\n.tile strong { display:block; font-size:26px; line-height:1.2; }\nsvg { display:block; width:100%; height:auto; margin-top:12px; }\nsvg text { fill: var(--text); font: 13px system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nsvg .quiet { fill: var(--muted); }\ntable { width:100%; border-collapse:collapse; font-size:14px; }\nth { text-align:left; vertical-align:bottom; font-weight:600; color:var(--muted); font-size:12px; padding:4px 18px 4px 0; border-bottom:1px solid var(--line); }\ntd { padding:5px 18px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; }\ntd.num, th.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }\nul { margin:0; padding-left:20px; }\nh1 { overflow-wrap: anywhere; } td, li, .meta, .verdict span { overflow-wrap: break-word; }\n.pair { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }\n.pair section { min-width:0; } .pair th.num { white-space:normal; } .pair td:last-child, .pair th:last-child { padding-right:0; }\n@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } td.num, th.num { white-space: normal; }\n  .verdict { flex-direction: column; align-items: flex-start; } .verdict b { font-size: 28px; } }\n.note { color:var(--muted); font-size:13px; margin:6px 0 0; }\n.note b { color:var(--text); }\nfooter { margin-top:22px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }\nfooter b { color:var(--text); }\n.audit { margin-top:6px; overflow-wrap:anywhere; }\n.audit code { font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }\n@page { margin: 11mm; }\n@media print {\n  body { font-size: 12px; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n  main { padding: 0; max-width: none; }\n  h1 { font-size: 19px; } h2 { margin: 8px 0 3px; }\n  .verdict { margin-top: 10px; padding: 10px 14px; } .verdict b { font-size: 27px; }\n  .badge { width: 42px; height: 42px; font-size: 23px; }\n  .tile { padding: 8px 12px; } .tile strong { font-size: 21px; }\n  svg { margin-top: 4px; max-width: 470px; } table { font-size: 12.5px; } td { padding: 2px 10px 2px 0; }\n  .note { font-size: 11.5px; margin-top: 3px; } footer { margin-top: 9px; padding-top: 6px; font-size: 10.5px; line-height: 1.3; }\n  .audit { margin-top: 3px; }\n  .pair { grid-template-columns: 1fr 1fr; }\n  .verdict, .tiles, table, ul, footer { break-inside: avoid; }\n}\n";
   const DISCLAIMER = "Tested under these conditions only. This is evidence about reliability, not a safety certification.";
 
@@ -337,6 +337,85 @@ const HS = (() => {
       out.push("Verdict: not sure yet. The gap could be luck. Run more tries before claiming a difference.");
     }
     return { p, verdict, lines: out };
+  }
+  // ---------- planning a comparison: how many tries each before A and B can be told apart ----------
+  function fisherCutoffs(n, alpha) { // cut[t]: the fewest successes the better one needs, out of t between them, for the gap to count as real
+    const cut = new Array(2 * n + 1).fill(n + 1);
+    for (let t = 0; t <= 2 * n; t++) {
+      const top = Math.min(n, t), first = Math.floor(t / 2) + 1;
+      if (first > top) continue;
+      const weights = [];
+      let w = 1;
+      if (t % 2 === 0) { const x = t / 2; w = w * (n - x) * (t - x) / ((x + 1) * (n - t + x + 1)); }
+      weights.push(w);
+      for (let x = first; x < top; x++) { w = w * (n - x) * (t - x) / ((x + 1) * (n - t + x + 1)); weights.push(w); }
+      let total = 0;
+      for (let i = weights.length - 1; i >= 0; i--) total += weights[i];
+      total = 2 * total + (t % 2 === 0 ? 1 : 0);
+      let tail = 0;
+      for (let i = weights.length - 1; i >= 0; i--) {
+        tail += weights[i];
+        if (2 * tail / total < alpha) cut[t] = first + i; else break;
+      }
+    }
+    return cut;
+  }
+  function binomialWeights(n, p) { // the chance of each count 0..n, built up from the likeliest count
+    const mode = Math.min(n, Math.trunc((n + 1) * p)), w = new Array(n + 1).fill(0), odds = p / (1 - p);
+    w[mode] = 1;
+    for (let k = mode; k < n; k++) w[k + 1] = w[k] * (n - k) / (k + 1) * odds;
+    for (let k = mode; k > 0; k--) w[k - 1] = w[k] * k / (n - k + 1) / odds;
+    let total = 0;
+    for (const v of w) total += v;
+    return w.map(v => v / total);
+  }
+  function chanceToTell(n, better, worse, conf = 0.95) { // how often n tries each finds the gap, if these are the true rates
+    const cut = fisherCutoffs(n, 1 - conf), ac = binomialWeights(n, better), bc = binomialWeights(n, worse);
+    let found = 0;
+    for (let a = 1; a <= n; a++) {
+      let row = 0;
+      for (let b = 0; b < a; b++) if (a >= cut[a + b]) row += bc[b];
+      found += ac[a] * row;
+    }
+    return found;
+  }
+  const EXACT_COMPARE_LIMIT = 400;
+  function triesToCompare(rateA, rateB, conf = 0.95, chance = 0.8) { // [tries each, exact?, the chance at that many]
+    for (const rate of [rateA, rateB]) if (!(rate > 0 && rate < 1)) throw new Error("Each rate needs to be between 0% and 100%, like 80 (use 99 for a robot that almost never fails).");
+    if (!(chance >= 0.5 && chance < 1)) throw new Error("The chance of finding the gap needs to be between 50% and 100%.");
+    if (rateA === rateB) throw new Error("The two rates are the same, so no number of tries can tell them apart.");
+    const better = Math.max(rateA, rateB), worse = Math.min(rateA, rateB), gap = better - worse, mid = (better + worse) / 2;
+    const za = invNorm(0.5 + conf / 2), zb = invNorm(chance);
+    const rough = ((za * Math.sqrt(2 * mid * (1 - mid)) + zb * Math.sqrt(better * (1 - better) + worse * (1 - worse))) / gap) ** 2;
+    const guess = rough / 4 * (1 + Math.sqrt(1 + 4 / (rough * gap))) ** 2;
+    if (guess > EXACT_COMPARE_LIMIT) return [Math.ceil(guess), false, chance];
+    const seen = new Map();
+    const power = n => { if (!seen.has(n)) seen.set(n, n >= 2 ? chanceToTell(n, better, worse, conf) : 0); return seen.get(n); };
+    let high = Math.max(2, Math.ceil(guess));
+    while (power(high) < chance) {
+      high = Math.ceil(high * 1.25) + 1;
+      if (high > 2 * EXACT_COMPARE_LIMIT) return [Math.ceil(guess), false, chance];
+    }
+    let low = Math.floor(high / 2);
+    while (low >= 2 && power(low) >= chance) { high = low; low = Math.floor(low / 2); }
+    while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (power(middle) >= chance) high = middle; else low = middle; }
+    for (let i = 0; i < 8; i++) { if (high > 2 && power(high - 1) >= chance) high--; else break; }
+    return [high, true, power(high)];
+  }
+  function cmdComparePlan(rateA, rateB, conf = 0.95, chance = 0.8) {
+    const [n, exact] = triesToCompare(rateA, rateB, conf, chance), better = Math.max(rateA, rateB), worse = Math.min(rateA, rateB);
+    const out = [`To tell ${pct(better)} from ${pct(worse)} (${pct(conf)} confidence),`,
+      `you need about ${commas(n)} tries each (${commas(2 * n)} in all) to find the gap ${about(chance)} of the time.`], rows = [];
+    if (exact) {
+      out.push("", "Tries each   Chance the test finds the gap");
+      for (const size of [10, 20, 40, 80, 160].filter(x => x < n).concat([n])) {
+        const c = about(chanceToTell(size, better, worse, conf));
+        rows.push([size, c]); out.push(`   ${padStart(commas(size), 7)}   ${c}`);
+      }
+    } else out.push("(Over 400 tries each, this is the textbook estimate, not an exact count.)");
+    out.push("", "These are the tries you need if your guesses at the two rates are right. A smaller real gap needs more.",
+      "If both policies can run the very same episodes (same seeds), matching them can settle it with fewer.");
+    return { n, exact, rows, lines: out };
   }
   function cmdMatched(onlyA, onlyB, conf = 0.95, episodes = null) {
     const p = matchedLuck(onlyA, onlyB), n = onlyA + onlyB, out = [];
@@ -1395,7 +1474,7 @@ const HS = (() => {
   }
 
   return { VERSION, pct, pctFloor, pctCeil, pyG, fixed, successRange, binomCdf, triesNeeded, fisherTwoSided, matchedLuck,
-    atLeast, atMost, judge, claimVerdict, planWords, about, easierPlan, passChanceLine, gapRange, matchedGapRange, points, gapSizeLine, separator, luck, howOften, gapLine, cmdRange, cmdNeed, cmdCompare, cmdMatched,
+    atLeast, atMost, judge, claimVerdict, planWords, about, easierPlan, passChanceLine, gapRange, matchedGapRange, points, gapSizeLine, separator, fisherCutoffs, binomialWeights, chanceToTell, triesToCompare, cmdComparePlan, luck, howOften, gapLine, cmdRange, cmdNeed, cmdCompare, cmdMatched,
     chanceToPass, csvRecords, dictRows, readRows, splitReasons, countReasons, inRunOrder, driftCheck, driftLine, countRare, parseRare,
     shipFacts, shipPage, shipCommand, ship, shipLerobot, shQuote, esc, DISCLAIMER,
     PyRandom, readScores, averageRange, differenceRange, permutationP, num, cmdScores, readLerobot, matchBySeed, cmdLerobot, lerobotRows,
