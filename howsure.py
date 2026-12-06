@@ -14,6 +14,10 @@ What it answers:
     python howsure.py compare 15 20 9 20
         "Model A got 15 of 20, model B got 9 of 20. Is A really better, or is it luck?"
 
+    python howsure.py compare-plan 0.8 0.5
+        "If A is really about 80% and B about 50%, how many tries each before the test can tell?"
+        Do this BEFORE comparing two brains. 20 tries each usually misses even a big gap.
+
     python howsure.py report runs.csv
         "Here is a file of test runs. Give me the whole picture."
         One row per try. Columns: brain, success (1 or 0), reason (why it failed, can be blank).
@@ -63,7 +67,7 @@ import shlex
 import sys
 from statistics import NormalDist
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 
 def z_for(confidence):
@@ -232,6 +236,143 @@ def cmd_compare(args):
         print(f"Verdict: {better} is better. Equally good brains would show a gap this big less than {pct(1 - args.confidence)} of the time.")
     else:
         print("Verdict: not sure yet. The gap could be luck. Run more tries before claiming a difference.")
+
+
+# ---------- planning a comparison: how many tries each before A and B can be told apart ----------
+
+def fisher_cutoffs(n, alpha):
+    """
+    For two brains with n tries each: cut[t] is the fewest successes the better one needs, out of
+    t successes between them, for Fisher's exact test to call the gap real. n + 1 means it never can.
+    With equal tries the test is symmetric, so its p-value is twice the tail from that score upward.
+    Only + * / on ordinary numbers are used, so the browser copy gets exactly the same answers.
+    """
+    cut = [n + 1] * (2 * n + 1)
+    for t in range(2 * n + 1):
+        top = min(n, t)
+        first = t // 2 + 1  # the lowest score that is more than half of t
+        if first > top:
+            continue
+        # weights of each split (x for one brain, t - x for the other), relative to the most even split
+        weights, w = [], 1.0
+        if t % 2 == 0:  # the even split x = t / 2 has weight 1; step up from it
+            x = t // 2
+            w = w * (n - x) * (t - x) / ((x + 1) * (n - t + x + 1))
+        weights.append(w)  # the weight at `first`
+        for x in range(first, top):
+            w = w * (n - x) * (t - x) / ((x + 1) * (n - t + x + 1))
+            weights.append(w)
+        total = 0.0
+        for w in reversed(weights):
+            total += w
+        total = 2 * total + (1.0 if t % 2 == 0 else 0.0)
+        tail = 0.0
+        for i in range(len(weights) - 1, -1, -1):  # add from the far end, so cut[t] ends as the lowest score that passes
+            tail += weights[i]
+            if 2 * tail / total < alpha:
+                cut[t] = first + i
+            else:
+                break
+    return cut
+
+
+def binomial_weights(n, p):
+    """The chance of each count 0..n out of n tries at rate p, built up from the likeliest count (no huge or tiny powers)."""
+    mode = min(n, int((n + 1) * p))
+    w = [0.0] * (n + 1)
+    w[mode] = 1.0
+    odds = p / (1 - p)
+    for k in range(mode, n):
+        w[k + 1] = w[k] * (n - k) / (k + 1) * odds
+    for k in range(mode, 0, -1):
+        w[k - 1] = w[k] * k / (n - k + 1) / odds
+    total = 0.0
+    for v in w:
+        total += v
+    return [v / total for v in w]
+
+
+def chance_to_tell(n, better, worse, confidence=0.95):
+    """With n tries each, how often Fisher's exact test calls the better brain better, if these are the true rates."""
+    cut = fisher_cutoffs(n, 1 - confidence)
+    a_chance, b_chance = binomial_weights(n, better), binomial_weights(n, worse)
+    found = 0.0
+    for a in range(1, n + 1):
+        row = 0.0
+        for b in range(a):
+            if a >= cut[a + b]:
+                row += b_chance[b]
+        found += a_chance[a] * row
+    return found
+
+
+EXACT_COMPARE_LIMIT = 400  # above this many tries each the exact count gets slow, and the textbook formula is close enough
+
+
+def tries_to_compare(rate_a, rate_b, confidence=0.95, chance=0.8):
+    """
+    The fewest tries each so that, if the true rates are rate_a and rate_b, the comparison finds
+    the gap `chance` of the time. Returns (tries each, exact?, the chance at that many tries).
+    """
+    for rate in (rate_a, rate_b):
+        if not 0 < rate < 1:
+            raise ValueError("each rate must be between 0 and 1, e.g. 0.8 (use 0.99 for a robot that almost never fails)")
+    if not 0.5 <= chance < 1:
+        raise ValueError("--chance must be between 0.5 and 1, e.g. 0.8")
+    if rate_a == rate_b:
+        raise ValueError("the two rates are the same, so no number of tries can tell them apart")
+    better, worse = max(rate_a, rate_b), min(rate_a, rate_b)
+    gap, mid = better - worse, (better + worse) / 2
+    z_a, z_b = z_for(confidence), NormalDist().inv_cdf(chance)
+    rough = ((z_a * math.sqrt(2 * mid * (1 - mid)) + z_b * math.sqrt(better * (1 - better) + worse * (1 - worse))) / gap) ** 2
+    guess = rough / 4 * (1 + math.sqrt(1 + 4 / (rough * gap))) ** 2  # the usual correction for an exact test
+    if guess > EXACT_COMPARE_LIMIT:
+        return math.ceil(guess), False, chance
+    seen = {}
+
+    def power(n):
+        if n not in seen:
+            seen[n] = chance_to_tell(n, better, worse, confidence) if n >= 2 else 0.0
+        return seen[n]
+
+    high = max(2, math.ceil(guess))
+    while power(high) < chance:
+        high = math.ceil(high * 1.25) + 1
+        if high > 2 * EXACT_COMPARE_LIMIT:
+            return math.ceil(guess), False, chance
+    low = high // 2
+    while low >= 2 and power(low) >= chance:
+        high, low = low, low // 2
+    while high - low > 1:
+        middle = (low + high) // 2
+        if power(middle) >= chance:
+            high = middle
+        else:
+            low = middle
+    for _ in range(8):  # the chance wobbles as tries are added one at a time: settle on the fewest nearby that reaches it
+        if high > 2 and power(high - 1) >= chance:
+            high -= 1
+        else:
+            break
+    return high, True, power(high)
+
+
+def cmd_compare_plan(args):
+    conf, chance = args.confidence, args.chance
+    n, exact, got = tries_to_compare(args.a_rate, args.b_rate, conf, chance)
+    better, worse = max(args.a_rate, args.b_rate), min(args.a_rate, args.b_rate)
+    print(f"To tell {pct(better)} from {pct(worse)} ({pct(conf)} confidence),")
+    print(f"you need about {n:,} tries each ({2 * n:,} in all) to find the gap {about(chance)} of the time.")
+    if exact:
+        print()
+        print("Tries each   Chance the test finds the gap")
+        for size in [size for size in (10, 20, 40, 80, 160) if size < n] + [n]:
+            print(f"   {size:>7,}   {about(chance_to_tell(size, better, worse, conf))}")
+    else:
+        print("(Over 400 tries each, this is the textbook estimate, not an exact count.)")
+    print()
+    print("These are the tries you need if your guesses at the two rates are right. A smaller real gap needs more.")
+    print("If both brains can run the very same episodes (same seeds), matching them can settle it with fewer.")
 
 
 BRAIN_COLS = ("brain", "policy", "model")
@@ -1923,6 +2064,12 @@ def main():
     c.add_argument("b_succ", type=int)
     c.add_argument("b_tries", type=int)
     c.set_defaults(func=cmd_compare)
+
+    cp = sub.add_parser("compare-plan", help="how many tries each before A and B can be told apart?")
+    cp.add_argument("a_rate", type=float, help="your guess at A's true success rate, e.g. 0.8")
+    cp.add_argument("b_rate", type=float, help="your guess at B's true success rate, e.g. 0.5")
+    cp.add_argument("--chance", type=float, default=0.8, help="how often the test should find the gap (default 0.8)")
+    cp.set_defaults(func=cmd_compare_plan)
 
     rp = sub.add_parser("report", help="full picture from a CSV file of tries")
     rp.add_argument("file", help="CSV with columns brain, success, reason (spot is optional)")

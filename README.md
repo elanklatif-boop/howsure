@@ -76,6 +76,23 @@ Verdict: A is better. Equally good brains would show a gap this big less than 5%
 
 The gap line says how big the difference is, which the verdict alone does not: with thousands of tries even a 2 point gap comes out as "A is better", and you decide whether 2 points matters.
 
+**compare-plan**: how many tries each, before you compare two brains?
+```
+python howsure.py compare-plan 0.8 0.5
+To tell 80% from 50% (95% confidence),
+you need about 44 tries each (88 in all) to find the gap about 80% of the time.
+
+Tries each   Chance the test finds the gap
+        10   about 13%
+        20   about 41%
+        40   about 75%
+        44   about 80%
+
+These are the tries you need if your guesses at the two rates are right. A smaller real gap needs more.
+If both brains can run the very same episodes (same seeds), matching them can settle it with fewer.
+```
+You give your guess at each brain's true success rate. It counts how often Fisher's exact test would find that gap at each number of tries, and gives the fewest that reaches 80% (change that with `--chance`). The lesson is in the table: 20 tries each finds a gap as big as 80% against 50% less than half the time, so most small comparisons end in "not sure yet" even when one brain really is better. Up to 400 tries each the count is exact; above that it uses the textbook formula.
+
 **report**: the whole picture from a file of test runs.
 ```
 python howsure.py report runs.csv
@@ -249,6 +266,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **range** uses the Wilson score interval, which stays sensible at 0 of n and n of n.
 - **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
 - **compare** uses Fisher's exact test, which works for the small numbers robot tests produce. The size of the gap comes with Newcombe's range, built from the two Wilson ranges. Right at the edge the range and the verdict can disagree, because they are worked out in different ways; the verdict follows the exact test.
+- **compare-plan** works out, for every pair of scores the two brains could get, whether **compare** would call the gap real, and adds up the chance of those pairs at the rates you guessed. It is checked against scipy's Fisher test tried on every outcome.
 - **plan** and `report --target` use the same rule as **need**, so a plan's pass rule and the report's YES always agree.
 - **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
 - **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much. Each bound is one-sided at 95%, so the two together are a 90% range, and the report words them as "at least" and "at most" for that reason. The verdict is only fair for a number of tries fixed in advance, so NOT YET points to a new planned test, and a plan with blank tries is judged by the any-time rule below.
