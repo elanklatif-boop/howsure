@@ -207,15 +207,16 @@ ok(c != 0 and "no collision column and no failure reasons" in e, "can't count co
 # ---------- 8. the page ----------
 nasty = '<script>alert(1)</script> & "quotes"'
 rows = [{"brain": nasty, "spot": "<b>T1</b>", "success": 0, "reason": "<img src=x onerror=alert(2)>"}] * 3 + [{"brain": nasty, "spot": "T2", "success": 1, "reason": ""}] * 9
-c, o, e = run("ship", write("nasty.csv", rows), "--target", "0.9", "--conditions", "<i>lab</i> & bench", "--out", "nasty.html")
+c, o, e = run("ship", write("nasty.csv", rows), "--target", "0.9", "--conditions", "<i>lab</i> & bench", "--target-from", "<u>buyer</u> & co", "--out", "nasty.html")
 page = open(os.path.join(D, "nasty.html")).read()
 ok(c == 0 and "<script>" not in page.replace("<script>alert", "X") and "<script>alert(1)" not in page and "<img" not in page and "<i>lab" not in page, "everything from the file is escaped")
 ok("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quotes&quot;" in page and "&lt;i&gt;lab&lt;/i&gt; &amp; bench" in page, "escaped text is shown")
+ok("Target set by: &lt;u&gt;buyer&lt;/u&gt; &amp; co" in page and "<u>buyer" not in page and "Set by:  <u>buyer</u> & co" in o, "who set the target is shown, escaped on the page")
 ok("<script" not in page and "http://" not in page and "https://" not in page, "page has no scripts and loads nothing from the internet")
 for name in ("yes.html", "below.html", "no.html", "rare.html", "weak.html", "lr.html", "nasty.html"):
     page = open(os.path.join(D, name)).read()
     ok(page.startswith("<!DOCTYPE html>") and page.count("<b>YES</b>") + page.count("<b>NOT YET</b>") + page.count("<b>NO</b>") == 1, f"{name}: one verdict")
-    ok("Conditions:" in page and page.count("Tested under these conditions only") == 1 and "<svg" in page and 'role="img"' in page, f"{name}: fixed parts present")
+    ok("Conditions:" in page and page.count("Target set by:") == 1 and page.count("Tested under these conditions only") == 1 and "<svg" in page and 'role="img"' in page, f"{name}: fixed parts present")
     nums = [float(v) for v in re.findall(r'(?:x|x1|x2|cx|width)="(-?[0-9.]+)"', page.split("<svg")[1].split("</svg>")[0])]
     ok(all(0 <= v <= 600 for v in nums), f"{name}: picture stays inside its frame")
 _, term, _ = run("ship", os.path.join(D, "rare.csv"), "--target", "0.9", "--rare", "collision=0.05", "--out", "same.html")
@@ -225,7 +226,11 @@ ok(f"<b>{v}</b>" in page, "page and terminal give the same verdict")
 for label in ("At least:", "At most:"):
     value = re.search(label + r"\s+([0-9.]+%)", term).group(1)
     ok(f"<strong>{value}</strong>" in page, f"page and terminal show the same '{label}' number")
-ok("not recorded" in open(os.path.join(D, "yes.html")).read(), "no --conditions -> says not recorded")
+ok("Conditions: not recorded" in open(os.path.join(D, "yes.html")).read(), "no --conditions -> says not recorded")
+ok("Target set by: not recorded" in open(os.path.join(D, "yes.html")).read() and "Set by:  not recorded (add --target-from" in term, "no --target-from -> says not recorded, and the terminal says how to add it")
+_, term2, _ = run("ship", os.path.join(D, "rare.csv"), "--target", "0.9", "--rare", "collision=0.05", "--target-from", "customer spec v2", "--out", "same2.html")
+ok(term2.replace("Set by:  customer spec v2", "X") == term.replace(term.split("Set by:  ")[1].split("\n")[0], "").replace("Set by:  ", "X").replace("same.html", "same2.html"), "--target-from changes only its own line, never the verdict")
+ok(open(os.path.join(D, "same2.html")).read().replace("Target set by: customer spec v2", "X").split("Made ")[0] == page.replace("Target set by: not recorded", "X").split("Made ")[0], "and only its own line on the page")
 
 # ---------- 9. mistakes get a short message ----------
 for args, needle in [
