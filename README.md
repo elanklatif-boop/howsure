@@ -163,11 +163,12 @@ Matching by seed is for simulated runs, where the same seed really does give the
 
 **ship**: is this robot ready? One verdict, on one page.
 ```
-python howsure.py ship example_ship.csv --target 0.9 --rare collision=0.05
+python howsure.py ship example_ship.csv --target 0.9 --target-from "made-up example" --rare collision=0.05
 SHIP REPORT: example_ship.csv  (act_v3, 60 tries, 95% confidence)
 
 Verdict: NOT YET
 Target:  at least 90% success
+Set by:  made-up example
 Why:     The true success rate could be anywhere from 89.8% to 99.5%. The 90% target is inside that range, so these tests can't say yes or no yet.
 
 1. Success
@@ -185,7 +186,7 @@ Why:     The true success rate could be anywhere from 89.8% to 99.5%. The 90% ta
    collision: 1 of 60 tries = 1.7%   could be as high as 7.7%   limit 5%: NOT YET
    ...
 ```
-58 of 60 looks like an easy pass, but the unlucky case is 89.8%, just under the target. `example_ship.csv` is made-up data to show the output.
+58 of 60 looks like an easy pass, but the unlucky case is 89.8%, just under the target. `example_ship.csv` is made-up data to show the output, and so is the 90% target: nobody asked for it. With an 85% target the same results say YES. The verdict is only as meaningful as the target, so say where yours came from.
 
 It also writes `ship_report.html`, one page you can open in a browser, print or hand to someone:
 
@@ -195,6 +196,7 @@ It also writes `ship_report.html`, one page you can open in a browser, print or 
 - `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try. That can undercount, so a limit counted this way can come out NO or NOT YET but never YES: missing records are not proof it didn't happen.
 - **Drift.** If the success rate was clearly different in the second half of the test than in the first, the report says "Heads up" next to the verdict. The verdict itself does not change, but something about the robot or the setup probably did, so find out what before you trust it.
 - **Audit line.** The bottom of the page names the howsure version, when the page was made, the data file with the start of its SHA-256 fingerprint, and the command to run again. Anyone holding the same file can check that the page really came from it: change one cell and the fingerprint changes.
+- `--target-from "customer spec v2"` prints who set the target, and why if you add it, next to the verdict. A YES against a number a customer wrote down means something different from a YES against a round number you picked. Leave it out and the page says "Target set by: not recorded".
 - `--conditions "SO-101, red cube, desk lamp"` prints what you tested on the page. The verdict only covers those conditions. It is evidence about reliability, not a safety certification.
 
 **test**: walk through a test on a real arm, one try at a time.
@@ -247,7 +249,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 
 - **Solid:** the maths. Every command is checked against scipy and statsmodels, and the example near the top of this page uses 255 real robot runs. The checks are in [`tests/`](tests) and you can run them yourself.
 - **Not proven yet:** howsure has not judged a robot I ran myself, and I don't know of anyone else using it so far. The `example_lerobot` and `example_ship.csv` data are made up, and `test` has only been tried with typed-in answers, not at a real arm.
-- **Known limits:** every try is treated as the same coin flip, but a real arm drifts during a session (heat, wear, lighting). The drift check only catches a big, sudden change, not a slow slide. Failure reasons depend on who labels them, and that is not measured yet.
+- **Known limits:** every try is treated as the same coin flip, but a real arm drifts during a session (heat, wear, lighting). The drift check only catches a big, sudden change, not a slow slide. Failure reasons depend on who labels them, and that is not measured yet. And howsure can't tell you what the target should be: that comes from whoever needs the robot to work.
 - **Next:** a first real test on an SO-101, and a way to measure how much two people's failure labels agree.
 
 If you try it on your own results and something breaks or reads wrong, please open an issue.

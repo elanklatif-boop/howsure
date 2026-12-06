@@ -39,6 +39,7 @@ What it answers:
         "Is this robot ready to ship?" One clear verdict: YES, NOT YET or NO.
         Also writes a one-page report (ship_report.html) you can print or hand to someone.
         Works on the same CSV as report, or on a lerobot-eval folder.
+        Add --target-from "customer spec" so the report says who set the target.
 
     python howsure.py test --target 0.9
         "Walk me through the test on my real robot."
@@ -62,7 +63,7 @@ import shlex
 import sys
 from statistics import NormalDist
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 
 
 def z_for(confidence):
@@ -1429,7 +1430,7 @@ def ship_audit(args):
     }
 
 
-def ship_page(facts, source, conditions, blanks, audit=None):
+def ship_page(facts, source, conditions, blanks, audit=None, target_from=""):
     """The one-page report as a single HTML file: no scripts, no downloads, prints on one page."""
     e = html.escape
     conf, target = facts["confidence"], facts["target"]
@@ -1443,6 +1444,7 @@ def ship_page(facts, source, conditions, blanks, audit=None):
         f'<div class="meta">{e(os.path.basename(os.path.abspath(source)))} &middot; {n} tries &middot; '
         f"{e(datetime.date.today().isoformat())} &middot; {e(pct(conf))} confidence</div>",
         f'<div class="meta">Conditions: {e(conditions) if conditions else "not recorded"}</div>',
+        f'<div class="meta">Target set by: {e(target_from) if target_from else "not recorded"}</div>',
         f'<div class="verdict" style="--status:{colour}; --onstatus:{on_colour}"><div class="badge" aria-hidden="true">{mark}</div>'
         f"<div><b>{e(facts['verdict'])}</b><span>Target: at least {e(pct(target))} success. {e(facts['why'])}</span></div></div>",
         f'<p class="note"><b>{e(DISCLAIMER)}</b></p>',
@@ -1548,6 +1550,7 @@ def cmd_ship(args):
     print()
     print(f"Verdict: {facts['verdict']}")
     print(f"Target:  at least {pct(target)} success")
+    print(f"Set by:  {args.target_from or 'not recorded (add --target-from to say who chose this target and why)'}")
     print(f"Why:     {facts['why']}")
     print()
     print("1. Success")
@@ -1604,7 +1607,7 @@ def cmd_ship(args):
     print(f"Audit: howsure {audit['version']}, {audit['file']} SHA-256 starts {audit['fingerprint']}.")
     if args.out.lower() != "none":
         with open(args.out, "w", encoding="utf-8") as f:
-            f.write(ship_page(facts, args.file, args.conditions, len(blanks), audit))
+            f.write(ship_page(facts, args.file, args.conditions, len(blanks), audit, args.target_from))
         print(f"Wrote {args.out}: a one-page version you can open in a browser and print.")
 
 
@@ -1883,6 +1886,8 @@ def main():
                     help="a rare failure to put an upper bound on, e.g. collision. Add a limit to make it part of "
                          "the verdict: collision=0.02 means at most 2%% of tries. Can be given more than once.")
     sh.add_argument("--conditions", default="", help='what was tested, printed on the page, e.g. "SO-101, red cube, desk lamp"')
+    sh.add_argument("--target-from", default="", metavar="WHO",
+                    help='who set the target and why, printed on the page, e.g. "customer spec v2" or "our own call"')
     sh.add_argument("--out", default="ship_report.html", help="page to write (default ship_report.html; 'none' to skip)")
     sh.set_defaults(func=cmd_ship)
 
