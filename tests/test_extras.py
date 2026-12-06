@@ -344,5 +344,39 @@ end = o.split("All tries done:")[1]
 ok(c == 0 and "36 of 36 = 100%" in end and "not settled" not in end and "so far" not in end and "YES. 0 failure(s) in 36 tries" in end, f"a finished plan gives one answer {end}")
 ok("Pass rule: at most 0 failure(s) in 36 tries." in o and "passes it about 16% of the time" in o, "a new test says its pass rule and pass chance")
 
+# ---------- planning a comparison: the chance of finding a gap, against scipy's Fisher test tried on every outcome ----------
+from scipy.stats import binom as sp_binom
+def brute_power(n, hi, lo, conf):
+    total = 0.0
+    for a in range(n + 1):
+        for b in range(a):
+            if fisher_exact([[a, n - a], [b, n - b]])[1] < 1 - conf:
+                total += sp_binom.pmf(a, n, hi) * sp_binom.pmf(b, n, lo)
+    return total
+for n in (2, 5, 9, 14, 20, 31):
+    conf = rng.choice([0.9, 0.95, 0.99]); cut = hs.fisher_cutoffs(n, 1 - conf)
+    for t in range(2 * n + 1):
+        passing = [a for a in range(t // 2 + 1, min(n, t) + 1) if fisher_exact([[a, n - a], [t - a, n - t + a]])[1] < 1 - conf]
+        ok(cut[t] == (min(passing) if passing else n + 1), f"fisher_cutoffs({n}) at total {t}, conf {conf}")
+for _ in range(25):
+    n = rng.randint(2, 34); lo = rng.uniform(0.05, 0.85); hi = rng.uniform(lo + 0.05, 0.97); conf = rng.choice([0.9, 0.95])
+    ok(abs(hs.chance_to_tell(n, hi, lo, conf) - brute_power(n, hi, lo, conf)) < 1e-9, f"chance_to_tell({n},{hi:.3f},{lo:.3f},{conf}) vs scipy")
+ok(abs(sum(hs.binomial_weights(3000, 0.5)) - 1) < 1e-12 and close(hs.binomial_weights(50, 0.3)[12], sp_binom.pmf(12, 50, 0.3), 1e-9), "binomial weights hold up at 3,000 tries")
+for hi, lo in ((0.8, 0.5), (0.9, 0.6), (0.95, 0.8), (0.6, 0.3), (0.433, 0.333)):
+    n, exact, got = hs.tries_to_compare(hi, lo)
+    ok(exact and got >= 0.8 and hs.chance_to_tell(n - 1, hi, lo) < 0.8, f"tries_to_compare({hi},{lo}) = {n}: reaches 80%, and one fewer does not")
+    ok(hs.tries_to_compare(lo, hi)[0] == n, "the order of the two rates does not matter")
+ok(hs.tries_to_compare(0.8, 0.5)[0] == 44 and round(100 * hs.chance_to_tell(20, 0.8, 0.5)) == 41, "80% against 50%: 44 tries each, and 20 each finds it 41% of the time")
+n_big, exact_big, _ = hs.tries_to_compare(0.52, 0.5)
+ok(not exact_big and 9000 < n_big < 11000, "a tiny gap gets the textbook estimate")
+ok(hs.tries_to_compare(0.8, 0.5, 0.95, 0.9)[0] > 44 and hs.tries_to_compare(0.8, 0.5, 0.99)[0] > 44, "asking for more certainty needs more tries")
+c, o, e = run("compare-plan", "0.8", "0.5")
+ok(c == 0 and "you need about 44 tries each (88 in all) to find the gap about 80% of the time." in o and re.search(r"\n\s+20\s+about 41%\n", o), f"compare-plan prints the answer and the table {o}")
+c, o, e = run("compare-plan", "0.52", "0.5")
+ok(c == 0 and "textbook estimate" in o and "Tries each   Chance" not in o, "a big plan says it is an estimate")
+for bad, needle in ((("0.9", "0.9"), "the same"), (("1", "0.5"), "between 0 and 1"), (("0.8", "0.5", "--chance", "0.3"), "--chance")):
+    c, o, e = run("compare-plan", *bad)
+    ok(c != 0 and needle in e and "Traceback" not in e, f"compare-plan {bad} gets a short message")
+
 print(f"steady robot: false drift heads-up at most {100 * worst_alarm:.1f}% of the time (must be at most 5%); 95% -> 60% drop caught {100 * caught / SIMS:.0f}%")
 print(f"All {checks} extras checks passed.")
