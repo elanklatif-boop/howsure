@@ -75,8 +75,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <p class="by">Elan Latif, December 2026</p>
 
 <div class="short">
-  <p><strong>Short answer:</strong> to claim a robot policy succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95%, you need 59. Every failure you allow adds more: at 90% with one failure, it's 46 trials.</p>
-  <p class="muted">All numbers here use 95% confidence, the usual standard, and come from <a href="/">howsure</a>.</p>
+  <p><strong>Short answer:</strong> to claim a robot policy succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95%, you need 59. Every failure you allow adds more: at 90% with one failure, it's 46 trials. These are minimums, not a plan: a good robot can still fail the test by bad luck, so budget for more.</p>
+  <p class="muted">All numbers here use 95% confidence, the usual standard, and come from <a href="/">howsure</a>. Trial counts use exact one-sided binomial bounds.</p>
 </div>
 
 <h2>Trials needed for each success rate</h2>
@@ -92,8 +92,21 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 </table></div>
 <p>So if your robot fails twice while you test, a 90% claim needs 61 trials, not 29. A 99% claim is a different job altogether: about 300 clean trials.</p>
 
+<h2>The minimum isn't a plan</h2>
+<p>Those counts are the fewest trials that could prove a claim. They don't tell you how likely you are to get there. Say you're testing for 90%. Here's how often a robot passes, depending on how good it really is:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Test for 90%</th><th>Truly 95% good</th><th>Truly 97% good</th><th>Truly 99% good</th></tr></thead>
+  <tbody>
+    <tr><td>29 trials, 0 failures</td><td>22.6%</td><td>41.3%</td><td>74.7%</td></tr>
+    <tr><td>46 trials, up to 1 failure</td><td>32.3%</td><td>59.7%</td><td>92.2%</td></tr>
+    <tr><td>61 trials, up to 2 failures</td><td>40.6%</td><td>72.3%</td><td>97.7%</td></tr>
+    <tr><td>76 trials, up to 3 failures</td><td>46.9%</td><td>80.6%</td><td>99.3%</td></tr>
+  </tbody>
+</table></div>
+<p>A robot that's truly 95% good fails the 29-trial test about 3 times in 4, even though it beats the target. So if robot time is expensive, plan a longer test that allows a failure or two. Otherwise one unlucky drop sends you back to the start.</p>
+
 <h2>Why 20 trials isn't enough</h2>
-<p>Real robot trials are slow, so most teams run a handful and report the percentage. A <a href="https://arxiv.org/abs/2405.05439">paper from Stanford and Toyota Research Institute</a> notes that robot policies are commonly evaluated with fewer than 50 rollouts. The trouble is how much a small test can hide:</p>
+<p>Real robot trials are slow, so most teams run a handful and report the percentage. A <a href="https://arxiv.org/abs/2405.05439">paper from Stanford and Toyota Research Institute</a> notes that robot policies are commonly evaluated with fewer than 50 rollouts. The trouble is how much a small test can hide. These are two-sided 95% ranges (Wilson intervals), the usual way to report an estimate:</p>
 <div class="wrap"><table>
   <thead><tr><th>Result</th><th>Looks like</th><th>Real rate could be</th></tr></thead>
   <tbody>
@@ -107,12 +120,13 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </tbody>
 </table></div>
 <p>A perfect 10 of 10 is consistent with a robot that fails more than 1 time in 4. The range only gets narrow once you're into the hundreds.</p>
+<p class="muted">The low ends here differ a little from the first table because they answer a different question. A range says where the rate probably is. A one-sided bound says what you can claim as a minimum: 20 of 20 backs up a claim of 86%.</p>
 
 <h2>A shortcut: the rule of three</h2>
 <p>If a robot has no failures in a number of trials, its real failure rate could still be about 3 divided by that number. After 30 clean trials, it could still fail up to about 1 time in 10. After 100 clean trials, about 3 times in 100. It's a quick way to see what a clean streak really proves.</p>
 
 <h2>Comparing two policies needs more trials</h2>
-<p>Saying one policy beats another is harder than measuring one, because both numbers wobble. Here's how big the gap has to be before it counts, if policy B succeeds half the time:</p>
+<p>Saying one policy beats another is harder than measuring one, because both numbers wobble. Here's how big the gap has to be before it counts (Fisher's exact test, two-sided), if policy B succeeds half the time:</p>
 <div class="wrap"><table>
   <thead><tr><th>Trials for each policy</th><th>B scores</th><th>A needs at least</th></tr></thead>
   <tbody>
@@ -122,13 +136,13 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <tr><td>100</td><td>50 of 100</td><td>65 of 100 (65%)</td></tr>
   </tbody>
 </table></div>
-<p>With 30 trials each, a policy needs about 80% to clearly beat one at 50%. Smaller gaps need more trials. In the <a href="/#example">ArmnetBench example on the home page</a>, pi0.5 scored 13 of 30 and pi0 scored 10 of 30. If the two were equally good, a gap that big would still show up 59.6% of the time, so those trials can't pick a winner.</p>
+<p>With 30 trials each, a policy needs about 80% to clearly beat one at 50%. Smaller gaps need more trials. In the <a href="/#example">ArmnetBench example on the home page</a>, pi0.5 scored 13 of 30 and pi0 scored 10 of 30. If the two were equally good, a gap that big would still show up 59.6% of the time, so those trials can't pick a winner. That isn't proof the two are equal, only that 30 trials each can't tell them apart.</p>
 <p>One thing that helps: run both policies from the same starting positions, with the same seeds. Then you can compare them trial by trial, which often needs fewer trials to spot a real difference.</p>
 
 <h2>Make every trial count</h2>
 <ul>
   <li><strong>Pick the target before you test.</strong> Deciding afterwards makes it easy to fool yourself.</li>
-  <li><strong>Spread the starting positions.</strong> Mark spots on the table and cycle through them, so one easy spot can't carry the score.</li>
+  <li><strong>Spread the starting positions.</strong> Mark spots on the table and cycle through them, so one easy spot can't carry the score. All these numbers assume each trial is a separate, fair test: 299 near-identical clean runs don't prove 99% in the real world.</li>
   <li><strong>Don't stop the moment it looks good.</strong> Checking after every trial and stopping at a lucky streak makes results look better than they are. Decide how many trials you'll run, or use a stopping rule built for checking as you go.</li>
   <li><strong>Write down why each failure happened.</strong> A dropped block and a missed grasp need different fixes.</li>
   <li><strong>Watch for the robot changing.</strong> Arms warm up, wear and get bumped. If the second half of your trials goes worse than the first, the average hides it.</li>
@@ -150,7 +164,7 @@ python3 howsure.py compare 13 30 10 30</code></pre>
 
 <section class="offer">
   <h2>Already have test results?</h2>
-  <p>Send me your eval logs and I'll send back a report on what's real and what's luck within 48 hours. Free while howsure is early.</p>
+  <p>Send me your eval logs and I'll send back a report on what your results can and can't claim within 48 hours. Free while howsure is early. Logs confidential? Send just the counts, or make the report yourself on your own computer.</p>
   <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
 </section>
 
