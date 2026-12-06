@@ -63,7 +63,7 @@ import shlex
 import sys
 from statistics import NormalDist
 
-VERSION = "0.5.2"
+VERSION = "0.6.0"
 
 
 def z_for(confidence):
@@ -121,7 +121,7 @@ def lower_tail(k, n, q):
     return min(1.0, math.exp(top) * math.fsum(math.exp(v - top) for v in logs))
 
 
-def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000):
+def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000, start=0):
     """
     Smallest number of tries such that seeing at most `failures` failures lets you claim
     "the true success rate is at least `target`" at the given confidence.
@@ -138,7 +138,7 @@ def tries_needed(target, failures=0, confidence=0.95, limit=1_000_000):
     alpha = 1 - confidence
     if failures == 0:
         return math.ceil(math.log(alpha) / math.log(target))
-    n = failures + 1
+    n = max(failures + 1, start)  # `start` skips sizes already known to be too small
     while n <= limit:
         if binom_cdf(failures, n, q) <= alpha:
             return n
@@ -193,6 +193,28 @@ def cmd_need(args):
         print(f"Rule of thumb check: 3 / (1 - {args.target}) = {3 / (1 - args.target):.0f}")
 
 
+def gap_range(a_succ, a_tries, b_succ, b_tries, confidence=0.95):
+    """
+    How big is the gap, A minus B? Returns (gap, low, high), each a share (0.2 = 20 points).
+    The range is Newcombe's: it is built from the two Wilson ranges, so it behaves well with few tries.
+    """
+    a, b = a_succ / a_tries, b_succ / b_tries
+    a_lo, a_hi = success_range(a_succ, a_tries, confidence)
+    b_lo, b_hi = success_range(b_succ, b_tries, confidence)
+    gap = a - b
+    return gap, gap - math.sqrt((a - a_lo) ** 2 + (b_hi - b) ** 2), gap + math.sqrt((a_hi - a) ** 2 + (b - b_lo) ** 2)
+
+
+def points(x):
+    """A gap in percentage points with its sign: 0.2 -> '+20', -0.031 -> '-3.1'."""
+    text = pct(abs(x))[:-1]
+    return "0" if text == "0" else ("-" if x < 0 else "+") + text
+
+
+def gap_size_line(gap, low, high):
+    return f"Gap: A minus B = {points(gap)} points  (probably {points(low)} to {points(high)})"
+
+
 def cmd_compare(args):
     for name, succ, tries in (("A", args.a_succ, args.a_tries), ("B", args.b_succ, args.b_tries)):
         if tries <= 0 or not 0 <= succ <= tries:
@@ -203,6 +225,7 @@ def cmd_compare(args):
     b_lo, b_hi = success_range(args.b_succ, args.b_tries, args.confidence)
     print(f"A: {args.a_succ} of {args.a_tries} = {pct(a_rate)}  (probably {pct(a_lo)} to {pct(a_hi)})")
     print(f"B: {args.b_succ} of {args.b_tries} = {pct(b_rate)}  (probably {pct(b_lo)} to {pct(b_hi)})")
+    print(gap_size_line(*gap_range(args.a_succ, args.a_tries, args.b_succ, args.b_tries, args.confidence)))
     print(gap_line(p, 1 - args.confidence, "A and B were equally good"))
     if p < 1 - args.confidence:
         better = "A" if a_rate > b_rate else "B"
@@ -248,6 +271,19 @@ def count_reasons(cells):
     return counts, several
 
 
+def separator(first_line):
+    """Comma, semicolon or tab: whichever the header line uses most. Excel saves with ; in many countries."""
+    counts = {mark: first_line.count(mark) for mark in (",", ";", "\t")}
+    best = max(counts, key=counts.get)  # a tie goes to the comma
+    return best if counts[best] else ","
+
+
+def table_reader(f):
+    first = f.readline()
+    f.seek(0)
+    return csv.DictReader(f, delimiter=separator(first))
+
+
 def pick_column(header, options):
     lowered = {h.strip().lower(): h for h in header}
     for name in options:
@@ -267,7 +303,7 @@ def read_runs(path, with_spot=False, blanks=None):
     pass a list as blanks to count them.
     """
     with open(path, newline="", encoding="utf-8-sig") as f:  # utf-8-sig copes with Excel files
-        reader = csv.DictReader(f)
+        reader = table_reader(f)
         if not reader.fieldnames:
             raise ValueError(f"{path} is empty")
         brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
@@ -345,46 +381,47 @@ def judge(successes, tries, target, confidence=0.95):
     return "NOT YET"
 
 
-def clean_tries_to_yes(failures, tries, target, confidence, cap=100_000):
-    """Smallest number of extra tries with no failures that would turn the verdict into YES (None if over cap)."""
-    if can_claim(failures, tries, target, confidence):
-        return 0
-    high = 1  # more clean tries only ever help, so double until it works, then narrow down
-    while not can_claim(failures, tries + high, target, confidence):
-        high *= 2
-        if high > cap:
-            return None
-    low = high // 2
-    while high - low > 1:
-        mid = (low + high) // 2
-        if can_claim(failures, tries + mid, target, confidence):
-            high = mid
-        else:
-            low = mid
-    return high
+def chance_to_pass(tries, failures, true_rate):
+    """The chance that a robot with this true success rate passes a plan of `tries` with at most `failures` failures."""
+    return binom_cdf(failures, tries, 1 - true_rate)
 
 
-def tries_at_this_rate(successes, tries, target, confidence, cap=20_000):
+def plan_words(tries, failures):
+    return f"{tries:,} tries with no failures" if failures == 0 else f"{tries:,} tries with at most {failures} failure(s)"
+
+
+def about(share):
+    """A chance in round numbers: 'about 38%'."""
+    if share >= 0.995:
+        return "over 99%"
+    if share < 0.005:
+        return "under 1%"
+    return f"about {round(100 * share)}%"
+
+
+def easier_plan(target, rate, confidence, want=0.8, most=5):
     """
-    If the robot keeps succeeding at its measured rate, about how many more tries until the
-    verdict stops being NOT YET? Returns (extra tries, "YES" or "NO"), or (None, None) when the
-    measured rate sits exactly on the target or it would take more than `cap` tries.
+    The shortest plan, allowing 1 to `most` failures, that a robot truly at `rate` would pass at
+    least `want` of the time. Returns (tries, failures), or None if there is none (or the plans get huge).
     """
-    rate = successes / tries
-    if rate == target:
-        return None, None
-    want = "YES" if rate > target else "NO"
-    extra = 1
-    while extra <= cap:
-        n = tries + extra
-        if judge(round(rate * n), n, target, confidence) == want:
-            return extra, want
-        extra = extra + 1 if extra < 200 else int(extra * 1.05) + 1  # exact up to 200, then in 5% steps
-    return None, None
+    tries = tries_needed(target, 0, confidence)
+    if tries > 1000:
+        return None
+    for failures in range(1, most + 1):
+        tries = tries_needed(target, failures, confidence, start=tries)
+        if chance_to_pass(tries, failures, rate) >= want:
+            return tries, failures
+    return None
 
 
-def more_tries(count):
-    return "1 more try" if count == 1 else f"{count:,} more tries"
+def pass_chance_line(tries, allowed, target):
+    """Said when a plan is made: how often a robot that IS a bit better than the target would still fail it."""
+    better = target + (1 - target) / 2
+    return (f"A robot better than the target can still fail this plan: one that truly succeeds {pct(better)} of the time "
+            f"passes it {about(chance_to_pass(tries, allowed, better))} of the time. Allowing more failures (--failures) gives a longer test that is easier to pass.")
+
+
+NEW_TEST = "Adding tries to this one until it says YES is not safe: it makes a lucky YES too likely"
 
 
 def claim_verdict(successes, tries, target, confidence):
@@ -395,11 +432,10 @@ def claim_verdict(successes, tries, target, confidence):
         return f"YES. {fails} failure(s) in {tries} tries is enough to back up {pct(target)}."
     if verdict == "NO":
         return f"NO. {fails} failure(s) in {tries} tries: this robot is probably below {pct(target)}."
-    extra = clean_tries_to_yes(fails, tries, target, confidence)
-    need = f"{more_tries(extra)} with no failures would do it" if extra is not None else "it would take over 100,000 more clean tries"
+    need = f"To back up {pct(target)}, run a new test: {plan_words(tries_needed(target, 0, confidence), 0)}. {NEW_TEST}"
     if successes / tries >= target:
-        return f"NOT YET. {fails} failure(s) in {tries} tries. {need[0].upper() + need[1:]}."
-    return f"NOT YET. {fails} failure(s) in {tries} tries looks below {pct(target)}, but that is too few tries to be sure. {need[0].upper() + need[1:]}."
+        return f"NOT YET. {fails} failure(s) in {tries} tries. {need}."
+    return f"NOT YET. {fails} failure(s) in {tries} tries looks below {pct(target)}, but that is too few tries to be sure. {need}."
 
 
 def cmd_report(args):
@@ -496,6 +532,8 @@ def cmd_report(args):
     print(f"Overall: {s_all} of {len(runs)} = {pct(s_all / len(runs))}, probably {pct(lo)} to {pct(hi)}")
     if blanks:
         print(f"Note: {len(blanks)} planned tries are not filled in yet (left out above).")
+        if args.target is not None:
+            print("      A plan only gives its verdict once every planned try is run. To stop early safely, use: python howsure.py test")
 
 
 SCORE_COLS = ("score", "reward", "return", "value", "distance", "time")
@@ -504,7 +542,7 @@ SCORE_COLS = ("score", "reward", "return", "value", "distance", "time")
 def read_scores(path):
     """Read a CSV of tries with a number each. Returns {brain: [scores]}."""
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
+        reader = table_reader(f)
         if not reader.fieldnames:
             raise ValueError(f"{path} is empty")
         brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
@@ -516,8 +554,9 @@ def read_scores(path):
             raw = (row.get(score_col) or "").strip()
             if raw == "":
                 continue  # skip blank rows
+            number = raw.replace(",", ".") if reader.reader.dialect.delimiter != "," and "," in raw and "." not in raw else raw  # 0,85
             try:
-                value = float(raw)
+                value = float(number)
             except ValueError:
                 raise ValueError(f"line {line_no}: '{raw}' is not a number") from None
             if not math.isfinite(value):
@@ -687,6 +726,7 @@ def cmd_plan(args):
     if len(brains) > 1:
         print(f"Brains: {', '.join(brains)}  ({total * len(brains)} tries in all, mixed together)")
     print(f"Pass rule: at most {allowed} failure(s) in {total} tries means you can claim at least {pct(args.target)}.")
+    print(pass_chance_line(total, allowed, args.target))
     print(f"Order is shuffled so easy and hard spots don't bunch up (seed {args.seed}, same seed gives the same order).")
     print()
     print(f"Wrote {args.out}. For each run, put the robot's object on that spot, run it, then fill in:")
@@ -1078,7 +1118,7 @@ def read_rows(path, blanks=None):
         rows = [{"brain": name, "ok": ok, "reason": "", "spot": task if len(tasks) > 1 else "", "cells": {}} for task, ok, _, _ in episodes]
         return rows, {"(tasks)"} if len(tasks) > 1 else set()
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
+        reader = table_reader(f)
         if not reader.fieldnames:
             raise ValueError(f"{path} is empty")
         brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
@@ -1095,7 +1135,7 @@ def read_rows(path, blanks=None):
             raw = (row.get(success_col) or "").strip().lower()
             if raw == "":
                 if blanks is not None and any((v or "").strip() for v in row.values() if isinstance(v, str)):
-                    blanks.append(line_no)
+                    blanks.append((line_no, ((row.get(brain_col) or "").strip() if brain_col else "") or "all"))
                 continue
             if raw not in YES and raw not in NO:
                 raise ValueError(f"line {line_no}: '{row.get(success_col)}' is not a success value (use 1 or 0)")
@@ -1145,7 +1185,7 @@ def count_rare(rows, columns, name):
 
 
 def parse_rare(items):
-    """'collision' -> ('collision', None).  'collision=0.02' -> ('collision', 0.02)."""
+    """'collision' -> ('collision', None).  'collision=0.02' or 'collision=2%' -> ('collision', 0.02)."""
     out = []
     for item in items:
         name, _, limit = item.partition("=")
@@ -1155,46 +1195,63 @@ def parse_rare(items):
         if limit.strip() == "":
             out.append((name, None))
             continue
+        limit = limit.strip()
         try:
-            value = float(limit)
+            value = float(limit[:-1]) / 100 if limit.endswith("%") else float(limit)
         except ValueError:
-            raise ValueError(f"--rare {item}: '{limit}' is not a number. Use e.g. {name}=0.02 for 2%.") from None
+            raise ValueError(f"--rare {item}: '{limit}' is not a number. Use e.g. {name}=0.02 or {name}=2%.") from None
         if not 0 < value < 1:
-            raise ValueError(f"--rare {item}: the limit must be between 0 and 1, e.g. {name}=0.02 for 2%")
+            raise ValueError(f"--rare {item}: the limit must be between 0 and 1, e.g. {name}=0.02 or {name}=2%")
         out.append((name, value))
     if len({n for n, _ in out}) != len(out):
         raise ValueError("--rare lists the same name twice")
     return out
 
 
-def ship_facts(rows, columns, brain, target, confidence, rare):
-    """Everything the ship report says, worked out once so the terminal and the page can't disagree."""
+def ship_facts(rows, columns, brain, target, confidence, rare, unfinished=0):
+    """
+    Everything the ship report says, worked out once so the terminal and the page can't disagree.
+    `unfinished` is how many planned tries were left blank. A plan stopped part-way can't use the
+    ordinary verdict (stopping when it looks good makes a lucky YES too likely), so it is judged
+    by the any-time rule that `howsure test` stops on.
+    """
     n = len(rows)
     s = sum(r["ok"] for r in rows)
     low, high = at_least(s, n, confidence), at_most(s, n, confidence)
     success_verdict = judge(s, n, target, confidence)
+    if unfinished:
+        early = settled_any_time(s, n - s, target, early_stop_confidence(confidence)) if n >= MIN_TRIES_TO_SETTLE else None
+        success_verdict = early or "NOT YET"
 
     settle = []
-    if success_verdict == "YES":
+    if unfinished and success_verdict != "NOT YET":
+        settle.append(f"Settled early, by the stopping rule that is safe to check after every try. The {unfinished} planned tries left were not needed.")
+    elif unfinished:
+        settle.append(f"Finish the plan: {unfinished} of {n + unfinished} planned tries are still to run.")
+        settle.append("A plan stopped part-way has no verdict unless the any-time stopping rule (the one `howsure test` uses) has settled, and it has not.")
+    elif success_verdict == "YES":
         settle.append(f"Settled. This data backs up any target up to {pct_floor(low)}.")
     elif success_verdict == "NO":
         settle.append(f"Settled. Even in the lucky case the true rate is under {pct(target)}.")
         settle.append(f"The highest target this data could back up today is {pct_floor(low)}.")
     else:
-        clean = clean_tries_to_yes(n - s, n, target, confidence)
-        if clean is None:
-            settle.append("Fastest YES: more than 100,000 more tries, even with no failures.")
-        else:
-            settle.append(f"Fastest YES: {more_tries(clean)} with no failures." if clean == 1 else f"Fastest YES: {more_tries(clean)} in a row with no failures.")
-        extra, outcome = tries_at_this_rate(s, n, target, confidence)
-        if s / n == target:
+        rate, fewest = s / n, tries_needed(target, 0, confidence)
+        settle.append("Don't add tries to this test until it says YES: that makes a lucky YES too likely. Run a new, planned test instead.")
+        line = f"Fewest tries: a new test of {plan_words(fewest, 0)}."
+        chance = chance_to_pass(fewest, 0, rate)
+        if target < rate < 1:
+            line += f" A robot truly at the measured {pct(rate)} would pass that {about(chance)} of the time."
+        settle.append(line)
+        if rate == target:
             settle.append(f"The measured rate sits exactly on the target. The robot has to do better than {pct(target)} to ever prove it.")
-        elif extra is None:
-            settle.append(f"At the measured rate ({pct(s / n)}): more than 20,000 more tries. It is too close to the target to tell apart.")
-        elif outcome == "YES":
-            settle.append(f"If it keeps succeeding at the measured {pct(s / n)}: about {more_tries(extra)} to reach YES.")
-        else:
-            settle.append(f"If it keeps succeeding at the measured {pct(s / n)}: it will not reach YES, and about {more_tries(extra)} would make it a clear NO.")
+        elif rate < target:
+            settle.append(f"The measured {pct(rate)} is under the target, so a new test would most likely fail too. Improve the robot first.")
+        elif rate < 1 and chance < 0.8:
+            plan = easier_plan(target, rate, confidence)
+            if plan:
+                settle.append(f"For a better chance, allow failures: {plan_words(*plan)} would pass {about(chance_to_pass(*plan, rate))} of the time at that rate.")
+            else:
+                settle.append("For a better chance of passing, plan a longer test that allows some failures.")
 
     events, hints = [], []
     for name, limit in rare:
@@ -1214,9 +1271,7 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
                 event["settle"] = (f"Counting {name} from failure reasons can miss it, so this limit can't be met that way. "
                                    f"Add a {name} column (1 or 0 for every try) to settle it.")
             elif event["verdict"] == "NOT YET":
-                clean = clean_tries_to_yes(k, tries, 1 - limit, confidence)
-                event["settle"] = (f"{more_tries(clean)} with no {name} would settle it as YES." if clean is not None
-                                   else f"More than 100,000 more tries with no {name} would be needed.")
+                event["settle"] = f"A new test of {tries_needed(1 - limit, 0, confidence):,} tries with no {name} would back up this limit."
         if source == "reason":
             hints.append(f"{name} is counted from the failure reason, which only records what someone wrote down for a failed try. "
                          f"It can undercount. For a true count add a column called {name} (1 or 0 per try).")
@@ -1236,18 +1291,26 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
                 settle.append(f"{e['name']} limit: settled as YES.")
     verdicts = [success_verdict] + [e["verdict"] for e in events if e["verdict"]]
     overall = "NO" if "NO" in verdicts else "YES" if all(v == "YES" for v in verdicts) else "NOT YET"
+    stopped = f"Stopped at {n} of {n + unfinished} planned tries"
     if overall == "YES":
-        why = f"With {pct(confidence)} confidence the true success rate is at least {pct_floor(low, target)}, which clears the {pct(target)} target."
+        if unfinished:
+            why = f"{stopped}, because the stopping rule that is safe to check after every try had settled: the true success rate clears the {pct(target)} target."
+        else:
+            why = f"With {pct(confidence)} confidence the true success rate is at least {pct_floor(low, target)}, which clears the {pct(target)} target."
         if len(verdicts) > 1:
             why += " Every rare-failure limit is met too."
+    elif success_verdict == "NO" and unfinished:
+        why = f"{stopped}, because the stopping rule that is safe to check after every try had settled: the true success rate is under the {pct(target)} target."
     elif success_verdict == "NO":
         why = f"With {pct(confidence)} confidence the true success rate is at most {pct_ceil(high, target)}, which is under the {pct(target)} target."
     elif overall == "NO":
         bad = next(e for e in events if e["verdict"] == "NO")
         why = f"{bad['name']} happened in {bad['times']} of {bad['tries']} tries, which is over the {pct(bad['limit'])} limit even in the lucky case."
+    elif success_verdict == "NOT YET" and unfinished:
+        why = f"{stopped}, before the plan was finished and before the early-stopping rule had settled. There is no verdict until the plan is finished."
     elif success_verdict == "NOT YET":
-        why = (f"The true success rate could be anywhere from {pct_floor(low, target)} to {pct_ceil(high, target)}. "
-               f"The {pct(target)} target is inside that range, so these tests can't say yes or no yet.")
+        why = (f"The true success rate is at least {pct_floor(low, target)} and at most {pct_ceil(high, target)} (each with {pct(confidence)} confidence). "
+               f"The {pct(target)} target sits between the two, so these tests can't say yes or no yet.")
     else:
         open_ones = [e for e in events if e["verdict"] == "NOT YET"]
         names = ", ".join(e["name"] for e in open_ones)
@@ -1272,7 +1335,7 @@ def ship_facts(rows, columns, brain, target, confidence, rare):
             spots[r["spot"]] = (a + r["ok"], b + 1)
 
     return {
-        "brain": brain, "tries": n, "successes": s, "target": target, "confidence": confidence,
+        "brain": brain, "tries": n, "successes": s, "target": target, "confidence": confidence, "unfinished": unfinished,
         "low": low, "high": high, "success_verdict": success_verdict, "verdict": overall, "why": why,
         "settle": settle, "events": events, "hints": hints, "drift": drift,
         "reasons": sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0])), "several_reasons": several,
@@ -1430,18 +1493,20 @@ def ship_audit(args):
     }
 
 
-def ship_page(facts, source, conditions, blanks, audit=None, target_from=""):
+def ship_page(facts, source, conditions, audit=None, target_from=""):
     """The one-page report as a single HTML file: no scripts, no downloads, prints on one page."""
     e = html.escape
     conf, target = facts["confidence"], facts["target"]
     n, s = facts["tries"], facts["successes"]
     colour, on_colour, mark = STATUS_LOOK[facts["verdict"]]
+    tries_run = f"{n} of {n + facts['unfinished']} planned tries run" if facts["unfinished"] else f"{n} tries"
+    missing = [what for what, said in (("the test conditions", conditions), ("who set the target", target_from)) if not said]
     out = [
         "<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>Ship report: {e(facts['brain'])}</title>", f"<style>{SHIP_CSS}</style></head><body><main>",
         f"<h1>Ship report: {e(facts['brain'])}</h1>",
-        f'<div class="meta">{e(os.path.basename(os.path.abspath(source)))} &middot; {n} tries &middot; '
+        f'<div class="meta">{e(os.path.basename(os.path.abspath(source)))} &middot; {tries_run} &middot; '
         f"{e(datetime.date.today().isoformat())} &middot; {e(pct(conf))} confidence</div>",
         f'<div class="meta">Conditions: {e(conditions) if conditions else "not recorded"}</div>',
         f'<div class="meta">Target set by: {e(target_from) if target_from else "not recorded"}</div>',
@@ -1449,6 +1514,8 @@ def ship_page(facts, source, conditions, blanks, audit=None, target_from=""):
         f"<div><b>{e(facts['verdict'])}</b><span>Target: at least {e(pct(target))} success. {e(facts['why'])}</span></div></div>",
         f'<p class="note"><b>{e(DISCLAIMER)}</b></p>',
     ]
+    if missing:
+        out.append(f'<p class="note">Not recorded: {" and ".join(missing)}. Without {"them" if len(missing) > 1 else "it"}, a reader can\'t tell what this verdict covers.</p>')
     drift = facts.get("drift")
     if drift and drift["moved"]:
         out.append(f'<p class="note"><b>Heads up: {e(drift_line(drift))}</b> Order used: {e(drift["order_by"])}.</p>')
@@ -1502,13 +1569,12 @@ def ship_page(facts, source, conditions, blanks, audit=None, target_from=""):
         out.append(f'<p class="note">{e(spot_note(facts))}</p>')
         out.append("</section>")
     out.append("</div>")
-    if blanks:
-        out.append(f'<p class="note">{blanks} planned tries are not filled in yet and are left out.</p>')
     out += [
         "<footer>",
         f"How to read it: YES means that even in the unlucky case the true rate clears the target. NO means that even in the "
-        f"lucky case it does not. NOT YET means the target is in between, so more tries are needed. Each bound is an exact "
-        f"one-sided binomial bound at {e(pct(conf))} confidence. Made with howsure.",
+        f"lucky case it does not. NOT YET means the target is in between. Each bound is an exact "
+        f"one-sided binomial bound at {e(pct(conf))} confidence. It assumes every try had the same chance of success and no try "
+        f"affected another; where that is not true, the real range is wider. Made with howsure.",
     ]
     if audit:
         out.append(
@@ -1543,7 +1609,8 @@ def cmd_ship(args):
         rare = asked
     else:
         rare = [("collision", None)] if columns - {"(tasks)"} else []  # a lerobot folder records neither, so stay quiet
-    facts = ship_facts(rows, columns, brain, target, conf, rare)
+    unfinished = sum(1 for _, whose in blanks if whose == brain)
+    facts = ship_facts(rows, columns, brain, target, conf, rare, unfinished)
     n, s = facts["tries"], facts["successes"]
 
     print(f"SHIP REPORT: {args.file}  ({brain}, {n} tries, {pct(conf)} confidence)")
@@ -1600,14 +1667,14 @@ def cmd_ship(args):
             print(f"   {spot:<{max(wide, 10)}} {a} of {b} = {pct(a / b)}")
         print(f"   ({spot_note(facts)})")
     print()
-    if blanks:
-        print(f"Note: {len(blanks)} planned tries are not filled in yet (left out above).")
+    if unfinished:
+        print(f"Note: {unfinished} planned tries are not filled in yet (left out above).")
     print(DISCLAIMER)
     audit = ship_audit(args)
     print(f"Audit: howsure {audit['version']}, {audit['file']} SHA-256 starts {audit['fingerprint']}.")
     if args.out.lower() != "none":
         with open(args.out, "w", encoding="utf-8") as f:
-            f.write(ship_page(facts, args.file, args.conditions, len(blanks), audit, args.target_from))
+            f.write(ship_page(facts, args.file, args.conditions, audit, args.target_from))
         print(f"Wrote {args.out}: a one-page version you can open in a browser and print.")
 
 
@@ -1661,7 +1728,7 @@ def early_stop_confidence(confidence):
 
 def read_plan(path):
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
+        reader = table_reader(f)
         missing = [c for c in PLAN_FIELDS if c not in (reader.fieldnames or [])]
         if missing:
             raise ValueError(f"{path} is not a test checklist (no column called {missing[0]}). Make one with: python howsure.py plan")
@@ -1704,8 +1771,11 @@ def ask_reason():
     return "; ".join(split_reasons("; ".join(names)))
 
 
-def test_status(rows, target, confidence):
-    """One line per brain: the score so far and whether the any-time rule has settled it."""
+def test_status(rows, target, confidence, final=False):
+    """
+    One line per brain: the score so far and whether the any-time rule has settled it.
+    `final` is for a finished plan, where the ordinary verdict takes over: just the score.
+    """
     lines, verdicts = [], {}
     brains = sorted({r["brain"] for r in rows})
     for brain in brains:
@@ -1718,7 +1788,7 @@ def test_status(rows, target, confidence):
         verdicts[brain] = settled_any_time(s, n - s, target, early_stop_confidence(confidence)) if n >= MIN_TRIES_TO_SETTLE else None
         label = f"{brain}: " if len(brains) > 1 else ""
         state = {"YES": f"settled: YES, it clears {pct(target)}", "NO": f"settled: NO, it is below {pct(target)}", None: "not settled yet"}[verdicts[brain]]
-        lines.append(f"   {label}{s} of {n} so far = {pct(s / n)}   ({state})")
+        lines.append(f"   {label}{s} of {n} = {pct(s / n)}" if final else f"   {label}{s} of {n} so far = {pct(s / n)}   ({state})")
     return lines, verdicts
 
 
@@ -1749,6 +1819,8 @@ def cmd_test(args):
         rows = [{c: str(r[c]) for c in PLAN_FIELDS} for r in rows]
         save_plan(path, rows)
         print(f"New test: {len(rows)} tries to prove at least {pct(target)} success ({pct(conf)} confidence).")
+        print(f"Pass rule: at most {allowed} failure(s) in {total} tries{' per brain' if len(brains) > 1 else ''}.")
+        print(pass_chance_line(total, allowed, target))
         print(f"Saved as {path}. You can quit any time and carry on later with the same command.")
     print("For each try: y = it worked, n = it failed, u = undo the last one, q = quit.")
     print()
@@ -1805,8 +1877,8 @@ def cmd_test(args):
     if not done:
         print(f"Nothing recorded yet. Run the same command again when you are ready: it is saved in {path}.")
         return
-    lines, verdicts = test_status(rows, target, conf)
     left = len(rows) - len(done)
+    lines, verdicts = test_status(rows, target, conf, final=not left)
     if stopped_early:
         print("You can stop here. The answer is settled, and this rule is safe to check after every try:")
     elif left:

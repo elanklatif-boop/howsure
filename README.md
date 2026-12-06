@@ -69,9 +69,12 @@ you need 93 tries with at most 1 failure(s).
 **compare**: does brain A beat brain B, or could the gap be chance?
 ```
 python howsure.py compare 16 20 8 20
+Gap: A minus B = +40 points  (probably +9.6 to +61.7)
 If A and B were equally good, a gap this big would still show up 2.2% of the time (p = 0.022).
 Verdict: A is better. Equally good brains would show a gap this big less than 5% of the time.
 ```
+
+The gap line says how big the difference is, which the verdict alone does not: with thousands of tries even a 2 point gap comes out as "A is better", and you decide whether 2 points matters.
 
 **report**: the whole picture from a file of test runs.
 ```
@@ -107,7 +110,9 @@ When it's filled in:
 ```
 python howsure.py report plan.csv --target 0.9
 ```
-The report then also shows success by spot, and a clear YES / NOT YET / NO on whether you can claim the target. YES means the results back it up. NO means the robot is clearly below it. NOT YET means there are too few tries to say either way, and it tells you how many more clean tries would get you there.
+The report then also shows success by spot, and a clear YES / NOT YET / NO on whether you can claim the target. YES means the results back it up. NO means the robot is clearly below it. NOT YET means there are too few tries to say either way, and it tells you the shortest new test that could settle it. It does not tell you to keep adding tries until it says YES: in simulation, for a robot sitting exactly on a 90% target, that turned a 5% chance of a lucky YES into about 13%. A plan only gives its verdict once every planned try is run.
+
+`plan` also prints how hard the plan is to pass. The shortest plan (no failures allowed) is the cheapest to run but easy to fail by bad luck: a robot that truly succeeds 95% of the time passes a 36-try, no-failure plan for 90% only about 16% of the time. `--failures 2` gives a longer plan that a good robot passes more often.
 
 **scores**: when each try has a number instead of pass/fail (reward, distance, time).
 ```
@@ -159,17 +164,17 @@ The `example_lerobot` runs are made-up data to show the output. When both runs u
 
 Matching by seed is for simulated runs, where the same seed really does give the same start. On a real arm no two tries start exactly alike, and conditions drift during a session (lighting, heat, wear). So when you compare A and B on a real arm, mix the order instead of running all of one first. The `plan` command shuffles the order for you.
 
-`lerobot-eval` has saved a seed for every episode since November 2026. Results from older versions still work, with the plain unmatched comparison.
+If a results file has no seed for each episode, howsure still works, with the plain unmatched comparison.
 
 **ship**: is this robot ready? One verdict, on one page.
 ```
-python howsure.py ship example_ship.csv --target 0.9 --target-from "made-up example" --rare collision=0.05
+python howsure.py ship example_ship.csv --target 0.9 --target-from "made-up example" --rare collision=5%
 SHIP REPORT: example_ship.csv  (act_v3, 60 tries, 95% confidence)
 
 Verdict: NOT YET
 Target:  at least 90% success
 Set by:  made-up example
-Why:     The true success rate could be anywhere from 89.8% to 99.5%. The 90% target is inside that range, so these tests can't say yes or no yet.
+Why:     The true success rate is at least 89.8% and at most 99.5% (each with 95% confidence). The 90% target sits between the two, so these tests can't say yes or no yet.
 
 1. Success
    Measured:  58 of 60 = 96.7%
@@ -178,31 +183,35 @@ Why:     The true success rate could be anywhere from 89.8% to 99.5%. The 90% ta
    Drift:     No sign the robot changed during the test (first half 29 of 30, second half 29 of 30).
 
 2. What would settle it
-   Success target: Fastest YES: 1 more try with no failures.
-   Success target: If it keeps succeeding at the measured 96.7%: about 1 more try to reach YES.
-   collision limit: 33 more tries with no collision would settle it as YES.
+   Success target: Don't add tries to this test until it says YES: that makes a lucky YES too likely. Run a new, planned test instead.
+   Success target: Fewest tries: a new test of 29 tries with no failures. A robot truly at the measured 96.7% would pass that about 37% of the time.
+   Success target: For a better chance, allow failures: 89 tries with at most 4 failure(s) would pass about 82% of the time at that rate.
+   collision limit: A new test of 59 tries with no collision would back up this limit.
 
 3. Rare failures
    collision: 1 of 60 tries = 1.7%   could be as high as 7.7%   limit 5%: NOT YET
    ...
 ```
-58 of 60 looks like an easy pass, but the unlucky case is 89.8%, just under the target. `example_ship.csv` is made-up data to show the output, and so is the 90% target: nobody asked for it. With an 85% target the same results say YES. The verdict is only as meaningful as the target, so say where yours came from.
+58 of 60 looks like an easy pass, but the unlucky case is 89.8%, just under the target. One more clean try would tip it to YES, and that is exactly why the report does not say so: adding tries until the answer flips makes a lucky YES too likely. It gives the shortest new test instead, and your chance of passing it. `example_ship.csv` is made-up data to show the output, and so is the 90% target: nobody asked for it. With an 85% target the same results say YES. The verdict is only as meaningful as the target, so say where yours came from.
 
 It also writes `ship_report.html`, one page you can open in a browser, print or hand to someone:
 
 ![One-page ship report: verdict NOT YET, measured 96.7%, true rate at least 89.8% and at most 99.5%, against a 90% target](docs/ship_report.png)
 
 - It takes the same file as `report`, or a `lerobot-eval` folder. If the file has several brains, pick one with `--brain NAME`.
-- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=0.05` makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try. That can undercount, so a limit counted this way can come out NO or NOT YET but never YES: missing records are not proof it didn't happen.
+- `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=5%` (or `collision=0.05`) makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try. That can undercount, so a limit counted this way can come out NO or NOT YET but never YES: missing records are not proof it didn't happen.
+- **A plan stopped part-way.** If the file is a checklist from `plan` or `test` with tries still blank, the ordinary verdict does not apply, because stopping when the results look good is the same trap as adding tries until they do. The report then uses the stopping rule that `test` uses, says how much of the plan was run, and gives NOT YET unless that rule had settled.
 - **Drift.** If the success rate was clearly different in the second half of the test than in the first, the report says "Heads up" next to the verdict. The verdict itself does not change, but something about the robot or the setup probably did, so find out what before you trust it.
 - **Audit line.** The bottom of the page names the howsure version, when the page was made, the data file with the start of its SHA-256 fingerprint, and the command to run again. Anyone holding the same file can check that the page really came from it: change one cell and the fingerprint changes.
-- `--target-from "customer spec v2"` prints who set the target, and why if you add it, next to the verdict. A YES against a number a customer wrote down means something different from a YES against a round number you picked. Leave it out and the page says "Target set by: not recorded".
+- `--target-from "customer spec v2"` prints who set the target, and why if you add it, next to the verdict. A YES against a number a customer wrote down means something different from a YES against a round number you picked. Leave it out and the page says "Target set by: not recorded", and adds a line that a reader can't tell what the verdict covers.
 - `--conditions "SO-101, red cube, desk lamp"` prints what you tested on the page. The verdict only covers those conditions. It is evidence about reliability, not a safety certification.
 
 **test**: walk through a test on a real arm, one try at a time.
 ```
 python howsure.py test --target 0.9
 New test: 36 tries to prove at least 90% success (95% confidence).
+Pass rule: at most 0 failure(s) in 36 tries.
+A robot better than the target can still fail this plan: one that truly succeeds 95% of the time passes it about 16% of the time. Allowing more failures (--failures) gives a longer test that is easier to pass.
 Saved as test.csv. You can quit any time and carry on later with the same command.
 For each try: y = it worked, n = it failed, u = undo the last one, q = quit.
 
@@ -215,7 +224,9 @@ Try 2 of 36: put the object on T5. Did it work? [y/n/u/q] n
 ```
 It makes the same shuffled plan as `plan`, saves after every try, and tells you when you can stop because the answer is already settled. A robot that keeps failing is caught in about ten tries instead of the whole plan. When you finish or stop, run `ship` on the file for the verdict page. The options are the same as `plan` (`--spots`, `--brains`, `--failures`), and `--file` picks where the tries are saved.
 
-Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version (this is 0.5.0).
+Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version.
+
+Files saved with semicolons or tabs instead of commas work too (Excel does this in many countries), including scores written with a decimal comma like `0,85`.
 
 ## Failure reasons
 
@@ -237,17 +248,17 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 
 - **range** uses the Wilson score interval, which stays sensible at 0 of n and n of n.
 - **need** finds the smallest number of tries where seeing that few failures would be unlikely if the robot were only at the target rate. With no failures this is the "rule of three": about 3 / (1 − target).
-- **compare** uses Fisher's exact test, which works for the small numbers robot tests produce.
+- **compare** uses Fisher's exact test, which works for the small numbers robot tests produce. The size of the gap comes with Newcombe's range, built from the two Wilson ranges. Right at the edge the range and the verdict can disagree, because they are worked out in different ways; the verdict follows the exact test.
 - **plan** and `report --target` use the same rule as **need**, so a plan's pass rule and the report's YES always agree.
 - **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
-- **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much.
+- **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much. Each bound is one-sided at 95%, so the two together are a 90% range, and the report words them as "at least" and "at most" for that reason. The verdict is only fair for a number of tries fixed in advance, so NOT YET points to a new planned test, and a plan with blank tries is judged by the any-time rule below.
 - **test** lets you check after every try, which the ordinary test does not allow: stop at the first YES and you get a lucky YES far too often (about 21% of the time for a robot sitting exactly on a 90% target, in simulation). The early stop uses a likelihood-ratio rule that stays valid however often you look (Ville's inequality), at a stricter 99% bar because the test can also end with the ordinary verdict at the end of the plan. The price is more tries: an early YES for 90% takes 62 clean tries, so in a normal plan the early stop mostly catches robots that are failing. The total chance of a wrong answer is at most 6% on paper and stayed under 5% in every simulated plan.
 - **The drift check** in `report` and `ship` splits a brain's tries into a first and a second half, in the order they were run, and compares the two with Fisher's exact test. In simulation a steady robot set it off under 5% of the time. It only catches a big change: a drop from 95% to 60% halfway through 60 tries was caught 89% of the time, a drop from 95% to 80% only 24% of the time, and a slow slide of 10 points across the whole test almost never (3%).
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
 ## Status
 
-- **Solid:** the maths. Every command is checked against scipy and statsmodels, and the example near the top of this page uses 255 real robot runs. The checks are in [`tests/`](tests) and you can run them yourself.
+- **Solid:** the maths. Every command is checked against scipy and statsmodels, and the example near the top of this page uses 255 real robot runs. The checks are in [`tests/`](tests) and you can run them yourself. The [online tool](https://howsure.dev/tool/) is a copy of this file written for the browser, and [`tests/browser/`](tests/browser) checks it against this file on over 130,000 cases.
 - **Not proven yet:** howsure has not judged a robot I ran myself, and I don't know of anyone else using it so far. The `example_lerobot` and `example_ship.csv` data are made up, and `test` has only been tried with typed-in answers, not at a real arm.
 - **Known limits:** every try is treated as the same coin flip, but a real arm drifts during a session (heat, wear, lighting). The drift check only catches a big, sudden change, not a slow slide. Failure reasons depend on who labels them, and that is not measured yet. And howsure can't tell you what the target should be: that comes from whoever needs the robot to work.
 - **Next:** a first real test on an SO-101, and a way to measure how much two people's failure labels agree.
