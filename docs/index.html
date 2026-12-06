@@ -25,7 +25,7 @@
 "license":"https://opensource.org/licenses/MIT","sameAs":["https://github.com/elanklatif-boop/howsure"],
 "author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"}}
 </script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many trials do I need to evaluate a robot policy?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it's 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. These are minimums: a robot that's truly 95% good passes the 29-trial test only about 23% of the time, so plan for more."}}, {"@type": "Question", "name": "Is a 20-trial success rate meaningful?", "acceptedAnswer": {"@type": "Answer", "text": "Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only backs up a claim of 86%."}}, {"@type": "Question", "name": "How can I tell if one robot policy is really better than another?", "acceptedAnswer": {"@type": "Answer", "text": "Check whether the gap could be chance. howsure uses Fisher's exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn't enough: if the two were equally good, a gap that big would still show up 59.6% of the time."}}, {"@type": "Question", "name": "Does howsure work with LeRobot?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Point it at a lerobot-eval output folder and it reads each episode's result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials."}}, {"@type": "Question", "name": "Is howsure free, and does my data leave my computer?", "acceptedAnswer": {"@type": "Answer", "text": "It's free and open source under the MIT license. It's one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many trials do I need to evaluate a robot policy?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the claim. To say a robot succeeds at least 90% of the time, you need 29 trials in a row with no failures. For 95% it's 59. Each failure you allow pushes the number up: with one failure, 90% takes 46 trials. These are minimums: a robot that's truly 95% good passes the 29-trial test only about 23% of the time, so plan for more."}}, {"@type": "Question", "name": "Is a 20-trial success rate meaningful?", "acceptedAnswer": {"@type": "Answer", "text": "Less than it looks. 17 of 20 sounds like 85%, but the real success rate could be anywhere from 64% to 94.8%. Even 20 of 20 only backs up a claim of 86%."}}, {"@type": "Question", "name": "How can I tell if one robot policy is really better than another?", "acceptedAnswer": {"@type": "Answer", "text": "Check whether the gap could be chance. howsure uses Fisher's exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn't enough: if the two were equally good, a gap that big would still show up 59.6% of the time."}}, {"@type": "Question", "name": "Does howsure work with LeRobot?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Point it at a lerobot-eval output folder, or drop the folder on the online tool, and it reads each episode's result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials."}}, {"@type": "Question", "name": "Is howsure free, and does my data leave my computer?", "acceptedAnswer": {"@type": "Answer", "text": "It's free and open source under the MIT license. You can run it as one Python file on your own computer, or use the online tool, which also does all its work on your computer. Either way your results stay with you. Data only leaves if you choose to email it to me for a free report."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -48,6 +48,13 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
   font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
 .button:hover { background: #2453BD; }
 .bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+.next { margin: 1.1rem 0 0; font-size: 1.05rem; }
+.next a { font-weight: 700; }
 
 h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1.25rem; max-width: 15ch; }
 .lead { font-size: 1.2rem; color: var(--slate); max-width: 36rem; margin: 0 0 2.25rem; }
@@ -167,12 +174,12 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <main>
 <header class="bar">
   <a class="name" href="/">howsure</a>
-  <a class="button" href="#free-report">Get a free report</a>
+  <nav><a href="/tool/">Online tool</a><a class="button" href="#free-report">Get a free report</a></nav>
 </header>
 
 <h1>Your robot passed 58 of 60 tests. Can you claim 90%?</h1>
 <p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many tries to plan for, and whether one policy really beats another.</p>
-<p class="trust">Free and open source. One Python file that runs on your own computer, so your results stay with you.</p>
+<p class="trust">Free and open source. Use it <a href="/tool/">in your browser</a> or as one Python file. Either way it runs on your own computer, so your results stay with you.</p>
 
 <div class="calc first" id="calc">
   <form class="ask" onsubmit="return false">
@@ -192,9 +199,10 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </div>
   <p class="reading" id="reading"></p>
   <div class="verdict notyet" id="verdict" aria-live="polite"><div class="tape"></div><div class="say"><b id="vword">NOT YET</b><span id="vwhy"></span></div></div>
-  <p class="fine" id="stopnote">Decide how many tries to run before you start. Checking after every try and stopping at the first YES makes results look better than they are. For checking as you go, howsure's <code>test</code> helper has a stopping rule made for it.</p>
+  <p class="fine" id="stopnote">Decide how many tries to run before you start. Checking after every try and stopping at the first YES makes results look better than they are. For checking as you go, howsure's <a href="/tool/#test">step-by-step test</a> has a stopping rule made for it.</p>
   <p class="fine">Each end of the band is an exact one-sided 95% bound, rounded so it never overclaims. This calculator runs in your browser; nothing you type is sent anywhere. <a href="#method">How it's calculated</a></p>
 </div>
+<p class="next">Have a file of results? <a href="/tool/">Get the full ship report in your browser</a>. No install, and your file never leaves your computer.</p>
 
 <section id="example">
   <h2>A real example: 255 runs on a real robot arm</h2>
@@ -217,6 +225,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <div><dt>Is it ready to ship?</dt>
       <dd>A one-page YES, NOT YET or NO against a target you set first, with rare failures and drift checked too. It's evidence for a sign-off, not the sign-off itself.<br><code>ship results.csv --target 0.9</code></dd></div>
   </dl>
+  <p class="next"><a href="/tool/">Run all four in your browser</a>, or use the Python file below.</p>
 </section>
 
 <section class="report">
@@ -228,13 +237,13 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 <section class="offer" id="free-report">
   <h2>Get a free report on your test results</h2>
   <p>Send me your eval logs, either a CSV or a <code>lerobot-eval</code> folder, and I'll send back a report on what your results can and can't claim within 48 hours. Free while howsure is early.</p>
-  <p class="muted">Logs confidential? Send just the counts, like "58 of 60 against a 90% target", with names removed. Or skip the email and make the report yourself, on your own computer: <code>python3 howsure.py ship results.csv --target 0.9</code></p>
+  <p class="muted">Logs confidential? Send just the counts, like "58 of 60 against a 90% target", with names removed. Or skip the email and <a href="/tool/">make the report yourself in your browser</a>. Your file never leaves your computer.</p>
   <a class="button" href="mailto:elan@howsure.dev?subject=howsure%20report">Email elan@howsure.dev</a>
 </section>
 
 <section>
   <h2>Try it yourself</h2>
-  <p class="muted">One Python file. Nothing to install.</p>
+  <p class="muted">One Python file. Nothing to install. Would you rather skip the terminal? <a href="/tool/">Use the online tool</a>.</p>
 <pre><code>git clone https://github.com/elanklatif-boop/howsure
 cd howsure
 python3 howsure.py compare 13 30 10 30</code></pre>
@@ -251,9 +260,9 @@ python3 howsure.py compare 13 30 10 30</code></pre>
   <h3>How can I tell if one robot policy is really better than another?</h3>
   <p>Check whether the gap could be chance. howsure uses Fisher&#x27;s exact test, or an exact McNemar test when both policies ran on the same seeds. In the ArmnetBench example, 13 of 30 against 10 of 30 isn&#x27;t enough: if the two were equally good, a gap that big would still show up 59.6% of the time.</p>
   <h3>Does howsure work with LeRobot?</h3>
-  <p>Yes. Point it at a lerobot-eval output folder and it reads each episode&#x27;s result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials.</p>
+  <p>Yes. Point it at a lerobot-eval output folder, or drop the folder on the online tool, and it reads each episode&#x27;s result. When two runs used the same seeds, it compares them episode by episode, which can spot a real difference with fewer trials.</p>
   <h3>Is howsure free, and does my data leave my computer?</h3>
-  <p>It&#x27;s free and open source under the MIT license. It&#x27;s one Python file that runs on your own computer, so your results stay there. Data only leaves if you choose to email it to me for a free report.</p>
+  <p>It&#x27;s free and open source under the MIT license. You can run it as one Python file on your own computer, or use the online tool, which also does all its work on your computer. Either way your results stay with you. Data only leaves if you choose to email it to me for a free report.</p>
 </section>
 
 <section id="method">
