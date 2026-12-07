@@ -65,9 +65,10 @@ import os
 import random
 import shlex
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from statistics import NormalDist
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 
 
 def z_for(confidence):
@@ -168,10 +169,19 @@ def fisher_two_sided(a_succ, a_tries, b_succ, b_tries):
     return min(1.0, p)
 
 
+def fixed_up(value, decimals):
+    """
+    value with this many decimals, a half rounded up the way people do it by hand: 56.25 -> '56.3'.
+    Plain formatting gives '56.2' there, and '51.2' for 51.25, which a computer stores as a hair less.
+    The tiny nudge covers that hair.
+    """
+    return str(Decimal(value + 1e-9).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP))
+
+
 def pct(x):
     """85% stays 85%, and 99.9999% is never rounded up to a misleading 100% (or 0.01% down to 0%)."""
     for decimals in (1, 2, 3, 4, 5, 6):
-        text = f"{100 * x:.{decimals}f}".rstrip("0").rstrip(".")
+        text = fixed_up(100 * x, decimals).rstrip("0").rstrip(".")
         if not ((text == "100" and x < 1) or (text == "0" and x > 0)):
             break
     return text + "%"
@@ -309,6 +319,12 @@ def chance_to_tell(n, better, worse, confidence=0.95):
 EXACT_COMPARE_LIMIT = 400  # above this many tries each the exact count gets slow, and the textbook formula is close enough
 
 
+def round_estimate(n):
+    """An estimate keeps three figures: 1,601 -> 1,600. More would look exact."""
+    step = 10 ** max(0, len(str(n)) - 3)
+    return (n + step // 2) // step * step
+
+
 def tries_to_compare(rate_a, rate_b, confidence=0.95, chance=0.8):
     """
     The fewest tries each so that, if the true rates are rate_a and rate_b, the comparison finds
@@ -327,7 +343,7 @@ def tries_to_compare(rate_a, rate_b, confidence=0.95, chance=0.8):
     rough = ((z_a * math.sqrt(2 * mid * (1 - mid)) + z_b * math.sqrt(better * (1 - better) + worse * (1 - worse))) / gap) ** 2
     guess = rough / 4 * (1 + math.sqrt(1 + 4 / (rough * gap))) ** 2  # the usual correction for an exact test
     if guess > EXACT_COMPARE_LIMIT:
-        return math.ceil(guess), False, chance
+        return round_estimate(math.ceil(guess)), False, chance
     seen = {}
 
     def power(n):
@@ -339,7 +355,7 @@ def tries_to_compare(rate_a, rate_b, confidence=0.95, chance=0.8):
     while power(high) < chance:
         high = math.ceil(high * 1.25) + 1
         if high > 2 * EXACT_COMPARE_LIMIT:
-            return math.ceil(guess), False, chance
+            return round_estimate(math.ceil(guess)), False, chance
     low = high // 2
     while low >= 2 and power(low) >= chance:
         high, low = low, low // 2
@@ -776,6 +792,19 @@ def permutation_p(a, b, rng=None, resamples=10_000, exact_limit=100_000):
     return (hits + 1) / (resamples + 1)
 
 
+def smallest_p(na, nb):
+    """The smallest chance the shuffle test can ever give: every try of A above every try of B."""
+    return (2 if na == nb else 1) / math.comb(na + nb, na)
+
+
+def tries_each_to_settle(confidence):
+    """The fewest tries of each brain for which a gap with no overlap passes the shuffle test."""
+    n = 2
+    while smallest_p(n, n) >= 1 - confidence:
+        n += 1
+    return n
+
+
 def num(x):
     """Readable number: 12.35, 0.0123, 1,250."""
     if abs(x) >= 1000:
@@ -818,6 +847,11 @@ def cmd_scores(args):
             print(f"   Verdict: {a} is better than {b}.")
         else:
             print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more tries.")
+        floor = smallest_p(len(xa), len(xb))
+        if floor >= 1 - conf:
+            have = f"{len(xa)} tries each" if len(xa) == len(xb) else f"{len(xa)} and {len(xb)} tries"
+            print(f"   With only {have}, even a gap with no overlap shows up {pct(floor)} of the time by chance,")
+            print(f"   so this test can't settle it. Run at least {tries_each_to_settle(conf)} tries of each.")
 
 
 SPOT_GROUPS = {
