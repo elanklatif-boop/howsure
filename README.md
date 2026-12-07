@@ -2,6 +2,8 @@
 
 **How sure can you be about a robot test result?**
 
+**Try it in your browser, nothing to install: [howsure.dev/tool](https://howsure.dev/tool/)**
+
 "My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) beats another or the gap could just be chance, and why your robot fails. It reads `lerobot-eval` results directly, walks you through a test on a real arm, and gives one verdict on whether the robot is ready: YES, NOT YET or NO.
 
 One Python file. No packages to install.
