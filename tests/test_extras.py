@@ -378,5 +378,41 @@ for bad, needle in ((("0.9", "0.9"), "the same"), (("1", "0.5"), "between 0 and 
     c, o, e = run("compare-plan", *bad)
     ok(c != 0 and needle in e and "Traceback" not in e, f"compare-plan {bad} gets a short message")
 
+# ---------- 0.7.1: estimates in round numbers, halves rounded up, too few tries for scores ----------
+from fractions import Fraction
+from decimal import Decimal, ROUND_HALF_UP
+ok(hs.pct(45 / 80) == "56.3%" and hs.pct(41 / 80) == "51.3%" and hs.pct(1 / 16) == "6.3%", "a half rounds up, as by hand: 56.25% -> 56.3%")
+ok(hs.pct(0.85) == "85%" and hs.pct(17 / 20) == "85%" and hs.pct(1 / 3) == "33.3%" and hs.pct(2 / 3) == "66.7%", "ordinary rates are unchanged")
+ok(hs.pct(0.999999) != "100%" and hs.pct(0.0000001) != "0%" and hs.pct(1.0) == "100%" and hs.pct(0.0) == "0%", "nothing is rounded to a misleading 100% or 0%")
+for n in range(1, 401):  # every "k of n" up to 400 tries reads as the exact fraction rounded by hand
+    for k in range(n + 1):
+        by_hand = str((Decimal(100 * k) / Decimal(n)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)).rstrip("0").rstrip(".") if Fraction(100 * k, n).denominator != 1 else str(100 * k // n)
+        shown = hs.pct(k / n)[:-1]
+        if (by_hand in ("100", "0")) and 0 < k < n:
+            ok(shown not in ("100", "0"), f"{k} of {n} is not shown as {by_hand}%")
+        else:
+            ok(shown == by_hand, f"{k} of {n}: shown {shown}%, by hand {by_hand}%")
+ok([hs.round_estimate(n) for n in (7, 44, 401, 999, 1000, 1134, 1601, 1605, 12345, 99950)] == [7, 44, 401, 999, 1000, 1130, 1600, 1610, 12300, 100000], "an estimate keeps three figures")
+n56, exact56, _ = hs.tries_to_compare(0.56, 0.51)
+ok(n56 == 1600 and not exact56, f"56% against 51% is an estimate of about 1,600 each, got {n56}")
+ok(hs.tries_to_compare(0.8, 0.5)[:2] == (44, True), "an exact count is not rounded")
+c, o, e = run("compare-plan", "0.56", "0.51")
+ok(c == 0 and "you need about 1,600 tries each (3,200 in all)" in o, f"compare-plan prints the round estimate {o}")
+ok(close(hs.smallest_p(3, 3), 0.1) and close(hs.smallest_p(4, 4), 2 / 70) and close(hs.smallest_p(2, 3), 0.1) and close(hs.smallest_p(5, 5), 2 / 252), "the smallest chance the shuffle test can give")
+ok(hs.tries_each_to_settle(0.95) == 4 and hs.tries_each_to_settle(0.99) == 5 and hs.tries_each_to_settle(0.9) == 4, "fewest tries each for a clean gap to pass")
+for na, nb in ((2, 2), (3, 3), (4, 4), (5, 5), (2, 5), (3, 4), (2, 30)):  # the floor is the real floor: a gap with no overlap gives exactly this p
+    ok(close(hs.permutation_p([10.0 + i for i in range(na)], [float(i) / 10 for i in range(nb)]), hs.smallest_p(na, nb)), f"no overlap, {na} against {nb}, gives the floor")
+few = write("few.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751, 0.758)), ("old", (0.735, 0.728, 0.733))) for v in vs])
+c, o, e = run("scores", few)
+ok(c == 0 and "not sure yet" in o and "With only 3 tries each, even a gap with no overlap shows up 10% of the time by chance," in o and "Run at least 4 tries of each." in o, f"3 against 3 says it can't be settled {o}")
+c, o, e = run("--confidence", "0.99", "scores", few)
+ok(c == 0 and "Run at least 5 tries of each." in o, "at 99% confidence it asks for 5 each")
+more = write("more.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751, 0.758, 0.76)), ("old", (0.735, 0.728, 0.733, 0.73))) for v in vs])
+c, o, e = run("scores", more)
+ok(c == 0 and "new is better than old" in o and "With only" not in o, f"4 against 4 with no overlap passes, and gets no warning {o}")
+uneven = write("uneven.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751)), ("old", (0.735, 0.728, 0.733))) for v in vs])
+c, o, e = run("scores", uneven)
+ok(c == 0 and "With only 2 and 3 tries," in o, f"uneven groups are named as they are {o}")
+
 print(f"steady robot: false drift heads-up at most {100 * worst_alarm:.1f}% of the time (must be at most 5%); 95% -> 60% drop caught {100 * caught / SIMS:.0f}%")
 print(f"All {checks} extras checks passed.")
