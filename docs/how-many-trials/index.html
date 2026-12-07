@@ -20,7 +20,7 @@
 "description":"Trial counts for claiming a robot policy's success rate, success rate ranges for small tests, and how many trials it takes to compare two policies.",
 "author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"},
 "publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
-"datePublished":"2026-12-05","dateModified":"2026-12-05","mainEntityOfPage":"https://howsure.dev/how-many-trials/","image":"https://howsure.dev/og.png"}
+"datePublished":"2026-12-05","dateModified":"2026-12-07","mainEntityOfPage":"https://howsure.dev/how-many-trials/","image":"https://howsure.dev/og.png"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -144,6 +144,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 </table></div>
 <p>With 30 trials each, a policy needs about 80% to clearly beat one at 50%. Smaller gaps need more trials. In the <a href="/#example">ArmnetBench example on the home page</a>, pi0.5 scored 13 of 30 and pi0 scored 10 of 30. If the two were equally good, a gap that big would still show up 59.6% of the time, so those trials can't pick a winner. That isn't proof the two are equal, only that 30 trials each can't tell them apart.</p>
 <p>One thing that helps: run both policies from the same starting positions, with the same seeds. Then you can compare them trial by trial, which often needs fewer trials to spot a real difference.</p>
+<p>Comparing scores across training seeds instead of pass/fail trials? See <a href="/how-many-seeds/">how many seeds you need to compare two RL policies</a>.</p>
 
 <h2>Make every trial count</h2>
 <ul>
