@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many seeds do you need to compare two RL policies? | howsure</title>
+<meta name="description" content="With 3 seeds per method, a permutation test can never give p below 0.05, even when the scores don't overlap. You need at least 4 seeds each, and 5 for p below 0.01.">
+<link rel="canonical" href="https://howsure.dev/how-many-seeds/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/how-many-seeds/">
+<meta property="og:title" content="How many seeds do you need to compare two RL policies?">
+<meta property="og:description" content="With 3 seeds each, p can never go below 0.10. Here's why, and how many seeds you need.">
+<meta property="og:image" content="https://howsure.dev/how-many-seeds/smallest_p.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How many seeds do you need to compare two RL policies?",
+"description":"The smallest p-value a permutation test can give with 2 to 7 seeds per method, and why 3 seeds each can never pass p < 0.05.",
+"author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"},
+"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"datePublished":"2026-12-07","dateModified":"2026-12-07","mainEntityOfPage":"https://howsure.dev/how-many-seeds/","image":"https://howsure.dev/how-many-seeds/smallest_p.png"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/how-many-trials/">Trials guide</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<article>
+<h1>How many seeds do you need to compare two RL policies?</h1>
+<p class="by">Elan Latif, December 2026</p>
+
+<div class="short">
+  <p><strong>Short answer:</strong> with 3 seeds per method, a permutation test can never give p below 0.05, however big the gap. Even if every score of one method beats every score of the other, the best you can get is p = 0.10. You need at least 4 seeds each to get under 0.05, and 5 each to get under 0.01.</p>
+  <p class="muted">These are the best cases, when the two groups don't overlap at all. Real results with any overlap need more seeds.</p>
+</div>
+
+<h2>Why 3 seeds can't do it</h2>
+<p>A permutation test asks: if the two methods were equally good, how often would shuffling the labels give a gap at least this big? With 3 seeds each you have 6 scores, and there are only 20 ways to split 6 scores into two groups of 3.</p>
+<p>When the groups don't overlap, the real split is the most extreme one. But so is its mirror, with the labels swapped, because a two-sided test counts a big gap in either direction. That's 2 of the 20 splits, so p = 2/20 = 0.10. No result from 3 seeds each can do better.</p>
+
+<figure class="fig">
+  <img src="/how-many-seeds/smallest_p.png" width="1600" height="1000" alt="Bar chart of the smallest possible permutation test p-value by seeds per method: 2 seeds 0.333, 3 seeds 0.100, 4 seeds 0.029, 5 seeds 0.0079, 6 seeds 0.0022. Only 4 or more seeds fall below the p = 0.05 line.">
+  <figcaption>Log scale. The grey bars can never pass 0.05, whatever the scores are.</figcaption>
+</figure>
+
+<h2>The smallest p you can get</h2>
+<p>With the same number of seeds for each method, the smallest possible p is 2 divided by the number of ways to split the scores:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Seeds per method</th><th>Ways to split</th><th>Smallest possible p</th></tr></thead>
+  <tbody>
+    <tr><td>2</td><td>6</td><td>0.33</td></tr>
+    <tr><td>3</td><td>20</td><td>0.10</td></tr>
+    <tr><td>4</td><td>70</td><td class="hi">0.029</td></tr>
+    <tr><td>5</td><td>252</td><td class="hi">0.008</td></tr>
+    <tr><td>6</td><td>924</td><td>0.002</td></tr>
+    <tr><td>7</td><td>3,432</td><td>0.0006</td></tr>
+  </tbody>
+</table></div>
+<p>So for a claim at the usual 95% level, 4 seeds each is the floor. For 99%, it's 5 each. With uneven groups the best case is 1 divided by the number of splits, if the scores happen to fall that way: 3 seeds against 4 can reach about 0.029.</p>
+
+<h2>What about a t-test?</h2>
+<p>A t-test can give a much smaller p from 3 seeds each, because it doesn't count splits. Instead it assumes the scores for each method follow a bell curve. With 3 points you can't check that, and RL scores often aren't bell shaped: one seed can collapse while the others do well. So a tiny t-test p from 3 seeds rests on an assumption the data can't support.</p>
+<p>That doesn't mean a 3-seed result is wrong. It means 3 seeds can't settle it on their own. If the gap is real, more seeds will show it.</p>
+
+<h2>What to do instead</h2>
+<ul>
+  <li><strong>Plan for 5 seeds or more per method</strong> if you want to make a claim. 10 is better if seeds are cheap.</li>
+  <li><strong>Use fresh seeds for the final comparison.</strong> If you picked the best settings by looking at certain seeds, test on new ones.</li>
+  <li><strong>Report the spread, not just the average.</strong> Show every seed's score, or a range. A table of averages hides a collapsed run.</li>
+  <li><strong>Across many tasks, look at interval estimates.</strong> <a href="https://arxiv.org/abs/2108.13264">Agarwal et al., "Deep Reinforcement Learning at the Edge of the Statistical Precipice"</a> covers this, and comes with the rliable library.</li>
+</ul>
+
+<h2>Check your own seeds</h2>
+<p>Put one row per seed in a CSV with a <code>policy</code> column and a <code>score</code> column, then drop it into the <a href="/tool/#scores">Scores tab of the online tool</a>. It runs the permutation test and tells you if you have too few seeds to settle it. Or run howsure yourself, one Python file with nothing to install:</p>
+<pre><code><span class="c"># one row per seed: policy,score</span>
+python3 howsure.py scores my_seeds.csv</code></pre>
+<p>With 3 seeds each it says: <em>"With only 3 tries each, even a gap with no overlap shows up 10% of the time by chance, so this test can't settle it. Run at least 4 tries of each."</em> <a href="https://github.com/elanklatif-boop/howsure">Get it on GitHub</a></p>
+<p class="muted">For pass/fail robot trials instead of scores, see <a href="/how-many-trials/">how many trials you need to trust a robot policy</a>.</p>
+</article>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by Elan Latif in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
