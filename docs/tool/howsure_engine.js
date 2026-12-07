@@ -3,7 +3,7 @@
 // Nothing here sends data anywhere: files are read and hashed on the visitor's own computer.
 "use strict";
 const HS = (() => {
-  const VERSION = "0.7.0";
+  const VERSION = "0.7.1";
   const SHIP_CSS = "\n:root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666;\n        --band:#2f6fd0; --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d; }\n@media (prefers-color-scheme: dark) { :root { --surface:#191919; --panel:#232323; --line:#3a3a3a;\n        --text:#efefef; --muted:#9c9c9c; --band:#6ea0ee; } }\n@media print { :root { --surface:#ffffff; --panel:#f6f6f4; --line:#deded9; --text:#191919; --muted:#666666; --band:#2f6fd0; } }\n* { box-sizing: border-box; }\nbody { margin:0; background:var(--surface); color:var(--text);\n       font: 15px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nmain { max-width: 760px; margin: 0 auto; padding: 28px 24px 20px; }\nh1 { font-size: 22px; margin: 0 0 2px; }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }\n.meta { color: var(--muted); font-size: 13px; }\n.verdict { display:flex; gap:16px; align-items:center; margin-top:18px; padding:16px 18px;\n           background:var(--panel); border-left:8px solid var(--status); border-radius:6px; }\n.badge { flex:none; width:52px; height:52px; border-radius:50%; background:var(--status);\n         color:var(--onstatus); font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; }\n.verdict b { display:block; font-size:34px; line-height:1.1; }\n.verdict span { display:block; margin-top:4px; }\n.tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; }\n.tile { background:var(--panel); border-radius:6px; padding:12px 14px; }\n.tile small { display:block; color:var(--muted); font-size:12px; }\n.tile strong { display:block; font-size:26px; line-height:1.2; }\nsvg { display:block; width:100%; height:auto; margin-top:12px; }\nsvg text { fill: var(--text); font: 13px system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\nsvg .quiet { fill: var(--muted); }\ntable { width:100%; border-collapse:collapse; font-size:14px; }\nth { text-align:left; vertical-align:bottom; font-weight:600; color:var(--muted); font-size:12px; padding:4px 18px 4px 0; border-bottom:1px solid var(--line); }\ntd { padding:5px 18px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; }\ntd.num, th.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }\nul { margin:0; padding-left:20px; }\nh1 { overflow-wrap: anywhere; } td, li, .meta, .verdict span { overflow-wrap: break-word; }\n.pair { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }\n.pair section { min-width:0; } .pair th.num { white-space:normal; } .pair td:last-child, .pair th:last-child { padding-right:0; }\n@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } td.num, th.num { white-space: normal; }\n  .verdict { flex-direction: column; align-items: flex-start; } .verdict b { font-size: 28px; } }\n.note { color:var(--muted); font-size:13px; margin:6px 0 0; }\n.note b { color:var(--text); }\nfooter { margin-top:22px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }\nfooter b { color:var(--text); }\n.audit { margin-top:6px; overflow-wrap:anywhere; }\n.audit code { font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }\n@page { margin: 11mm; }\n@media print {\n  body { font-size: 12px; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n  main { padding: 0; max-width: none; }\n  h1 { font-size: 19px; } h2 { margin: 8px 0 3px; }\n  .verdict { margin-top: 10px; padding: 10px 14px; } .verdict b { font-size: 27px; }\n  .badge { width: 42px; height: 42px; font-size: 23px; }\n  .tile { padding: 8px 12px; } .tile strong { font-size: 21px; }\n  svg { margin-top: 4px; max-width: 470px; } table { font-size: 12.5px; } td { padding: 2px 10px 2px 0; }\n  .note { font-size: 11.5px; margin-top: 3px; } footer { margin-top: 9px; padding-top: 6px; font-size: 10.5px; line-height: 1.3; }\n  .audit { margin-top: 3px; }\n  .pair { grid-template-columns: 1fr 1fr; }\n  .verdict, .tiles, table, ul, footer { break-inside: avoid; }\n}\n";
   const DISCLAIMER = "Tested under these conditions only. This is evidence about reliability, not a safety certification.";
 
@@ -24,6 +24,16 @@ const HS = (() => {
     if (d >= 0) num *= 10n ** BigInt(d); else den *= 10n ** BigInt(-d);
     const q = num / den, twice = 2n * (num % den);
     return twice > den || (twice === den && (q & 1n)) ? q + 1n : q;
+  }
+  function fixedUp(v, d) { // v with d decimals, a half rounded up after the same tiny nudge as howsure.py: 56.25 -> "56.3"
+    const [m, e] = decompose(v + 1e-9);
+    let num = m, den = 1n;
+    if (e >= 0) num <<= BigInt(e); else den <<= BigInt(-e);
+    num *= 10n ** BigInt(d);
+    const q = num / den;
+    let t = (2n * (num % den) >= den ? q + 1n : q).toString();
+    if (d > 0) { t = t.padStart(d + 1, "0"); t = t.slice(0, -d) + "." + t.slice(-d); }
+    return t;
   }
   function fixed(v, d) { // f"{v:.{d}f}"
     let t = scaled(Math.abs(v), d).toString();
@@ -61,7 +71,7 @@ const HS = (() => {
   function pct(x) {
     let text;
     for (const d of [1, 2, 3, 4, 5, 6]) {
-      text = strip0(fixed(100 * x, d));
+      text = strip0(fixedUp(100 * x, d));
       if (!((text === "100" && x < 1) || (text === "0" && x > 0))) break;
     }
     return text + "%";
@@ -380,6 +390,10 @@ const HS = (() => {
     return found;
   }
   const EXACT_COMPARE_LIMIT = 400;
+  function roundEstimate(n) { // an estimate keeps three figures: 1,601 -> 1,600
+    const step = 10 ** Math.max(0, String(n).length - 3);
+    return Math.floor((n + Math.floor(step / 2)) / step) * step;
+  }
   function triesToCompare(rateA, rateB, conf = 0.95, chance = 0.8) { // [tries each, exact?, the chance at that many]
     for (const rate of [rateA, rateB]) if (!(rate > 0 && rate < 1)) throw new Error("Each rate needs to be between 0% and 100%, like 80 (use 99 for a robot that almost never fails).");
     if (!(chance >= 0.5 && chance < 1)) throw new Error("The chance of finding the gap needs to be between 50% and 100%.");
@@ -388,13 +402,13 @@ const HS = (() => {
     const za = invNorm(0.5 + conf / 2), zb = invNorm(chance);
     const rough = ((za * Math.sqrt(2 * mid * (1 - mid)) + zb * Math.sqrt(better * (1 - better) + worse * (1 - worse))) / gap) ** 2;
     const guess = rough / 4 * (1 + Math.sqrt(1 + 4 / (rough * gap))) ** 2;
-    if (guess > EXACT_COMPARE_LIMIT) return [Math.ceil(guess), false, chance];
+    if (guess > EXACT_COMPARE_LIMIT) return [roundEstimate(Math.ceil(guess)), false, chance];
     const seen = new Map();
     const power = n => { if (!seen.has(n)) seen.set(n, n >= 2 ? chanceToTell(n, better, worse, conf) : 0); return seen.get(n); };
     let high = Math.max(2, Math.ceil(guess));
     while (power(high) < chance) {
       high = Math.ceil(high * 1.25) + 1;
-      if (high > 2 * EXACT_COMPARE_LIMIT) return [Math.ceil(guess), false, chance];
+      if (high > 2 * EXACT_COMPARE_LIMIT) return [roundEstimate(Math.ceil(guess)), false, chance];
     }
     let low = Math.floor(high / 2);
     while (low >= 2 && power(low) >= chance) { high = low; low = Math.floor(low / 2); }
@@ -1022,6 +1036,10 @@ const HS = (() => {
     for (let r = 0; r < resamples; r++) if (gap(pySum(rng.sample(pooled, na))) >= observed - tol) hits++;
     return (hits + 1) / (resamples + 1);
   }
+  function smallestP(na, nb) { // the smallest chance the shuffle test can ever give
+    return (na === nb ? 2 : 1) / Number(comb(na + nb, na));
+  }
+  function triesEachToSettle(conf) { let n = 2; while (smallestP(n, n) >= 1 - conf) n++; return n; }
   function num(x) { // a readable number: 12.35, 0.0123, 1,250
     if (Math.abs(x) >= 1000) return fixed(x, 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     if (Math.abs(x) >= 1 || x === 0) return strip0(fixed(x, 2));
@@ -1049,6 +1067,12 @@ const HS = (() => {
         `   ${gapLine(p, 1 - conf, "they were equally good", "a gap in averages this big")}`);
       if (p < 1 - conf) { verdict = `${a} is better than ${b}.`; out.push(`   Verdict: ${verdict}`); }
       else { verdict = `not sure yet. ${a} and ${b} could be equally good. Run more tries.`; out.push(`   Verdict: ${verdict}`); }
+      const floor = smallestP(xa.length, xb.length);
+      if (floor >= 1 - conf) {
+        const have = xa.length === xb.length ? `${xa.length} tries each` : `${xa.length} and ${xb.length} tries`;
+        out.push(`   With only ${have}, even a gap with no overlap shows up ${pct(floor)} of the time by chance,`,
+          `   so this test can't settle it. Run at least ${triesEachToSettle(conf)} tries of each.`);
+      }
     }
     return { lines: out, verdict, total };
   }
@@ -1477,7 +1501,7 @@ const HS = (() => {
     atLeast, atMost, judge, claimVerdict, planWords, about, easierPlan, passChanceLine, gapRange, matchedGapRange, points, gapSizeLine, separator, fisherCutoffs, binomialWeights, chanceToTell, triesToCompare, cmdComparePlan, luck, howOften, gapLine, cmdRange, cmdNeed, cmdCompare, cmdMatched,
     chanceToPass, csvRecords, dictRows, readRows, splitReasons, countReasons, inRunOrder, driftCheck, driftLine, countRare, parseRare,
     shipFacts, shipPage, shipCommand, ship, shipLerobot, shQuote, esc, DISCLAIMER,
-    PyRandom, readScores, averageRange, differenceRange, permutationP, num, cmdScores, readLerobot, matchBySeed, cmdLerobot, lerobotRows,
+    PyRandom, readScores, averageRange, differenceRange, permutationP, num, cmdScores, smallestP, triesEachToSettle, roundEstimate, fixedUp, readLerobot, matchBySeed, cmdLerobot, lerobotRows,
     REASONS, PLAN_FIELDS, SPOT_GROUPS, parseList, resolveSpots, makePlan, planLines, planCsv, readPlan, lgamma, lowerTail, settledAnyTime,
     earlyStopConfidence, testStatus, planIsLost, reasonFromAnswer, testNext, testUndo, testHeadsUp, testSummary, simulateTest };
 })();

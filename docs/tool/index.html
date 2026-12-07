@@ -674,7 +674,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     let r;
     try { r = HS.cmdComparePlan(a, b, conf()); } catch (e) { fail("q", e.message); return; }
     fail("q", "");
-    $("qWord").textContent = `${r.n.toLocaleString()} TRIES EACH`;
+    $("qWord").textContent = `${r.exact ? "" : "ABOUT "}${r.n.toLocaleString()} TRIES EACH`;
     $("qWhy").textContent = `to tell ${HS.pct(Math.max(a, b))} from ${HS.pct(Math.min(a, b))}, finding the gap about 80% of the time (${HS.pct(conf())} confidence).` +
       (r.exact ? "" : " Over 400 tries each, this is the textbook estimate, not an exact count.");
     $("qRows").innerHTML = r.rows.map(([size, chance]) => `<tr><td>${size.toLocaleString()}</td><td class="n">${chance}</td></tr>`).join("");
