@@ -39,6 +39,14 @@ What it answers:
         "Is checkpoint A really better than checkpoint B?"
         If both runs used the same seeds, episodes are matched one to one (a sharper test).
 
+    python howsure.py lebox runs/1
+        "My LeBox test bench ran a policy. What do the results really say?"
+        Reads the results.jsonl that LeBox saves. Success with ranges, why episodes failed,
+        how far multi-step tasks got, whether the robot changed during the session.
+    python howsure.py lebox runs/policy_a runs/policy_b --target 0.9
+        "Is policy A really better, and which tasks can I stop running?"
+        Episodes from the same planned start are matched one to one.
+
     python howsure.py ship runs.csv --target 0.9
         "Is this robot ready to ship?" One clear verdict: YES, NOT YET or NO.
         Also writes a one-page report (ship_report.html) you can print or hand to someone.
@@ -68,7 +76,7 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import NormalDist
 
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 
 
 def z_for(confidence):
@@ -1201,6 +1209,315 @@ def cmd_lerobot(args):
         print("To check one checkpoint against another: python howsure.py lerobot run_a run_b")
 
 
+# ---------------------------------------------------------------- lebox
+
+LEBOX_KEY = ("suite", "version", "level", "group", "code", "episode", "seed")
+LEBOX_PATH_FILLER = {"pretrained_model", "last", "checkpoints", "checkpoint", "model", "."}
+
+
+def read_lebox(path):
+    """
+    Read the results.jsonl that a LeBox session writes (one JSON object per episode, in the
+    order they were run). `path` is that file or the folder holding it.
+    Returns a list of dicts: policy, task, key, ok, outcome, aborted, reason, steps_total, steps_done.
+    """
+    source = os.path.join(path, "results.jsonl") if os.path.isdir(path) else path
+    episodes = []
+    with open(source, encoding="utf-8") as f:
+        for line_no, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+                result = rec["result"]
+                ok = result["success"]
+            except (ValueError, KeyError, TypeError):
+                raise ValueError(f"{source}, line {line_no}: not a LeBox result (needs a \"result\" with \"success\")") from None
+            if not isinstance(ok, bool):
+                raise ValueError(f"{source}, line {line_no}: \"success\" must be true or false")
+            outcome = str(result.get("outcome") or ("success" if ok else "failed"))
+            key = tuple(rec.get(k) for k in LEBOX_KEY)
+            episodes.append({
+                "policy": rec.get("policy"),
+                "task": " ".join(str(x) for x in (rec.get("level"), rec.get("code") or rec.get("task") or result.get("task") or "task") if x),
+                "key": key if any(k is not None for k in key[2:]) else None,
+                "ok": ok,
+                "outcome": outcome,
+                "aborted": outcome == "aborted",
+                "reason": result.get("abort_reason"),
+                "steps_total": int(result.get("steps_total") or 1),
+                "steps_done": int(result.get("steps_completed") or (1 if ok else 0)),
+            })
+    if not episodes:
+        raise ValueError(f"{source} has no episodes in it")
+    return episodes
+
+
+def lebox_labels(names):
+    """Short names for policies: the last part of a checkpoint path that tells them apart."""
+    parts = {n: [p for p in str(n).replace("\\", "/").split("/") if p and p not in LEBOX_PATH_FILLER] or [str(n)] for n in names}
+    for depth in range(1, 1 + max(len(p) for p in parts.values())):
+        labels = {n: "/".join(p[-depth:]) for n, p in parts.items()}
+        if len(set(labels.values())) == len(labels):
+            return labels
+    return {n: str(n) for n in names}
+
+
+def lebox_groups(paths):
+    """Episodes per policy. Uses the policy saved in each line, else the folder the file came from."""
+    groups = {}
+    folder = {p: os.path.basename(os.path.abspath(p if os.path.isdir(p) else os.path.dirname(p) or ".")) for p in paths}
+    if len(set(folder.values())) < len(folder):
+        folder = {p: p for p in paths}
+    for p in paths:
+        for e in read_lebox(p):
+            groups.setdefault(e["policy"] if e["policy"] is not None else folder[p], []).append(e)
+    labels = lebox_labels(list(groups))
+    return {labels[k]: v for k, v in groups.items()}
+
+
+def lebox_pairs(a, b):
+    """Episodes both policies ran from the same planned start (same task, episode number and seed)."""
+    def keyed(eps):
+        out = {}
+        for e in eps:
+            if e["key"] is None or e["key"] in out:
+                return None
+            out[e["key"]] = e["ok"]
+        return out
+    ka, kb = keyed(a), keyed(b)
+    if ka is None or kb is None:
+        return []
+    return [(ka[k], kb[k]) for k in sorted(ka.keys() & kb.keys(), key=str)]
+
+
+def step_chain(eps):
+    """
+    How far episodes got in tasks with more than one step. For step i: of the episodes that
+    finished every step before it, how many finished step i too. Returns [(i, got, tried)].
+    """
+    multi = [e for e in eps if e["steps_total"] > 1]
+    chain = []
+    for i in range(1, max((e["steps_total"] for e in multi), default=0) + 1):
+        tried = [e for e in multi if e["steps_total"] >= i and e["steps_done"] >= i - 1]
+        if tried:
+            chain.append((i, sum(e["steps_done"] >= i for e in tried), len(tried)))
+    return chain
+
+
+def task_drift(eps):
+    """
+    Early against late in a session, each task compared only with itself. A LeBox suite runs its
+    tasks in the same order every time, so a plain first-half / second-half split would mix up
+    "the robot changed" with "the hard tasks come last". Here each task's k-th episode in its first
+    half is paired with its k-th episode in its second half, and the pairs go through the matched test.
+    Returns None when there are too few pairs, else (early_ok, late_ok, pairs, only_early, only_late, p).
+    """
+    by_task = {}
+    for e in eps:
+        by_task.setdefault(e["task"], []).append(e["ok"])
+    pairs = []
+    for outs in by_task.values():
+        half = len(outs) // 2
+        pairs += list(zip(outs[:half], outs[len(outs) - half:]))
+    if 2 * len(pairs) < DRIFT_MIN_TRIES:
+        return None
+    only_early = sum(x and not y for x, y in pairs)
+    only_late = sum(y and not x for x, y in pairs)
+    return (sum(x for x, _ in pairs), sum(y for _, y in pairs), len(pairs), only_early, only_late,
+            matched_luck(only_early, only_late))
+
+
+def clean_tries_to_settle(s, f, target, confidence, most=2000):
+    """How many more successes in a row would let the any-time rule say YES (None if over `most`)."""
+    for extra in range(max(0, MIN_TRIES_TO_SETTLE - s - f), most + 1):
+        if settled_any_time(s + extra, f, target, confidence) == "YES":
+            return extra
+    return None
+
+
+def cmd_lebox(args):
+    conf = args.confidence
+    if len(set(args.results)) != len(args.results):
+        raise ValueError("the same results file is listed twice")
+    groups = lebox_groups(args.results)
+    counted = {}
+    aborted = {}
+    for name, eps in groups.items():
+        aborted[name] = [e for e in eps if e["aborted"]]
+        counted[name] = eps if args.count_aborted else [e for e in eps if not e["aborted"]]
+        if not counted[name]:
+            raise ValueError(f"every episode of {name} was aborted, so there is nothing to score")
+
+    def score(eps):
+        return sum(e["ok"] for e in eps), len(eps)
+
+    ranked = sorted(counted, key=lambda n: score(counted[n])[0] / score(counted[n])[1], reverse=True)
+    width = max(len(n) for n in ranked)
+    multi = len(ranked) > 1
+    total = sum(len(e) for e in counted.values())
+    tasks = {e["task"] for eps in counted.values() for e in eps}
+    print(f"LEBOX RESULTS: {' vs '.join(ranked) if multi else ranked[0]}  "
+          f"({total} episodes, {len(tasks)} task{'s' if len(tasks) != 1 else ''}, {pct(conf)} confidence)")
+    n_aborted = sum(len(a) for a in aborted.values())
+    if n_aborted:
+        why = sorted({str(e["reason"]) for a in aborted.values() for e in a if e["reason"]})
+        if args.count_aborted:
+            print(f"   {n_aborted} aborted episode(s) are counted as failures (--count-aborted).")
+        else:
+            print(f"   {n_aborted} aborted episode(s) are left out: they were stopped from outside, not scored."
+                  f"{' (' + '; '.join(why[:3]) + ')' if why else ''}")
+            print("   LeBox's own report counts them, so its totals can differ. Add --count-aborted to count them as failures.")
+    print()
+
+    print("1. Success" + (" per policy" if multi else ""))
+    for name in ranked:
+        s, n = score(counted[name])
+        lo, hi = success_range(s, n, conf)
+        flag = "  <- under 20 episodes, treat with care" if n < 20 else ""
+        label = f"{name:<{width}}  " if multi else ""
+        print(f"   {label}{s:>4} of {n:<4} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}{flag}")
+    section = 2
+
+    if multi:
+        a, b = ranked[0], ranked[1]
+        (a_s, a_n), (b_s, b_n) = score(counted[a]), score(counted[b])
+        pairs = lebox_pairs(counted[a], counted[b])
+        unmatched = fisher_two_sided(a_s, a_n, b_s, b_n)
+        print()
+        print(f"{section}. Is {a} really better than {b}?")
+        section += 1
+        if len(pairs) >= 10:
+            only_a = sum(x and not y for x, y in pairs)
+            only_b = sum(y and not x for x, y in pairs)
+            p = matched_luck(only_a, only_b)
+            print(f"   {len(pairs)} episodes started from the same planned position for both, so each is compared with its twin.")
+            print(f"   Both succeeded: {sum(x and y for x, y in pairs)}    Both failed: {sum(not x and not y for x, y in pairs)}")
+            print(f"   Only {a} succeeded: {only_a}    Only {b} succeeded: {only_b}")
+            print(f"   {gap_line(p, 1 - conf)}  (matched episodes)")
+            print(f"   Ignoring the matching, p would be {luck(unmatched, 1 - conf)}.")
+            if len(pairs) < min(a_n, b_n):
+                print(f"   (Only the {len(pairs)} episodes both ran are matched; the rest are left out of this test.)")
+        else:
+            p = unmatched
+            print(f"   {gap_line(p, 1 - conf)}")
+            print("   (The two runs don't share planned starts, so episodes can't be matched one to one."
+                  if not pairs else f"   (Only {len(pairs)} episodes share a planned start, too few to match.")
+            print("    Run both policies through the same suite and seed and the test gets sharper.)")
+        if a_s / a_n == b_s / b_n:
+            print(f"   Verdict: no gap at all. {a} and {b} scored the same.")
+        elif p < 1 - conf:
+            print(f"   Verdict: {a} is better than {b}.")
+        else:
+            print(f"   Verdict: not sure yet. {a} and {b} could be equally good. Run more episodes.")
+        if len(ranked) > 2:
+            print(f"   ({len(ranked) - 2} more policies are in the file; only the top two are compared here.)")
+
+    print()
+    print(f"{section}. Why episodes failed  (LeBox's own outcome, read from the encoders, not judged by a person)")
+    section += 1
+    for name in ranked:
+        fails = [e for e in counted[name] if not e["ok"]]
+        if multi:
+            print(f"   {name}:")
+        if not fails:
+            print("      no failures" if multi else "   no failures")
+            continue
+        counts = {}
+        for e in fails:
+            counts[e["outcome"]] = counts.get(e["outcome"], 0) + 1
+        ow = max(len(o) for o in counts)
+        for outcome, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            lo, hi = success_range(c, len(fails), conf)
+            print(f"   {'   ' if multi else ''}{outcome:<{ow}}  {c:>3} of {len(fails)} failures = {pct(c / len(fails)):>6}   probably {pct(lo)} to {pct(hi)}")
+    if any(e["outcome"] == "late" for eps in counted.values() for e in eps if not e["ok"]):
+        print("   ('late' means the goal was reached after the time limit. LeBox scores it as a failure, and so does this.)")
+
+    chains = {name: step_chain(counted[name]) for name in ranked}
+    if any(len(c) > 1 for c in chains.values()):
+        print()
+        print(f"{section}. How far episodes got  (tasks with more than one step)")
+        section += 1
+        for name in ranked:
+            chain = chains[name]
+            if len(chain) < 2:
+                continue
+            if multi:
+                print(f"   {name}:")
+            worst = min(chain, key=lambda c: (c[1] / c[2], -c[2]))
+            for i, got, tried in chain:
+                lo, hi = success_range(got, tried, conf)
+                mark = "  <- weakest step" if (i, got, tried) == worst and got < tried else ""
+                before = "started" if i == 1 else f"finished step {i - 1}"
+                print(f"   {'   ' if multi else ''}step {i}: {got:>3} of {tried:<3} that {before} = {pct(got / tried):>6}   probably {pct(lo)} to {pct(hi)}{mark}")
+        print("   (Each step counts only the episodes that got that far, so a weak late step isn't hidden by early failures.)")
+
+    print()
+    print(f"{section}. Did the robot change during the session?  (early vs late, each task compared with itself)")
+    section += 1
+    for name in ranked:
+        d = task_drift(counted[name])
+        label = f"{name}: " if multi else ""
+        if d is None:
+            print(f"   {label}too few repeats of the same tasks to check (need {DRIFT_MIN_TRIES // 2} pairs).")
+            continue
+        early, late, n, only_early, only_late, p = d
+        halves = f"early {early} of {n}, late {late} of {n}"
+        if p < 1 - conf:
+            way = "dropped" if late < early else "rose"
+            print(f"   {label}HEADS UP. Success {way} later in the session ({halves}). "
+                  f"If nothing had changed, a split this lopsided would show up {how_often(p)} of the time (p = {luck(p)}).")
+            print(f"   {' ' * len(label)}Check the servos (heat), the gripper and the box before trusting the numbers above.")
+        else:
+            print(f"   {label}No sign of a change ({halves}; p = {luck(p)}). It only catches a clear change.")
+
+    if args.target is not None:
+        t = args.target
+        if not 0 < t < 1:
+            raise ValueError("--target must be between 0 and 1, e.g. 0.9")
+        print()
+        print(f"{section}. Can you stop?  Target {pct(t)} per task, checked after every episode ({pct(conf)} confidence)")
+        print("   This rule is built for checking as you go, so you can stop the moment a task is settled")
+        print("   without making a lucky YES more likely. Each task is judged on its own episodes.")
+        for name in ranked:
+            by_task = {}
+            for e in counted[name]:
+                by_task.setdefault(e["task"], []).append(e["ok"])
+            done, below, open_ = [], [], []
+            for task, outs in by_task.items():
+                s = sum(outs)
+                f = len(outs) - s
+                v = settled_any_time(s, f, t, conf) if len(outs) >= MIN_TRIES_TO_SETTLE else None
+                (done if v == "YES" else below if v == "NO" else open_).append((task, s, len(outs)))
+            if multi:
+                print(f"   {name}:")
+            ind = "      " if multi else "   "
+            s_all, n_all = score(counted[name])
+            print(f"{ind}Whole session, if its length was fixed before starting: {claim_verdict(s_all, n_all, t, conf)}")
+            print(f"{ind}settled YES (clears {pct(t)}): {len(done)} task(s)    settled NO (below it): {len(below)}    keep going: {len(open_)}")
+            for task, s, n in sorted(below, key=lambda x: x[1] / x[2])[:5]:
+                print(f"{ind}   below: {task}  {s} of {n}")
+            rows = []
+            for task, s, n in open_:
+                more = clean_tries_to_settle(s, n - s, t, conf)
+                rows.append((more if more is not None else 10**9, task, s, n))
+            rows.sort(key=lambda r: (r[0], r[1]))
+            for more, task, s, n in rows[: 5 if not args.all_tasks else len(rows)]:
+                need = f"at least {more} more successes in a row to settle YES" if more < 10**9 else "far from the target: it can't reach YES soon"
+                print(f"{ind}   keep going: {task}  {s} of {n}, {need}")
+            if len(rows) > 5 and not args.all_tasks:
+                print(f"{ind}   ... and {len(rows) - 5} more. Add --all-tasks to see them.")
+        print(f"   (A task needs at least {MIN_TRIES_TO_SETTLE} episodes before it can settle. Per-task numbers assume")
+        print("    each episode of a task had the same chance; the drift check above is there to catch when it didn't.)")
+
+    print()
+    if not multi:
+        print("To compare two policies: python howsure.py lebox runs/policy_a runs/policy_b")
+    if args.target is None:
+        print("To see which tasks are settled and which need more episodes, add --target 0.9 (or your own target).")
+
+
+
 def pct_floor(x, keep_at_least=None):
     """
     Round a lower bound DOWN so the page never promises more than the maths does.
@@ -2130,6 +2447,13 @@ def main():
     lr.add_argument("--target", type=float, help="also check if you can claim this success rate, e.g. 0.9")
     lr.add_argument("--all-tasks", action="store_true", help="list every task instead of the first 15")
     lr.set_defaults(func=cmd_lerobot)
+
+    lb = sub.add_parser("lebox", help="read the results.jsonl a LeBox session writes (one policy, or compare two)")
+    lb.add_argument("results", nargs="+", help="a LeBox output folder (holding results.jsonl), or the results.jsonl file")
+    lb.add_argument("--target", type=float, help="also say which tasks are settled at this success rate, e.g. 0.9")
+    lb.add_argument("--count-aborted", action="store_true", help="count aborted episodes as failures instead of leaving them out")
+    lb.add_argument("--all-tasks", action="store_true", help="list every unsettled task instead of the first 5")
+    lb.set_defaults(func=cmd_lebox)
 
     sh = sub.add_parser("ship", help="one verdict: is this robot ready to ship? (YES, NOT YET or NO)")
     sh.add_argument("file", help="CSV with columns brain, success, reason (like report), or a lerobot-eval folder")
