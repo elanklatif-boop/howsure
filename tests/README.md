@@ -16,6 +16,7 @@ It takes about five minutes. howsure itself needs no packages; scipy and statsmo
 | `test_plan.py` | test plans, and that a plan's pass rule matches the report's verdict |
 | `test_edges.py` | odd inputs get a short message, never a crash or a nonsense number |
 | `test_lerobot.py` | reading `lerobot-eval` results in all three layouts, matching by seed, exact McNemar against scipy and statsmodels |
+| `test_lebox.py` | reading LeBox `results.jsonl`, matching on planned starts, the same Wilson range as LeBox's own, outcomes and steps, drift that a fixed task order can't fake, the stop check |
 | `test_ship.py` | the exact bounds against scipy, the YES / NOT YET / NO verdict, and that the page never shows a number that contradicts it |
 | `test_helper.py` | the stopping rule: simulated robots are checked after every try, and wrong answers must stay at or under 5% |
 | `test_extras.py` | several failure reasons in one try, the drift check against scipy (and how often it raises a false alarm), and the audit line and file fingerprint on the ship page |
