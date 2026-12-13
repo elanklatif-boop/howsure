@@ -8,9 +8,20 @@
 
 One Python file. No packages to install.
 
-![Success rates with 95% ranges for 7 robot policies on 255 real SO-101 stacking runs](docs/success_ranges.png)
+![Success rates with 95% ranges for 7 robot policies on 255 real SO-101 stacking runs](https://howsure.dev/success_ranges.png)
 
 ## Get started
+
+With pip (Python 3.8 or newer):
+
+```
+pip install howsure
+howsure range 17 20
+```
+
+After a pip install, type `howsure` wherever this page says `python howsure.py`.
+
+Or with nothing installed but Python:
 
 1. Install Python 3.8 or newer from [python.org](https://www.python.org/downloads/) (most Macs and Linux machines already have it).
 2. Click the green **Code** button at the top of this page, then **Download ZIP**, and unzip it. Or: `git clone https://github.com/elanklatif-boop/howsure`
@@ -230,7 +241,7 @@ Why:     The true success rate is at least 89.8% and at most 99.5% (each with 95
 
 It also writes `ship_report.html`, one page you can open in a browser, print or hand to someone:
 
-![One-page ship report: verdict NOT YET, measured 96.7%, true rate at least 89.8% and at most 99.5%, against a 90% target](docs/ship_report.png)
+![One-page ship report: verdict NOT YET, measured 96.7%, true rate at least 89.8% and at most 99.5%, against a 90% target](https://howsure.dev/ship_report.png)
 
 - It takes the same file as `report`, or a `lerobot-eval` folder. If the file has several brains, pick one with `--brain NAME`.
 - `--rare collision` puts an upper limit on how often a rare failure could really happen, even if you saw it once or never. `--rare collision=5%` (or `collision=0.05`) makes "at most 5% of tries" part of the verdict. For a true count, give the file a `collision` column with 1 or 0 for every try. Without one, howsure counts from the failure reasons, which only catch it when someone wrote it down for a failed try. That can undercount, so a limit counted this way can come out NO or NOT YET but never YES: missing records are not proof it didn't happen.
