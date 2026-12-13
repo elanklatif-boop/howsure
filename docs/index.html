@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://howsure.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="58 of 60 tries shown as dots, a range bar from 89.8% to 99.5% and the verdict NOT YET.">
+<meta property="og:image:alt" content="58 of 60 tries shown as dots and the verdict NOT YET: the real rate could be as low as 89.8%.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"howsure",
@@ -78,6 +78,7 @@ h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -
   padding: .3rem .2rem; border: 0; border-bottom: 2px solid var(--worked); background: var(--code); border-radius: 6px 6px 0 0;
   -moz-appearance: textfield; }
 .ask input#target { width: 4.6ch; }
+.ask .opt { color: var(--slate); font-size: .95rem; }
 .ask input::-webkit-outer-spin-button, .ask input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .hint { color: var(--slate); font-size: .95rem; margin: 0 0 1.5rem; }
 .stale { opacity: .35; }
@@ -117,6 +118,8 @@ h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -
 .verdict.oops .tape { background: var(--rule); }
 .verdict.oops b { display: none; }
 .verdict.oops span { color: var(--ink); }
+.verdict.plain .tape { background: var(--rule); }
+.verdict.plain b { display: none; }
 
 h2 { font-size: 1.6rem; letter-spacing: -0.015em; line-height: 1.2; margin: 0 0 1.25rem; }
 section { padding-top: 2.75rem; margin-top: 2.75rem; border-top: 1px solid var(--rule); }
@@ -180,14 +183,14 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 </header>
 
 <h1>Your robot passed 58 of 60 tests. Can you claim 90%?</h1>
-<p class="lead"><strong>Not yet.</strong> With 60 tries, the true success rate could be as low as 89.8%. howsure tells you what your robot test results actually prove, how many tries to plan for, and whether one policy really beats another.</p>
+<p class="lead"><strong>Not yet.</strong> 58 of 60 is 96.7% measured, but 60 tries only back up a claim of 89.8%. howsure tells you what your robot test results actually prove, how many tries to plan for, and whether one policy really beats another.</p>
 <p class="trust">Free and open source. Use it <a href="/tool/">in your browser</a> or as one Python file. Either way it runs on your own computer, so your results stay with you.</p>
 
 <div class="calc first" id="calc">
   <form class="ask" onsubmit="return false">
     <label>Passed <input id="passed" type="number" inputmode="numeric" min="0" max="10000" step="1" placeholder="0" aria-label="Tries that worked"></label>
     <label>of <input id="tries" type="number" inputmode="numeric" min="1" max="10000" step="1" placeholder="0" aria-label="Total tries"> tries.</label>
-    <label>Target <input id="target" type="number" inputmode="decimal" min="1" max="99.9" step="any" placeholder="0" aria-label="Target success rate in percent">%</label>
+    <label>Target <span class="opt">(optional)</span> <input id="target" type="number" inputmode="decimal" min="1" max="99.9" step="any" placeholder="0" aria-label="Target success rate in percent">%</label>
   </form>
   <p class="hint" id="hint">Type your own numbers. Until you do, this shows the example: 58 of 60 against a 90% target.</p>
   <div id="picture" aria-hidden="true">
@@ -202,7 +205,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   <p class="reading" id="reading"></p>
   <div class="verdict notyet" id="verdict" aria-live="polite"><div class="tape"></div><div class="say"><b id="vword">NOT YET</b><span id="vwhy"></span></div></div>
   <p class="fine" id="stopnote">Why a new test? Adding tries to this one until it says YES makes a lucky YES too likely: about 13 times in 100 instead of 5, in simulation. Decide the number of tries before you start. To check as you go, use howsure's <a href="/tool/#test">step-by-step test</a>, which has a stopping rule made for it.</p>
-  <p class="fine">Each end of the band is an exact one-sided 95% bound, rounded so it never overclaims. This calculator runs in your browser; nothing you type is sent anywhere. <a href="#method">How it's calculated</a></p>
+  <p class="fine">The band is a two-sided 95% range, for estimating the rate. The claim and the verdict use an exact one-sided 95% bound, rounded down so it never overclaims. That is why the claim can sit a little inside the band. This calculator runs in your browser; nothing you type is sent anywhere. <a href="#method">How it's calculated</a></p>
 </div>
 <p class="next">Have a file of results? <a href="/tool/">Get the full ship report in your browser</a>. No install, and your file never leaves your computer.</p>
 
@@ -272,10 +275,10 @@ python3 howsure.py compare 13 30 10 30</code></pre>
 <section id="method">
   <h2>How it's calculated</h2>
   <ul class="method">
-    <li><b>Claims and verdicts</b> (the calculator, <code>need</code>, <code>ship</code>) use exact one-sided binomial bounds (Clopper-Pearson) at 95% confidence. "At least" and "at most" are each their own one-sided bound. Read together as a range, they make a 90% two-sided interval, not a 95% one.</li>
-    <li><b>Ranges for an estimate</b> (<code>range</code>, the chart above) are two-sided 95% Wilson intervals. That's why the same result can show two slightly different low ends: 20 of 20 has a range that starts at 83.9%, but backs up a claim of 86%.</li>
+    <li><b>Claims and verdicts</b> (the calculator's claim and verdict, <code>need</code>, <code>ship</code>) use exact one-sided binomial bounds (Clopper-Pearson) at 95% confidence. "At least" and "at most" are each their own one-sided bound. Read together as a range, they make a 90% two-sided interval, not a 95% one.</li>
+    <li><b>Ranges for an estimate</b> (<code>range</code>, the calculator's band, the chart above) are two-sided 95% Wilson intervals. That's why the same result can show two slightly different low ends: 20 of 20 has a range that starts at 83.9%, but backs up a claim of 86%.</li>
     <li><b>Comparisons</b> use Fisher's exact test, two-sided, or an exact McNemar test when both policies ran on the same seeds.</li>
-    <li><b>Rounding</b> always goes the cautious way: low ends round down and high ends round up. So 89.876% shows as 89.8%.</li>
+    <li><b>Rounding</b> of a claim always goes the cautious way: "at least" rounds down and "at most" rounds up. So 89.876% shows as 89.8%. Ranges are rounded to the nearest tenth of a point.</li>
     <li><b>Checked</b> against SciPy and statsmodels. The tests are in the repo and you can run them yourself.</li>
   </ul>
 </section>
@@ -293,81 +296,12 @@ python3 howsure.py compare 13 30 10 30</code></pre>
   <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
 </footer>
 </main>
+<script src="/tool/howsure_engine.js"></script>
 <script>
-// Same maths as howsure.py: exact one-sided Clopper-Pearson bounds at 95%.
-function lchoose(n, k) { return lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1); }
-const LG = [0];
-function lgam(x) { // log((x-1)!) for whole x >= 1
-  while (LG.length < x) LG.push(LG[LG.length - 1] + Math.log(LG.length));
-  return LG[x - 1];
-}
-function binomCdf(k, n, q) {
-  if (k >= n) return 1;
-  if (q <= 0) return 1;
-  if (q >= 1) return 0;
-  if (k > n / 2) return Math.max(0, 1 - binomCdf(n - k - 1, n, 1 - q));
-  const lq = Math.log(q), lp = Math.log(1 - q);
-  const logs = [];
-  for (let i = 0; i <= k; i++) logs.push(lchoose(n, i) + i * lq + (n - i) * lp);
-  const top = Math.max(...logs);
-  let s = 0;
-  for (const v of logs) s += Math.exp(v - top);
-  return Math.min(1, Math.exp(top) * s);
-}
-function atLeast(s, n, conf) {
-  if (s === 0) return 0;
-  const f = n - s, alpha = 1 - conf;
-  let lo = 0, hi = 1;
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    if (binomCdf(f, n, mid) <= alpha) hi = mid; else lo = mid;
-  }
-  return 1 - hi;
-}
-function atMost(s, n, conf) { return 1 - atLeast(n - s, n, conf); }
-function canClaim(f, n, t, conf) { return binomCdf(f, n, 1 - t) <= 1 - conf; }
-function judge(s, n, t, conf) {
-  if (binomCdf(n - s, n, 1 - t) <= 1 - conf) return "YES";
-  if (binomCdf(s, n, t) <= 1 - conf) return "NO";
-  return "NOT YET";
-}
-function fewestTries(t, conf) { // the shortest test that can back up the target: this many tries with no failures
-  return Math.ceil(Math.log(1 - conf) / Math.log(t));
-}
-function fixed(v, d) { // like Python's f"{v:.{d}f}": an exact half rounds to the even digit
-  const sc = 10 ** d, x = v * sc, fl = Math.floor(x);
-  if (Math.abs(x - fl - 0.5) < 1e-9 && Number((v).toFixed(d + 3)) === Number((fl + 0.5) / sc) && (v * 2 * sc) % 1 === 0)
-    return ((fl % 2 === 0 ? fl : fl + 1) / sc).toFixed(d);
-  return v.toFixed(d);
-}
-function trim(v, d) { return fixed(v, d).replace(/0+$/, "").replace(/\.$/, ""); }
-function pctFloor(x, keep) {
-  let shown, d;
-  for (d of [1, 2, 3, 4]) {
-    const sc = 10 ** d;
-    shown = Math.floor(x * 100 * sc + 1e-9) / sc;
-    if (keep == null || x < keep || shown >= keep * 100 - 1e-12) break;
-  }
-  return trim(shown, d) + "%";
-}
-function pctCeil(x, keep) {
-  let shown, d;
-  for (d of [1, 2, 3, 4]) {
-    const sc = 10 ** d;
-    shown = Math.ceil(x * 100 * sc - 1e-9) / sc;
-    if (keep == null || x > keep || shown <= keep * 100 + 1e-12) break;
-  }
-  return trim(shown, d) + "%";
-}
-function pct(x) {
-  let text;
-  for (const d of [1, 2, 3, 4, 5, 6]) {
-    text = (100 * x + 1e-9).toFixed(d).replace(/0+$/, "").replace(/\.$/, ""); // a half rounds up, as by hand and as howsure.py does: 56.25 -> 56.3
-    if (!((text === "100" && x < 1) || (text === "0" && x > 0))) break;
-  }
-  return text + "%";
-}
-
+// The maths is howsure's own engine, the same file the online tool runs, so this page and the tool always agree.
+const { atLeast, atMost, judge, successRange, pct, pctFloor, pctCeil, fixed } = HS;
+const fewestTries = (t, conf) => HS.triesNeeded(t, 0, conf);
+const trim = (v, d) => fixed(v, d).replace(/0+$/, "").replace(/\.$/, "");
 (function () {
   const CONF = 0.95;
   const $ = id => document.getElementById(id);
@@ -387,23 +321,24 @@ function pct(x) {
   function draw() {
     const raw = ["passed", "tries", "target"].map(id => $(id).value.trim());
     const example = raw.every(v => v === "");
+    const noTarget = !example && raw[2] === "";
     const s = example ? 58 : Number(raw[0]), n = example ? 60 : Number(raw[1]), tp = example ? 90 : Number(raw[2]);
     $("hint").textContent = example ? "Type your own numbers. Until you do, this shows the example: 58 of 60 against a 90% target."
-      : "Showing your numbers. Clear all three boxes to see the example again.";
+      : "Showing your numbers. Clear the boxes to see the example again.";
     let problem = "";
-    if (!example && raw.some(v => v === "")) problem = "Fill in all three boxes to see your result.";
+    if (!example && (raw[0] === "" || raw[1] === "")) problem = "Fill in passed and tries to see your result.";
     else if (!Number.isInteger(n) || n < 1) problem = "Tries needs to be a whole number, 1 or more.";
     else if (n > 10000) problem = "Up to 10,000 tries here. For more, run howsure itself.";
     else if (!Number.isInteger(s) || s < 0) problem = "Passed needs to be a whole number, 0 or more.";
     else if (s > n) problem = "Passed can't be more than tries.";
-    else if (!(tp > 0 && tp < 100)) problem = "Target needs to be between 0% and 100%, like 90.";
+    else if (!noTarget && !(tp > 0 && tp < 100)) problem = "Target needs to be between 0% and 100%, like 90.";
     const v = $("verdict");
     if (problem) {
       $("picture").classList.add("stale"); $("reading").classList.add("stale");
       v.className = "verdict oops"; $("vwhy").textContent = problem; $("stopnote").hidden = true; return;
     }
     $("picture").classList.remove("stale"); $("reading").classList.remove("stale");
-    const t = tp / 100, f = n - s;
+    const t = noTarget ? null : tp / 100, f = n - s;
 
     // dots: one per try up to 120, otherwise 100 dots
     const many = n > 120, cells = many ? 100 : n;
@@ -422,15 +357,18 @@ function pct(x) {
     $("tally").innerHTML = `${example ? "Example: " : ""}<b>${s.toLocaleString()} worked</b>, ${f.toLocaleString()} failed.` +
       (many ? ` Each dot is about ${Math.round(n / 100).toLocaleString()} tries.` : "");
 
-    // range bar
-    const lo = atLeast(s, n, CONF), hi = atMost(s, n, CONF);
-    const axisLo = Math.max(0, Math.floor(Math.min(lo, t) * 10 - 0.5) / 10);
+    // range bar: the two-sided 95% range, the same one the online tool and howsure's range command give
+    const [lo, hi] = successRange(s, n, CONF);
+    const axisLo = Math.max(0, Math.floor((noTarget ? lo : Math.min(lo, t)) * 10 - 0.5) / 10);
     const pos = x => 100 * (x - axisLo) / (1 - axisLo);
     $("band").style.left = pos(lo) + "%";
     $("band").style.width = Math.max(0, pos(hi) - pos(lo)) + "%";
-    $("tline").style.left = pos(t) + "%";
-    const tl = $("tlabel"); tl.textContent = "target " + pct(t);
-    tl.style.transform = pos(t) < 12 ? "none" : pos(t) > 88 ? "translateX(-100%)" : "translateX(-50%)";
+    $("tline").hidden = noTarget;
+    if (!noTarget) {
+      $("tline").style.left = pos(t) + "%";
+      const tl = $("tlabel"); tl.textContent = "target " + pct(t);
+      tl.style.transform = pos(t) < 12 ? "none" : pos(t) > 88 ? "translateX(-100%)" : "translateX(-50%)";
+    }
     $("scale").querySelectorAll(".tick").forEach(e => e.remove());
     const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25].find(d => (1 - axisLo) / d <= 5 + 1e-9);
     const ticks = [axisLo];
@@ -439,7 +377,7 @@ function pct(x) {
     ticks.push(1);
     ticks.forEach((x, k) => {
       const end = k === 0 || k === ticks.length - 1;
-      if (!end && Math.abs(pos(x) - pos(t)) < 8) return;
+      if (!end && !noTarget && Math.abs(pos(x) - pos(t)) < 8) return;
       const e = document.createElement("span");
       e.className = "tick"; e.textContent = label(x);
       if (k === 0) { e.style.left = "0"; e.style.transform = "none"; }
@@ -448,12 +386,21 @@ function pct(x) {
       $("scale").appendChild(e);
     });
 
-    const L = pctFloor(lo, t), U = pctCeil(hi, t), T = pct(t);
+    const band = `The blue band runs from <b>${pct(lo)}</b> to <b>${pct(hi)}</b>: the true success rate is probably somewhere in it (95% confidence).`;
+    if (noTarget) {
+      $("reading").innerHTML = band + (f === 0 ? ` No failures seen, but that only shows the failure rate is probably below ${pct(1 - lo)}.` : "");
+      v.className = "verdict plain"; $("vword").textContent = "";
+      $("vwhy").textContent = "Want a YES or NO? Add a target, like 90.";
+      $("stopnote").hidden = true; return;
+    }
+
+    // the claim and the verdict: exact one-sided 95% bounds
+    const L = pctFloor(atLeast(s, n, CONF), t), U = pctCeil(atMost(s, n, CONF), t), T = pct(t);
     const word = judge(s, n, t, CONF);
-    let where = word === "YES" ? `Even the low end clears the ${T} target.`
-      : word === "NO" ? `Even the high end is under the ${T} target.`
-      : `The ${T} target sits inside it, so these tests can't say yes or no yet.`;
-    $("reading").innerHTML = `The blue band runs from <b>${L}</b> to <b>${U}</b>: the true success rate is at least the first and at most the second, each with 95% confidence. ${where}`;
+    const where = word === "YES" ? `which clears the ${T} target.`
+      : word === "NO" ? `and the rate is <b>at most ${U}</b>, under the ${T} target.`
+      : `short of the ${T} target.`;
+    $("reading").innerHTML = `${band} As a claim, these tests back up <b>at least ${L}</b>, ${where}`;
 
     let why;
     if (word === "YES") why = `${s.toLocaleString()} of ${n.toLocaleString()} is enough to back up ${T}.`;
