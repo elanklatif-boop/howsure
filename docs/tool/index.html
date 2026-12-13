@@ -511,7 +511,7 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
       if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n, true); $("tab-" + n).focus(); }
     });
   });
-  window.addEventListener("hashchange", () => pick(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => pick(fromLink()));
 
   // ----- ship report -----
   let data = null, reportHtml = "";
@@ -944,7 +944,29 @@ footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   $("conf").addEventListener("change", () => { drawShip(); drawCompare(); drawPlan(); drawCplan(); drawPlans(); drawCheck(); drawLerobot(); drawScores(); });
   T = restore();
   tRender();
-  pick(location.hash.slice(1));
+  // a link can carry numbers: #compare?a=19/20&b=4/20 or #check?s=19&n=20&t=90
+  function fromLink() {
+    const [name, query] = location.hash.slice(1).split("?");
+    if (!query) return name;
+    const q = new URLSearchParams(query), num = v => /^\d{1,6}$/.test(v || "");
+    if (name === "compare") {
+      const a = (q.get("a") || "").split("/"), b = (q.get("b") || "").split("/");
+      if (a.length === 2 && b.length === 2 && [...a, ...b].every(num)) {
+        $("cMatched").checked = false;
+        [$("cA").value, $("cAn").value] = a; [$("cB").value, $("cBn").value] = b;
+        drawCompare();
+      }
+    } else if (name === "check") {
+      const s = q.get("s"), n = q.get("n"), t = q.get("t");
+      if (num(s) && num(n)) {
+        $("kS").value = s; $("kN").value = n;
+        $("kT").value = /^\d{1,2}(\.\d{1,2})?$/.test(t || "") ? t : "";
+        drawCheck();
+      }
+    }
+    return name;
+  }
+  pick(fromLink());
 })();
 </script>
 </body>
