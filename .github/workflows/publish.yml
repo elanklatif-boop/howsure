@@ -1,0 +1,37 @@
+# Publishes howsure to PyPI when a GitHub release is published.
+# No password or token is stored anywhere: PyPI trusts this exact workflow ("trusted publishing").
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # lets PyPI check that the upload really comes from this repo
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the release tag matches the version in howsure.py
+        run: |
+          VERSION=$(python -c "import howsure; print(howsure.VERSION)")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match howsure.py VERSION $VERSION"; exit 1
+          fi
+      - name: Build
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - name: Check it installs and runs
+        run: |
+          python -m pip install dist/*.whl
+          howsure range 17 20
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
