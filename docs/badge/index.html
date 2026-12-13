@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Success rate badge for your robot policy | howsure</title>
+<meta name="description" content="Put an honest success rate badge on your robot policy's README. Enter your trials and get a badge that shows what your results really back.">
+<link rel="canonical" href="https://howsure.dev/badge/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/badge/">
+<meta property="og:title" content="An honest success rate badge for your robot policy">
+<meta property="og:description" content="58 of 60 looks like 97%. Show the success rate your trials really back, right on your README.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+.lede { font-size: 1.15rem; margin-bottom: 2rem; }
+.card { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.4rem; }
+.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media (max-width: 520px) { .fields { grid-template-columns: 1fr 1fr; } }
+label { display: block; font-weight: 700; font-size: .95rem; }
+label small { display: block; font-weight: 400; color: var(--slate); font-size: .82rem; line-height: 1.3; }
+input[type=number], input[type=text] { width: 100%; margin-top: .35rem; padding: .55rem .7rem; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+input:invalid { border-color: #dc3c3d; }
+.wide { grid-column: 1 / -1; }
+.preview { margin-top: 1.4rem; padding: 1.4rem; background: var(--code); border-radius: 8px; text-align: center; min-height: 4.5rem; }
+.preview img { height: 28px; max-width: 100%; object-fit: contain; }
+.verdict { margin: 1rem 0 0; font-size: 1.05rem; }
+.verdict b { padding: .05rem .45rem; border-radius: 5px; color: #fff; }
+.v-yes { background: #0a8a1c; } .v-notyet { background: #b07b00; } .v-no { background: #dc3c3d; } .v-range { background: var(--worked); }
+.out { margin-top: 1.2rem; }
+.out label { margin-bottom: .3rem; }
+.copyrow { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: 1rem; }
+.copyrow code { flex: 1; min-width: 0; display: block; background: var(--code); border-radius: 8px; padding: .6rem .75rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.copyrow .button { padding: .5rem .9rem; font-size: .95rem; flex: none; }
+.err { color: #dc3c3d; font-weight: 700; margin: 1rem 0 0; }
+ul { padding-left: 1.2rem; } li { margin-bottom: .4rem; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/how-many-trials/">Trials guide</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>An honest success rate badge for your robot policy</h1>
+<p class="lede">Your README says 97%. Your test was 58 of 60. Put the number your trials really back on your repo, so readers can see how far to trust it.</p>
+
+<div class="card">
+  <div class="fields">
+    <label>Successes <small>trials that worked</small><input id="s" type="number" min="0" max="100000" step="1" value="58" inputmode="numeric"></label>
+    <label>Trials <small>total attempts</small><input id="n" type="number" min="1" max="100000" step="1" value="60" inputmode="numeric"></label>
+    <label>Claim <small>target % (blank for none)</small><input id="t" type="number" min="1" max="99.99" step="any" value="90" inputmode="decimal"></label>
+    <label class="wide">Label <small>what the badge is about, such as a task name (optional)</small><input id="l" type="text" maxlength="40" placeholder="block stacking"></label>
+  </div>
+
+  <div class="preview" aria-live="polite"><img id="img" alt=""></div>
+  <p class="verdict" id="say"></p>
+  <p class="err" id="err" hidden></p>
+
+  <div class="out">
+    <label for="md">Markdown for your README</label>
+    <div class="copyrow"><code id="md"></code><button class="button" data-copy="md">Copy</button></div>
+    <label for="html">HTML</label>
+    <div class="copyrow"><code id="html"></code><button class="button" data-copy="html">Copy</button></div>
+  </div>
+</div>
+
+<h2>What the badge says</h2>
+<p>With a claim, the badge gives the howsure verdict. <b>YES</b> means your trials back the claim: the real rate is at least that high, even in the unlucky case. <b>NOT YET</b> means the claim might be true, but you need more trials to show it. <b>NO</b> means your trials show the policy is below it.</p>
+<p>Without a claim, the badge shows the lowest success rate your trials still support. 58 of 60 looks like 97%, but the real rate could be as low as 89.8%, so that is what the badge says.</p>
+<p>Every badge links to the <a href="/tool/">online tool</a> with your numbers loaded, so a reader can check the result in one click.</p>
+
+<h2>How it's calculated</h2>
+<p>Exact one-sided binomial bounds (Clopper-Pearson) at 95% confidence. This page runs the same code as the <a href="/tool/">online tool</a>, which is checked against <code>howsure.py</code>. It assumes each trial is independent and has the same chance of success. A success rate is not a safety sign-off.</p>
+<p class="muted">The badge picture is drawn by <a href="https://shields.io">shields.io</a>, so your label and numbers are sent to them inside the picture's address. Nothing else leaves this page.</p>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+
+<script src="/tool/howsure_engine.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const CONF = 0.95, ALPHA = 1 - CONF;
+
+  // All the maths comes from the engine the online tool runs (checked against howsure.py), so a badge and the page it links to can never disagree.
+  const atLeast = (s, n) => HS.atLeast(s, n, CONF);
+  const judge = (s, n, target) => HS.judge(s, n, target, CONF);
+  // Fewest extra clean trials (no more failures) that would turn NOT YET into YES.
+  // Adding clean trials can only help, so the answer is found by halving a range, not by trying every number.
+  const cleanTrialsToYes = (s, n, target) => {
+    const f = n - s, q = 1 - target, alpha = 1 - CONF;
+    if (f === 0) { const total = HS.triesNeeded(target, 0, CONF); return total > n ? total - n : null; }
+    const enough = total => HS.binomCdf(f, total, q) <= alpha;
+    let lo = n, hi = Math.max(2 * n, n + 16);  // n itself is not enough: that is what NOT YET means
+    while (!enough(hi)) { lo = hi; hi *= 2; if (hi > 4000000) return null; }
+    while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (enough(mid)) hi = mid; else lo = mid; }
+    return hi - n;
+  };
+  // A lower bound is rounded DOWN, and never shown below a claim it really clears.
+  const pct = (x, keep) => HS.pctFloor(x, keep);
+  const tpct = t => (Math.round(t * 100) / 100) + "%";
+  // shields.io static badge escaping: "-" becomes "--", "_" becomes "__".
+  const esc = s => encodeURIComponent(s.replace(/-/g, "--").replace(/_/g, "__")).replace(/\(/g, "%28").replace(/\)/g, "%29");
+  const escAttr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const COLOURS = { "YES": "0aac23", "NOT YET": "fbb315", "NO": "dc3c3d", "RANGE": "2e62d9" };
+
+  function draw() {
+    const sv = $("s").value.trim(), nv = $("n").value.trim(), tv = $("t").value.trim(), lab = $("l").value.trim();
+    const s = Number(sv), n = Number(nv), tp = tv === "" ? null : Number(tv);
+    let problem = "";
+    if (!/^\d+$/.test(sv) || !/^\d+$/.test(nv)) problem = "Successes and trials need to be whole numbers.";
+    else if (n < 1 || n > 100000) problem = "Trials need to be between 1 and 100,000.";
+    else if (s > n) problem = "Successes can't be more than trials.";
+    else if (tp !== null && !(/^\d{1,2}(\.\d{1,2})?$/.test(tv) && tp >= 1)) problem = "The claim needs to be between 1 and 99.99, with at most two decimals.";
+    $("err").hidden = !problem; $("err").textContent = problem;
+    if (problem) { $("img").removeAttribute("src"); $("img").alt = ""; $("say").textContent = ""; $("md").textContent = $("html").textContent = ""; return; }
+
+    const low = atLeast(s, n);
+    let label, message, colour, sayHtml, linkT = "";
+    if (tp === null) {
+      label = lab ? `${lab} success` : "success rate";
+      message = `at least ${pct(low)} (${s}/${n})`;
+      colour = COLOURS.RANGE;
+      sayHtml = `<b class="v-range">${pct(low)}</b> is the lowest success rate your ${n} trials still support at 95% confidence.`;
+    } else {
+      const target = tp / 100, v = judge(s, n, target);
+      label = lab ? `${lab}: ${tpct(tp)} claim` : `${tpct(tp)} success claim`;
+      message = `${v} (${s}/${n})`;
+      colour = COLOURS[v]; linkT = `&t=${encodeURIComponent(tv)}`;
+      const cls = v === "YES" ? "v-yes" : v === "NO" ? "v-no" : "v-notyet";
+      if (v === "YES") sayHtml = `<b class="${cls}">YES</b> Your trials back at least ${tpct(tp)}. The real rate is at least ${pct(low, target)}.`;
+      else if (v === "NO") sayHtml = `<b class="${cls}">NO</b> Your trials show the policy is below ${tpct(tp)}.`;
+      else {
+        const more = cleanTrialsToYes(s, n, target);
+        sayHtml = `<b class="${cls}">NOT YET</b> The real rate could be as low as ${pct(low)}.` +
+          (more ? ` ${more.toLocaleString()} more ${more === 1 ? "trial" : "trials in a row"} with no failures would make it a YES.` : "");
+      }
+    }
+    const img = `https://img.shields.io/badge/${esc(label)}-${esc(message)}-${colour}?labelColor=14213D`;
+    const link = `https://howsure.dev/tool/#check?s=${s}&n=${n}${linkT}`;
+    const alt = `${label}: ${message}`;
+    $("img").src = img; $("img").alt = alt;
+    $("say").innerHTML = sayHtml;
+    $("md").textContent = `[![${alt.replace(/[\[\]]/g, "")}](${img})](${link})`;
+    $("html").textContent = `<a href="${link}"><img src="${escAttr(img)}" alt="${escAttr(alt)}"></a>`;
+  }
+
+  let waiting; const later = () => { clearTimeout(waiting); waiting = setTimeout(draw, 120); };  // very large counts take a moment, so wait for a pause in typing
+  ["s", "n", "t", "l"].forEach(id => $(id).addEventListener("input", later));
+  document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
+    const text = $(btn.dataset.copy).textContent; if (!text) return;
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const r = document.createRange(); r.selectNodeContents($(btn.dataset.copy));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand("copy"); sel.removeAllRanges();
+    }
+    const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = old, 1400);
+  }));
+  // A link can carry numbers: /badge/#s=58&n=60&t=90
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (/^\d{1,6}$/.test(q.get("s") || "") && /^\d{1,6}$/.test(q.get("n") || "")) {
+    $("s").value = q.get("s"); $("n").value = q.get("n");
+    $("t").value = /^\d{1,2}(\.\d{1,2})?$/.test(q.get("t") || "") ? q.get("t") : "";
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
