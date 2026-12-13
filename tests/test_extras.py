@@ -402,17 +402,37 @@ ok(close(hs.smallest_p(3, 3), 0.1) and close(hs.smallest_p(4, 4), 2 / 70) and cl
 ok(hs.tries_each_to_settle(0.95) == 4 and hs.tries_each_to_settle(0.99) == 5 and hs.tries_each_to_settle(0.9) == 4, "fewest tries each for a clean gap to pass")
 for na, nb in ((2, 2), (3, 3), (4, 4), (5, 5), (2, 5), (3, 4), (2, 30)):  # the floor is the real floor: a gap with no overlap gives exactly this p
     ok(close(hs.permutation_p([10.0 + i for i in range(na)], [float(i) / 10 for i in range(nb)]), hs.smallest_p(na, nb)), f"no overlap, {na} against {nb}, gives the floor")
-few = write("few.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751, 0.758)), ("old", (0.735, 0.728, 0.733))) for v in vs])
+# made-up scores: two groups that do not overlap
+few = write("few.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.82, 0.79, 0.84)), ("old", (0.61, 0.58, 0.64))) for v in vs])
 c, o, e = run("scores", few)
 ok(c == 0 and "not sure yet" in o and "With only 3 tries each, even a gap with no overlap shows up 10% of the time by chance," in o and "Run at least 4 tries of each." in o, f"3 against 3 says it can't be settled {o}")
 c, o, e = run("--confidence", "0.99", "scores", few)
 ok(c == 0 and "Run at least 5 tries of each." in o, "at 99% confidence it asks for 5 each")
-more = write("more.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751, 0.758, 0.76)), ("old", (0.735, 0.728, 0.733, 0.73))) for v in vs])
+more = write("more.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.82, 0.79, 0.84, 0.81)), ("old", (0.61, 0.58, 0.64, 0.6))) for v in vs])
 c, o, e = run("scores", more)
 ok(c == 0 and "new is better than old" in o and "With only" not in o, f"4 against 4 with no overlap passes, and gets no warning {o}")
-uneven = write("uneven.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.757, 0.751)), ("old", (0.735, 0.728, 0.733))) for v in vs])
+uneven = write("uneven.csv", [{"brain": b, "score": v} for b, vs in (("new", (0.82, 0.79)), ("old", (0.61, 0.58, 0.64))) for v in vs])
 c, o, e = run("scores", uneven)
 ok(c == 0 and "With only 2 and 3 tries," in o, f"uneven groups are named as they are {o}")
+
+# ---------- hints name the command the person really typed ----------
+import shutil
+c, o, e = run("--help")
+ok(c == 0 and "python howsure.py range 17 20" in o, "run from the file, the help says python howsure.py")
+c, o, e = run("plan", "--target", "0.9", "--out", "hint_plan.csv")
+ok(c == 0 and "Then: python howsure.py report hint_plan.csv" in o, f"run from the file, the next-step hint says python howsure.py {o}")
+installed = os.path.join(D, "bin"); os.makedirs(installed, exist_ok=True)
+as_command = os.path.join(installed, "howsure")  # what `pip install howsure` puts on the path: no .py at the end
+shutil.copyfile(HOWSURE, as_command)
+def run_installed(*args):
+    r = subprocess.run([sys.executable, as_command, *args], capture_output=True, text=True, cwd=D)
+    return r.returncode, r.stdout, r.stderr
+c, o, e = run_installed("--help")
+ok(c == 0 and "howsure range 17 20" in o and "python howsure.py" not in o, "installed with pip, the help says howsure")
+c, o, e = run_installed("plan", "--target", "0.9", "--out", "hint_plan2.csv")
+ok(c == 0 and "Then: howsure report hint_plan2.csv" in o and "python howsure.py" not in o, f"installed with pip, the next-step hint says howsure {o}")
+c, o, e = run_installed("range", "17", "20")
+ok(c == 0 and "between 64% and 94.8%" in o, "the installed command gives the same answer")
 
 print(f"steady robot: false drift heads-up at most {100 * worst_alarm:.1f}% of the time (must be at most 5%); 95% -> 60% drop caught {100 * caught / SIMS:.0f}%")
 print(f"All {checks} extras checks passed.")
