@@ -76,7 +76,16 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import NormalDist
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
+
+
+def run_as():
+    """
+    What this person types to start howsure, for the hints it prints:
+    "howsure" after `pip install howsure`, "python howsure.py" when run from the file.
+    """
+    name = os.path.basename(sys.argv[0] or "").lower()
+    return "howsure" if name in ("howsure", "howsure.exe") else "python howsure.py"
 
 
 def z_for(confidence):
@@ -698,7 +707,7 @@ def cmd_report(args):
     if blanks:
         print(f"Note: {len(blanks)} planned tries are not filled in yet (left out above).")
         if args.target is not None:
-            print("      A plan only gives its verdict once every planned try is run. To stop early safely, use: python howsure.py test")
+            print(f"      A plan only gives its verdict once every planned try is run. To stop early safely, use: {run_as()} test")
 
 
 SCORE_COLS = ("score", "reward", "return", "value", "distance", "time")
@@ -916,7 +925,7 @@ def cmd_plan(args):
     print("   success: 1 if it worked, 0 if not")
     print("   reason:  if it failed, the first thing that went wrong (missed_grasp, dropped, ...)")
     print()
-    print(f"Then: python howsure.py report {args.out} --target {args.target}")
+    print(f"Then: {run_as()} report {args.out} --target {args.target}")
 
 
 def find_eval_info(path):
@@ -1206,7 +1215,7 @@ def cmd_lerobot(args):
 
     if len(runs) == 1:
         print()
-        print("To check one checkpoint against another: python howsure.py lerobot run_a run_b")
+        print(f"To check one checkpoint against another: {run_as()} lerobot run_a run_b")
 
 
 # ---------------------------------------------------------------- lebox
@@ -1512,7 +1521,7 @@ def cmd_lebox(args):
 
     print()
     if not multi:
-        print("To compare two policies: python howsure.py lebox runs/policy_a runs/policy_b")
+        print(f"To compare two policies: {run_as()} lebox runs/policy_a runs/policy_b")
     if args.target is None:
         print("To see which tasks are settled and which need more episodes, add --target 0.9 (or your own target).")
 
@@ -2223,7 +2232,7 @@ def read_plan(path):
         reader = table_reader(f)
         missing = [c for c in PLAN_FIELDS if c not in (reader.fieldnames or [])]
         if missing:
-            raise ValueError(f"{path} is not a test checklist (no column called {missing[0]}). Make one with: python howsure.py plan")
+            raise ValueError(f"{path} is not a test checklist (no column called {missing[0]}). Make one with: {run_as()} plan")
         rows = [{c: (row.get(c) or "").strip() for c in PLAN_FIELDS} for row in reader]
     if not rows:
         raise ValueError(f"{path} has no tries in it")
@@ -2390,11 +2399,11 @@ def cmd_test(args):
             print(f"   {label}{claim_verdict(sum(r['success'] == '1' for r in mine), len(mine), target, conf)}")
     print()
     brain_flag = f" --brain {sorted(verdicts)[0]}" if several else ""
-    print(f"For the full verdict and the one-page report: python howsure.py ship {path} --target {target:g}{brain_flag}")
+    print(f"For the full verdict and the one-page report: {run_as()} ship {path} --target {target:g}{brain_flag}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__.replace("python howsure.py", run_as()), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
     parser.add_argument("--version", action="version", version=f"howsure {VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)

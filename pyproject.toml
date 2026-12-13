@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "howsure"
+dynamic = ["version"]
+description = "How sure can you be about a robot test result? Honest success-rate ranges, A vs B, and a ship verdict. One file, no dependencies."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Elan Latif", email = "elan.k.latif@gmail.com" }]
+keywords = ["robotics", "robot learning", "policy evaluation", "confidence interval", "success rate", "lerobot", "statistics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = []
+
+[project.scripts]
+howsure = "howsure:main"
+
+[project.urls]
+Homepage = "https://howsure.dev/"
+"Online tool" = "https://howsure.dev/tool/"
+Repository = "https://github.com/elanklatif-boop/howsure"
+Issues = "https://github.com/elanklatif-boop/howsure/issues"
+Author = "https://howsure.dev/about/"
+
+[tool.setuptools]
+py-modules = ["howsure"]
+
+[tool.setuptools.dynamic]
+version = { attr = "howsure.VERSION" }
