@@ -58,6 +58,14 @@ What it answers:
         Tells you where to put the object for each try, asks if it worked, saves as you go,
         and tells you when the answer is settled so you can stop early.
 
+    python howsure.py log eval_v2.csv --name v2
+    python howsure.py check
+        "I retrained. Is the new version worse than the last one, better, or the same?"
+        `log` saves each version's test into howsure_history.json. `check` compares the newest
+        with the one before: WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET (and how many tries
+        would tell). Tries on the same seed or placement are compared one to one.
+        `check` exits with code 1 on WORSE, so a training script can stop on a regression.
+
 Everything uses 95% confidence by default. Change it with --confidence 0.9 (or 0.99).
 No extra packages needed: only Python's built-in modules.
 """
@@ -76,7 +84,7 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import NormalDist
 
-VERSION = "0.8.1"
+VERSION = "0.9.0"
 
 
 def run_as():
@@ -2402,6 +2410,357 @@ def cmd_test(args):
     print(f"For the full verdict and the one-page report: {run_as()} ship {path} --target {target:g}{brain_flag}")
 
 
+# ---------------------------------------------------------------- history: log each version, then check the newest
+
+HISTORY_FILE = "howsure_history.json"
+MATCH_COLS = ("seed", "episode", "placement", "setup", "scene", "case") + SPOT_COLS
+FIRST_LOOK_SHARE = 0.8  # the first look at two versions gets this share of the allowed false alarms
+
+
+def look_bar(confidence, look):
+    """
+    The bar a p-value has to get under on the 1st, 2nd, 3rd... look at the same two versions.
+
+    Checking, adding tries and checking again is peeking: every extra look is one more chance for
+    luck to produce a "real" gap. So the allowed chance of a false alarm (5% at 95% confidence) is
+    shared out between the looks: 80% of it to the first, then half of what is left each time.
+        look 1: 0.04    look 2: 0.005    look 3: 0.0025    look 4: 0.00125 ...
+    However many looks are taken these add up to at most 0.05, so the chance that ANY of them
+    raises a false alarm stays under 5%. The price: a second look needs a clearer gap than a first.
+    """
+    alpha = 1 - confidence
+    if look <= 1:
+        return alpha * FIRST_LOOK_SHARE
+    return alpha * (1 - FIRST_LOOK_SHARE) / 2 ** (look - 1)
+
+
+def match_tries(old, new):
+    """
+    Pair each try of the old version with the try of the new version run on the same setup (the
+    same seed, placement, spot...). Each try is (success, key, reason). Returns (pairs, lined_up):
+    pairs is a list of (old_success, new_success), or None when the two tests can't be matched one
+    to one, and lined_up is how many tries do share a setup.
+
+    When a setup was run several times, the 1st old try there goes with the 1st new try there, the
+    2nd with the 2nd, and so on. That is fair: if the two versions were equally good on a setup,
+    either one of a pair is as likely to be the one that worked.
+    """
+    if any(key is None for _, key, _ in old) or any(key is None for _, key, _ in new):
+        return None, 0
+    waiting, count_old, count_new = {}, {}, {}
+    for ok, key, _ in old:
+        waiting.setdefault(key, []).append(ok)
+        count_old[key] = count_old.get(key, 0) + 1
+    for _, key, _ in new:
+        count_new[key] = count_new.get(key, 0) + 1
+    lined_up = sum(min(n, count_new.get(key, 0)) for key, n in count_old.items())
+    if count_old != count_new:
+        return None, lined_up
+    taken = {}
+    pairs = []
+    for ok, key, _ in new:
+        i = taken.get(key, 0)
+        pairs.append((waiting[key][i], ok))
+        taken[key] = i + 1
+    return pairs, lined_up
+
+
+def check_facts(old, new, confidence=0.95, margin=0.1, look=1, plan=True):
+    """
+    Is the new version worse than the old one, better, about the same, or is it too early to say?
+    `old` and `new` are lists of tries, each (success, key, reason). Returns a dict:
+
+        old, new      (successes, tries) for each version
+        pairs         the matched (old, new) pairs, or None if every try is treated as independent
+        lined_up      how many tries share a setup (useful when they could not all be matched)
+        only_old, only_new   matched setups where just one of the two worked (None if not matched)
+        p             how often a gap this big shows up when nothing changed
+        bar           what p has to get under on this look (see look_bar)
+        gap           (new minus old, low, high) as shares
+        verdict       "WORSE", "BETTER", "NO REAL CHANGE" or "CAN'T TELL YET"
+        need          tries each that would catch a change of `margin` (only for CAN'T TELL YET,
+                      and only when plan is True)
+        need_from, need_to   the two rates that plan is for
+        can_ever      False when these tests are too small to clear the bar whatever happens
+
+    Matched tries use the exact McNemar test (only setups where the versions disagree count).
+    Unmatched tries use Fisher's exact test. NO REAL CHANGE needs the whole range for the gap to
+    sit inside plus or minus `margin`, so it is never said just because a small test saw no gap.
+    """
+    if not old or not new:
+        raise ValueError("each version needs at least one try")
+    if not 0 < margin < 1:
+        raise ValueError("--margin must be between 0 and 1, e.g. 0.1 for 10 points")
+    old_s, old_n = sum(1 for ok, _, _ in old if ok), len(old)
+    new_s, new_n = sum(1 for ok, _, _ in new if ok), len(new)
+    bar = look_bar(confidence, look)
+    pairs, lined_up = match_tries(old, new)
+    only_old = only_new = None
+    if pairs is not None:
+        only_old = sum(1 for a, b in pairs if a and not b)
+        only_new = sum(1 for a, b in pairs if b and not a)
+        p = matched_luck(only_old, only_new)
+        can_ever = 2 / 2 ** len(pairs) < bar
+        new_ahead = only_new > only_old
+    else:
+        p = fisher_two_sided(new_s, new_n, old_s, old_n)
+        can_ever = smallest_p(new_n, old_n) < bar  # one version always working, the other never
+        new_ahead = new_s / new_n > old_s / old_n
+    gap = gap_range(new_s, new_n, old_s, old_n, 1 - bar)
+    facts = {
+        "old": (old_s, old_n), "new": (new_s, new_n), "pairs": pairs, "lined_up": lined_up,
+        "only_old": only_old, "only_new": only_new, "p": p, "bar": bar, "look": look, "gap": gap,
+        "margin": margin, "need": None, "need_from": None, "need_to": None, "can_ever": can_ever,
+    }
+    if p < bar:
+        facts["verdict"] = "BETTER" if new_ahead else "WORSE"
+    elif -margin < gap[1] and gap[2] < margin:
+        facts["verdict"] = "NO REAL CHANGE"
+    else:
+        facts["verdict"] = "CAN'T TELL YET"
+        start = min(max(old_s / old_n, 0.01), 0.99)
+        end = start - margin if start - margin >= 0.01 else start + margin
+        end = min(max(end, 0.01), 0.99)
+        if end != start:
+            facts["need_from"], facts["need_to"] = start, end
+            if plan:  # the slow part, so a caller that only wants the verdict can skip it
+                # they would be adding tries and looking again, so plan for the next look's stricter bar
+                facts["need"] = tries_to_compare(start, end, 1 - look_bar(confidence, look + 1))[0]
+    return facts
+
+
+def read_tries(path, brain=None, match=None):
+    """
+    Read one version's test for the history. Takes the same CSV as `report`, or a lerobot-eval
+    folder. Returns (tries, matched_by, brain): tries is a list of [success, key, reason] in file
+    order, where key names the setup a try ran on (so two versions can be matched one to one) or
+    is None, and matched_by says in words what the key was built from ("" when there is none).
+
+    `match` is a list of column names to build the key from, e.g. ["dot", "angle"]. Left out, the
+    first of seed / episode / placement / setup / scene / case / spot / position / start / location
+    that the file has is used. lerobot-eval runs are keyed by task and seed.
+    """
+    if os.path.isdir(path) or path.lower().endswith(".json"):
+        if match:
+            raise ValueError("--match is for CSV files. lerobot-eval runs are matched by task and seed.")
+        episodes, _ = read_lerobot(path)
+        seeded = all(isinstance(seed, (int, str)) and not isinstance(seed, bool) for _, _, _, seed in episodes)
+        tries = [[ok, f"{task} / seed {seed}" if seeded else None, ""] for task, ok, _, seed in episodes]
+        name = os.path.basename(os.path.abspath(os.path.dirname(find_eval_info(path)) or "."))
+        return tries, "task and seed" if seeded else "", name
+    rows, columns = read_rows(path)
+    brains = sorted({r["brain"] for r in rows})
+    if brain:
+        if brain not in brains:
+            raise ValueError(f"no brain called '{brain}' in {path}. It has: {', '.join(brains)}")
+    elif len(brains) == 1:
+        brain = brains[0]
+    else:
+        raise ValueError(f"{path} has {len(brains)} brains ({', '.join(brains)}). A version is one of them: add --brain NAME")
+    rows = [r for r in rows if r["brain"] == brain]
+    if match:
+        cols = [c.strip().lower() for c in match if c.strip()]
+        for c in cols:
+            if c not in columns:
+                raise ValueError(f"--match {c}: {path} has no column called {c}")
+    else:
+        cols = [c for c in MATCH_COLS if c in columns][:1]
+    keyed = bool(cols) and all(all(r["cells"].get(c, "") != "" for c in cols) for r in rows)
+    tries = [[r["ok"], " / ".join(r["cells"][c] for c in cols) if keyed else None, r["reason"]] for r in rows]
+    if match and not keyed:
+        raise ValueError(f"--match {', '.join(cols)}: some rows of {path} have that cell empty, so tries can't be matched")
+    return tries, ", ".join(cols) if keyed else "", brain
+
+
+def load_history(path):
+    """The history file as a dict with "versions" and "checks". A file that is not there yet is an empty history."""
+    if not os.path.exists(path):
+        return {"versions": [], "checks": []}
+    with open(path, encoding="utf-8") as f:
+        try:
+            history = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{path} is not a howsure history file ({e})") from None
+    if not isinstance(history, dict) or not isinstance(history.get("versions"), list):
+        raise ValueError(f"{path} is not a howsure history file")
+    history.setdefault("checks", [])
+    return history
+
+
+def save_history(path, history):
+    """Write the history, whole or not at all: a crash half way through must not leave a broken file."""
+    history["made_by"] = f"howsure {VERSION}"
+    lines = ["{", f' "made_by": {json.dumps(history["made_by"])},', ' "versions": [']
+    for i, version in enumerate(history["versions"]):  # one try per line would run to thousands of lines, so each list stays on one
+        body = ", ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in version.items())
+        lines.append("  {" + body + "}" + ("," if i + 1 < len(history["versions"]) else ""))
+    lines += [" ],", ' "checks": [']
+    for i, check in enumerate(history["checks"]):
+        lines.append("  " + json.dumps(check) + ("," if i + 1 < len(history["checks"]) else ""))
+    lines += [" ]", "}"]
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(temp, path)
+
+
+def find_version(history, name):
+    for version in history["versions"]:
+        if version["name"] == name:
+            return version
+    return None
+
+
+def tries_fingerprint(*tests):
+    """Twelve characters that change whenever any try in these tests changes. Used to tell a new look from a repeat."""
+    text = json.dumps([[[bool(ok), key] for ok, key, _ in tries] for tries in tests], sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def count_of(tries):
+    return sum(1 for ok, _, _ in tries if ok), len(tries)
+
+
+def cmd_log(args):
+    history = load_history(args.history)
+    tries, matched_by, brain = read_tries(args.file, args.brain, parse_list(args.match) if args.match else None)
+    name = (args.name or "").strip()
+    if not name:
+        stem = os.path.splitext(os.path.basename(os.path.abspath(args.file)))[0]
+        name = brain if brain and brain != "all" else stem
+    s, n = count_of(tries)
+    lo, hi = success_range(s, n, args.confidence)
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    entry = {
+        "name": name, "logged": now, "file": os.path.basename(os.path.abspath(args.file)),  # no folders: they can hold a name
+        "fingerprint": file_fingerprint(args.file), "matched_by": matched_by,
+        "tries": [[1 if ok else 0, key, reason] for ok, key, reason in tries],
+    }
+    old = find_version(history, name)
+    if old is not None:
+        if tries_fingerprint(old["tries"]) == tries_fingerprint(entry["tries"]):
+            print(f"{name} is already in {args.history} with these same {n} tries. Nothing changed.")
+            return
+        if not args.update:
+            raise ValueError(f"{name} is already in {args.history} with {len(old['tries'])} tries. To add tries to that version, "
+                             f"log the bigger file again with --update. For a new version, pick a new --name.")
+        was = len(old["tries"])
+        entry["first_logged"] = old.get("first_logged", old["logged"])
+        old.clear()
+        old.update(entry)
+        print(f"Updated {name}: {s} of {n} = {pct(s / n)}  (probably {pct(lo)} to {pct(hi)}). It had {was} tries before.")
+    else:
+        history["versions"].append(entry)
+        print(f"Logged {name}: {s} of {n} = {pct(s / n)}  (probably {pct(lo)} to {pct(hi)})")
+    save_history(args.history, history)
+    if matched_by:
+        print(f"Each try is tagged with its {matched_by}, so a later version run on the same ones is compared try by try.")
+    else:
+        print("No seed, placement or spot column found, so tries can't be matched with another version's. "
+              "(Add one, or name yours with --match, and the check gets sharper.)")
+    count = len(history["versions"])
+    if count == 1:
+        print(f"This is the first version in {args.history}. Log the next one, then run: {run_as()} check")
+    else:
+        print(f"{count} versions in {args.history}. To compare this one with the one before: {run_as()} check")
+
+
+def cmd_check(args):
+    conf = args.confidence
+    history = load_history(args.history)
+    versions = history["versions"]
+    if not versions:
+        raise ValueError(f"no versions in {args.history} yet. Log a test first: {run_as()} log results.csv --name v1")
+    if args.new:
+        new = find_version(history, args.new)
+        if new is None:
+            raise ValueError(f"no version called '{args.new}' in {args.history}. It has: {', '.join(v['name'] for v in versions)}")
+    else:
+        new = versions[-1]
+    if args.against:
+        old = find_version(history, args.against)
+        if old is None:
+            raise ValueError(f"no version called '{args.against}' in {args.history}. It has: {', '.join(v['name'] for v in versions)}")
+    else:
+        before = versions[:versions.index(new)]
+        if not before:
+            raise ValueError(f"{new['name']} is the first version in {args.history}, so there is nothing to check it against. "
+                             f"Log another version, or name one with --against")
+        old = before[-1]
+    if old is new:
+        raise ValueError("a version can't be checked against itself")
+
+    pair = sorted([old["name"], new["name"]])
+    state = tries_fingerprint(old["tries"], new["tries"])
+    seen = []
+    for c in history["checks"]:
+        if c.get("pair") == pair and c.get("state") not in seen:
+            seen.append(c.get("state"))
+    look = seen.index(state) + 1 if state in seen else len(seen) + 1
+    facts = check_facts(old["tries"], new["tries"], conf, args.margin, look)
+
+    (old_s, old_n), (new_s, new_n) = facts["old"], facts["new"]
+    width = max(len(old["name"]), len(new["name"]))
+    count_width = max(len(f"{old_s} of {old_n}"), len(f"{new_s} of {new_n}"))
+    print(f"Checking {new['name']} against {old['name']}")
+    print()
+    for version, s, n, when in ((old, old_s, old_n, "before"), (new, new_s, new_n, "now")):
+        lo, hi = success_range(s, n, conf)
+        count = f"{s} of {n}"
+        print(f"   {version['name']:<{width}}  {'(' + when + ')':<8}  {count:<{count_width}} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}")
+    gap, lo, hi = facts["gap"]
+    print(f"   Change: {points(gap)} points  (probably {points(lo)} to {points(hi)})")
+    print()
+    bar, p = facts["bar"], facts["p"]
+    same = f"{new['name']} were no different from {old['name']}"
+    if facts["pairs"] is not None:
+        pairs = facts["pairs"]
+        both = sum(1 for a, b in pairs if a and b)
+        neither = sum(1 for a, b in pairs if not a and not b)
+        by = new.get("matched_by") or "setup"
+        print(f"   Both versions ran the same {len(pairs)} tries (matched by {by}), so each try is compared with its twin.")
+        print(f"   Both worked: {both}    Both failed: {neither}    Only {old['name']} worked: {facts['only_old']}    Only {new['name']} worked: {facts['only_new']}")
+        print(f"   {gap_line(p, bar, same)}  (matched tries)")
+    else:
+        if facts["lined_up"]:
+            print(f"   Only {facts['lined_up']} tries share a setup, so they can't be matched one to one. Every try is treated as independent.")
+        else:
+            print("   The two tests can't be matched try by try, so every try is treated as independent.")
+        print(f"   {gap_line(p, bar, same)}")
+    if look > 1:
+        print(f"   This is look {look} at these two versions, so the bar is stricter: p has to be under {bar:g}, not {look_bar(conf, 1):g}.")
+        print("   (Each extra look is one more chance for luck to look like a real change.)")
+    else:
+        print(f"   To count as a real change, p has to be under {bar:g}.")
+    print()
+    verdict = facts["verdict"]
+    if verdict == "WORSE":
+        print(f"Verdict: WORSE. {new['name']} is worse than {old['name']}.")
+    elif verdict == "BETTER":
+        print(f"Verdict: BETTER. {new['name']} is better than {old['name']}.")
+    elif verdict == "NO REAL CHANGE":
+        print(f"Verdict: NO REAL CHANGE. If {new['name']} differs from {old['name']} at all, it is probably by less than {pct(args.margin)[:-1]} points.")
+    else:
+        print(f"Verdict: CAN'T TELL YET. A gap this size could be luck, and a real {pct(args.margin)[:-1]}-point change could be hiding in it.")
+        if not facts["can_ever"]:
+            print("   These tests are too small to show a real change even if one version always worked and the other never did.")
+        if facts["need"]:
+            way = "drop" if facts["need_to"] < facts["need_from"] else "rise"
+            print(f"   To catch a {pct(args.margin)[:-1]}-point {way} from {pct(facts['need_from'])}, plan about {facts['need']:,} tries of each version "
+                  f"(you have {old_n} and {new_n}).")
+            print(f"   Add tries, log the bigger files with --update, and check again. Looking again is allowed: the bar gets stricter each time.")
+
+    if state not in seen:
+        history["checks"].append({
+            "pair": pair, "new": new["name"], "old": old["name"], "state": state, "look": look,
+            "when": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "tries": [old_n, new_n],
+            "p": p, "bar": round(bar, 12), "verdict": verdict,
+        })
+        save_history(args.history, history)
+    if verdict == "WORSE":
+        sys.exit(1)  # so a training script can stop on a regression: `howsure check || echo "regression"`
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.replace("python howsure.py", run_as()), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
@@ -2486,6 +2845,24 @@ def main():
     te.add_argument("--seed", type=int, default=0, help="shuffle seed (default 0)")
     te.add_argument("--keep-going", action="store_true", help="run every planned try even after the answer is settled")
     te.set_defaults(func=cmd_test)
+
+    lg = sub.add_parser("log", help="save one version's test into the history, to check later versions against")
+    lg.add_argument("file", help="CSV with columns brain, success, reason (like report), or a lerobot-eval folder")
+    lg.add_argument("--name", help="what to call this version, e.g. v2 or step_40000 (default: the brain's or the file's name)")
+    lg.add_argument("--brain", help="which brain to log, if the file has more than one")
+    lg.add_argument("--match", metavar="COLUMN[,COLUMN]",
+                    help="column(s) naming the setup each try ran on, e.g. seed or dot,angle. Versions run on the same "
+                         "setups are then compared try by try (default: seed, episode, placement, setup, scene, case or spot if present)")
+    lg.add_argument("--update", action="store_true", help="this name is already logged: replace its tries with this bigger file")
+    lg.add_argument("--history", default=HISTORY_FILE, help=f"history file (default {HISTORY_FILE} in this folder)")
+    lg.set_defaults(func=cmd_log)
+
+    ck = sub.add_parser("check", help="is the newest version worse, better or the same as the one before? (exit code 1 if WORSE)")
+    ck.add_argument("--new", metavar="NAME", help="version to check (default: the last one logged)")
+    ck.add_argument("--against", metavar="NAME", help="version to check it against (default: the one logged before it)")
+    ck.add_argument("--margin", type=float, default=0.1, help="smallest change you care about, as a share (default 0.1 = 10 points)")
+    ck.add_argument("--history", default=HISTORY_FILE, help=f"history file (default {HISTORY_FILE} in this folder)")
+    ck.set_defaults(func=cmd_check)
 
     args = parser.parse_args()
     if not 0 < args.confidence < 1:
