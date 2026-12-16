@@ -293,7 +293,16 @@ Checking v2 against v1
 
 Verdict: WORSE. v2 is worse than v1.
 ```
-The verdict is one of **WORSE**, **BETTER**, **NO REAL CHANGE** (the change is smaller than `--margin`, 10 points by default) or **CAN'T TELL YET** (more tries needed). `check` exits with code 1 on WORSE, so it can stop a build or a training script. The history lives in `howsure_history.json` in the same folder. `log` reads the same CSV as `report`, or a `lerobot-eval` folder. If two versions ran on the same seeds, placements or spots, the tries are compared one to one, which needs fewer tries. Checking the same pair again after adding tries is safe: each new look must clear a stricter bar, so looking often doesn't make a false WORSE more likely.
+"Probably" means a 95% range: the real success rate, or the real change, is very likely inside it.
+
+The verdict is one of four:
+- **WORSE** or **BETTER**: the change is too big to be luck.
+- **NO REAL CHANGE**: the whole likely range of the change sits within 10 points either way (set this with `--margin`), so whatever changed is too small to matter. A small test that just saw no gap gets CAN'T TELL YET instead.
+- **CAN'T TELL YET**: the range is still too wide to say. Run more tries and check again.
+
+`check` exits with code 1 on WORSE, so it can stop a build or a training script. The history lives in `howsure_history.json` in the same folder. `log` reads the same CSV as `report`, or a `lerobot-eval` folder. If two versions ran on the same seeds, placements or spots, the tries are compared one to one, which needs fewer tries.
+
+To add tries to a version you already logged, run `log` again on the bigger file with `--update`. Checking again after that is safe: the first check of a pair needs p under 0.04, and each later check of the same pair needs a smaller p (0.005, then 0.0025, and so on), so checking after every batch doesn't make a false WORSE more likely.
 
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version.
 
