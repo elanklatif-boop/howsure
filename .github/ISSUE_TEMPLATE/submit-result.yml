@@ -1,0 +1,117 @@
+name: Submit a result
+description: Add your robot's success rate to the public record at howsure.dev/results
+title: "Result: "
+labels: ["result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for adding a result. It goes in the **Builders** section of [howsure.dev/results](https://howsure.dev/results), kept apart from published papers.
+
+        We check every result by hand before it goes up, and reply here with its range (for example, 19 of 20 means the real rate is probably between 76% and 99%).
+
+        Only send results that are already public, or that you are happy to make public.
+
+  - type: input
+    id: robot
+    attributes:
+      label: Robot
+      description: The arm or robot you used.
+      placeholder: SO-101
+    validations:
+      required: true
+
+  - type: input
+    id: task
+    attributes:
+      label: Task
+      description: What the robot had to do, in a few words.
+      placeholder: Pick up a red cube and put it in a bowl
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Model or policy
+      description: What controlled the robot, and the checkpoint if you have one.
+      placeholder: ACT, 50 demos, checkpoint 80k
+    validations:
+      required: true
+
+  - type: input
+    id: successes
+    attributes:
+      label: Successes
+      description: How many tries worked.
+      placeholder: "17"
+    validations:
+      required: true
+
+  - type: input
+    id: tries
+    attributes:
+      label: Tries
+      description: How many tries you ran in total, counting every failure.
+      placeholder: "20"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Real robot or simulation?
+      options:
+        - Real robot
+        - Simulation
+    validations:
+      required: true
+
+  - type: textarea
+    id: success_rule
+    attributes:
+      label: What counted as a success?
+      description: One or two sentences, so others can repeat your test.
+      placeholder: The cube had to end up fully inside the bowl within 60 seconds, without a human touching it.
+    validations:
+      required: true
+
+  - type: input
+    id: link
+    attributes:
+      label: Public link
+      description: Where people can see the result. A repo, model card, dataset, video or post.
+      placeholder: https://huggingface.co/...
+    validations:
+      required: true
+
+  - type: textarea
+    id: compare
+    attributes:
+      label: Comparing two models? (optional)
+      description: |
+        If you tested a second model, give its successes and tries too.
+        Say if both ran on the same starting positions, in the same order. That lets howsure use a fairer, paired test.
+      placeholder: |
+        Second model: Diffusion Policy, 12 of 20
+        Same starting positions: yes
+
+  - type: textarea
+    id: file
+    attributes:
+      label: Per-try results (optional)
+      description: |
+        Drag in a CSV with one row per try, or the output folder of `lerobot-eval` zipped up.
+        A CSV only needs a column for the model and a column for success (1 or 0, yes or no).
+
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send
+      options:
+        - label: I ran these tries myself, or I'm sending a result its authors already made public.
+          required: true
+        - label: I counted every try, including the failures.
+          required: true
+        - label: It's OK to list this result with a link to my GitHub name.
+          required: true

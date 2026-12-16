@@ -90,10 +90,16 @@ VERSION = "0.9.0"
 def run_as():
     """
     What this person types to start howsure, for the hints it prints:
-    "howsure" after `pip install howsure`, "python howsure.py" when run from the file.
+    "howsure" after `pip install howsure`, "python -m howsure" when started as a module,
+    "python howsure.py" when run from the file.
     """
     name = os.path.basename(sys.argv[0] or "").lower()
-    return "howsure" if name in ("howsure", "howsure.exe") else "python howsure.py"
+    if name in ("howsure", "howsure.exe"):
+        return "howsure"
+    main_module = sys.modules.get("__main__")
+    if getattr(main_module, "__spec__", None) is not None and main_module.__spec__.name == "howsure":
+        return "python -m howsure"  # started as `python -m howsure`
+    return "python howsure.py"
 
 
 def z_for(confidence):
@@ -2709,7 +2715,7 @@ def cmd_check(args):
         count = f"{s} of {n}"
         print(f"   {version['name']:<{width}}  {'(' + when + ')':<8}  {count:<{count_width}} = {pct(s / n):>6}   probably {pct(lo)} to {pct(hi)}")
     gap, lo, hi = facts["gap"]
-    print(f"   Change: {points(gap)} points  (probably {points(lo)} to {points(hi)})")
+    print(f"   Change: {points(gap)} percentage points  (probably {points(lo)} to {points(hi)})")
     print()
     bar, p = facts["bar"], facts["p"]
     same = f"{new['name']} were no different from {old['name']}"
@@ -2871,7 +2877,9 @@ def main():
     try:
         args.func(args)
     except (ValueError, OSError) as e:
-        parser.error(str(e))  # prints a short message instead of a long traceback
+        # just the sentence that says what went wrong, not a long traceback or the whole usage list
+        print(f"howsure: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":
