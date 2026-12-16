@@ -60,7 +60,7 @@ pi0.5 tops the table, but with 30 tries each there is no evidence it beats pi0: 
 
 Success is ArmnetBench's own verdict for each run. The failure reasons come from Adam's AI labeler.
 
-## The nine commands
+## The thirteen commands
 
 **range**: what is the real success rate?
 ```
@@ -269,6 +269,41 @@ Try 2 of 36: put the object on T5. Did it work? [y/n/u/q] n
 ```
 It makes the same shuffled plan as `plan`, saves after every try, and tells you when you can stop because the answer is already settled. A robot that keeps failing is caught in about ten tries instead of the whole plan. When you finish or stop, run `ship` on the file for the verdict page. The options are the same as `plan` (`--spots`, `--brains`, `--failures`), and `--file` picks where the tries are saved.
 
+**log** and **check**: did the new version get worse?
+
+Log each version's test once, then `check` compares the newest version with the one before:
+```
+python howsure.py log v1.csv --name v1
+Logged v1: 35 of 40 = 87.5%  (probably 73.9% to 94.5%)
+
+python howsure.py log v2.csv --name v2
+Logged v2: 22 of 40 = 55%  (probably 39.8% to 69.3%)
+
+python howsure.py check
+Checking v2 against v1
+
+   v1  (before)  35 of 40 =  87.5%   probably 73.9% to 94.5%
+   v2  (now)     22 of 40 =    55%   probably 39.8% to 69.3%
+   Change: -32.5 points  (probably -49.9 to -11.8)
+
+   Both versions ran the same 40 tries (matched by seed), so each try is compared with its twin.
+   Both worked: 19    Both failed: 2    Only v1 worked: 16    Only v2 worked: 3
+   If v2 were no different from v1, a gap this big would still show up 0.4% of the time (p = 0.004).  (matched tries)
+   To count as a real change, p has to be under 0.04.
+
+Verdict: WORSE. v2 is worse than v1.
+```
+"Probably" means a 95% range: the real success rate, or the real change, is very likely inside it.
+
+The verdict is one of four:
+- **WORSE** or **BETTER**: the change is too big to be luck.
+- **NO REAL CHANGE**: the whole likely range of the change sits within 10 points either way (set this with `--margin`), so whatever changed is too small to matter. A small test that just saw no gap gets CAN'T TELL YET instead.
+- **CAN'T TELL YET**: the range is still too wide to say. Run more tries and check again.
+
+`check` exits with code 1 on WORSE, so it can stop a build or a training script. The history lives in `howsure_history.json` in the same folder. `log` reads the same CSV as `report`, or a `lerobot-eval` folder. If two versions ran on the same seeds, placements or spots, the tries are compared one to one, which needs fewer tries.
+
+To add tries to a version you already logged, run `log` again on the bigger file with `--update`. Checking again after that is safe: the first check of a pair needs p under 0.04, and each later check of the same pair needs a smaller p (0.005, then 0.0025, and so on), so checking after every batch doesn't make a false WORSE more likely.
+
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version.
 
 Files saved with semicolons or tabs instead of commas work too (Excel does this in many countries), including scores written with a decimal comma like `0,85`.
@@ -300,6 +335,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **lebox** uses the same Wilson range LeBox prints (checked against its own formula on every count up to 119 episodes). Policies are matched on the planned start (suite, level, group, task, episode number and seed). The drift check pairs the k-th episode of each task in the first half of the session with its k-th episode in the second half and uses the exact McNemar test, so a fixed task order can't fake a drift. The stop check is the same any-time rule as **test**, applied to each task on its own, because the tasks in a suite are not equally hard.
 - **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much. Each bound is one-sided at 95%, so the two together are a 90% range, and the report words them as "at least" and "at most" for that reason. The verdict is only fair for a number of tries fixed in advance, so NOT YET points to a new planned test, and a plan with blank tries is judged by the any-time rule below.
 - **test** lets you check after every try, which the ordinary test does not allow: stop at the first YES and you get a lucky YES far too often (about 21% of the time for a robot sitting exactly on a 90% target, in simulation). The early stop uses a likelihood-ratio rule that stays valid however often you look (Ville's inequality), at a stricter 99% bar because the test can also end with the ordinary verdict at the end of the plan. The price is more tries: an early YES for 90% takes 62 clean tries, so in a normal plan the early stop mostly catches robots that are failing. The total chance of a wrong answer is at most 6% on paper and stayed under 5% in every simulated plan.
+- **check** compares two logged versions with the exact McNemar test when their tries share seeds or setups, and Fisher's exact test when they don't. The gap comes with Newcombe's range. Each time the same pair is checked again with more tries, the bar gets stricter (at 95% confidence the 5% is shared out: 4% for the first look, then half of what is left each time, so 0.5%, 0.25% and so on), so checking after every batch can't wear the bar down. NO REAL CHANGE needs the whole range of the change to sit inside `--margin`.
 - **The drift check** in `report` and `ship` splits a brain's tries into a first and a second half, in the order they were run, and compares the two with Fisher's exact test. In simulation a steady robot set it off under 5% of the time. It only catches a big change: a drop from 95% to 60% halfway through 60 tries was caught 89% of the time, a drop from 95% to 80% only 24% of the time, and a slow slide of 10 points across the whole test almost never (3%).
 - **scores** gives a bootstrap range for each average and a permutation test for the gap, so it works for any shape of scores. Results repeat exactly (fixed seed, change it with `--seed`). With under 10 tries per brain the range comes out too narrow: in testing, a 95% range held the true average about 89% of the time at 10 tries, and 95% at 20.
 
