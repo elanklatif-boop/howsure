@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How sure are published robot results? | howsure</title>
+<meta name="description" content="Success rates from published robot learning papers, each with the range the number of tries supports, and which head-to-head gaps are clear.">
+<link rel="canonical" href="https://howsure.dev/results/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/results/">
+<meta property="og:title" content="How sure are published robot results?">
+<meta property="og:description" content="58 results from 6 robot papers, each with the range its number of tries supports.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+.lead { font-size: 1.15rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 1rem; font-size: .95rem; }
+.key { display: flex; align-items: center; gap: .6rem; color: var(--slate); font-size: .9rem; margin: 0 0 2rem; }
+.key .track { width: 9rem; }
+.src { color: var(--slate); font-size: .95rem; }
+table.res td, table.cmp td { vertical-align: top; }
+table.res th, table.res td, table.cmp th, table.cmp td { text-align: left; }
+table td.num, table th.num { text-align: right; white-space: nowrap; }
+.viz { min-width: 11rem; }
+.track { position: relative; display: block; height: 12px; background: var(--code); border-radius: 6px; margin: .35rem 0 .2rem; }
+.rng { position: absolute; top: 3px; height: 6px; background: var(--worked); border-radius: 3px; opacity: .45; }
+.dot { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--worked); border: 2px solid #fff; }
+.rtext { font-size: .85rem; color: var(--slate); white-space: nowrap; }
+.scale { display: block; font-weight: 400; color: var(--slate); font-size: .8rem; }
+td.yes { font-weight: 700; }
+td.unsure { color: var(--slate); }
+table.res, table.cmp { font-size: .92rem; }
+section.paper { scroll-margin-top: 1rem; }
+main.wide { max-width: 60rem; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 2.5rem; }
+.stat { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; }
+.stat b { display: block; font-size: 2.2rem; line-height: 1.1; letter-spacing: -0.02em; color: var(--worked); }
+.stat span { display: block; font-size: .95rem; color: var(--ink); margin-top: .35rem; line-height: 1.4; }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr; gap: .6rem; } .stat b { font-size: 1.8rem; } }
+details.fold { background: #fff; border: 1px solid var(--rule); border-radius: 10px; margin: 0 0 .8rem; }
+details.fold > summary { list-style: none; cursor: pointer; padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "+"; font-weight: 700; color: var(--worked); width: 1rem; }
+details.fold[open] > summary::before { content: "\2212"; }
+details.fold > summary:focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; border-radius: 10px; }
+.ptitle { font-weight: 700; font-size: 1.2rem; }
+.psum { color: var(--slate); font-size: .92rem; }
+details.fold > :not(summary) { margin-left: 1.2rem; margin-right: 1.2rem; }
+details.fold > .wrap { margin-bottom: 1.2rem; }
+details.fold table { margin-top: 0; }
+.claim { display: block; font-size: .8rem; color: var(--slate); }
+.small { font-size: .8rem; font-weight: 400; }
+td.verdict { min-width: 9rem; }
+.group { display: flex; align-items: baseline; gap: .6rem; margin: 2rem 0 .4rem; font-size: 1.15rem; }
+.group .count { background: var(--code); border-radius: 999px; padding: 0 .6rem; font-size: .9rem; }
+.details-box h3 { font-size: 1.15rem; margin: 1.5rem 0 .6rem; }
+.details-box > summary .ptitle { font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main class="wide">
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/how-many-trials/">Trials guide</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<article>
+<h1>How sure are published robot results?</h1>
+<p class="by">Elan Latif. Last checked 16 December 2026.</p>
+
+<div class="stats">
+  <div class="stat"><b>41 of 58</b><span>results come from just 20 tries</span></div>
+  <div class="stat"><b>~31 points</b><span>how wide the likely range is at 20 tries</span></div>
+  <div class="stat"><b>8 of 21</b><span>head-to-head gaps these tries can't tell apart</span></div>
+</div>
+
+<div class="short">
+  <p class="lead">Most robot papers test each policy about 20 times. With 20 tries, the real success rate could sit anywhere in a range about 31 points wide. Here are 58 published results from 6 papers, each with the range its tries support.</p>
+  <p class="muted">This isn't a judgement of any paper. It shows what each number can and can't tell you on its own. Every number here comes from the same code as the <a href="/tool/">online tool</a>, and each row has a link to rerun it.</p>
+</div>
+
+
+<nav class="jump" aria-label="Papers"><a href="#so101">SO-101 VLA benchmark</a>
+<a href="#act">ACT</a>
+<a href="#dp">Diffusion Policy</a>
+<a href="#openvla">OpenVLA</a>
+<a href="#mobile_aloha">Mobile ALOHA</a>
+<a href="#umi">UMI</a><a href="#head-to-head">Head to head</a><a href="#details">Details</a></nav>
+<p class="key" id="papers"><span class="track" aria-hidden="true"><span class="rng" style="left:40%;width:40%"></span><span class="dot" style="left:62%"></span></span> Dot: measured rate. Bar: the range it's probably in (95% confidence). Click a paper to open it.</p>
+
+<section class="paper" id="so101">
+<details class="fold" open>
+<summary><span class="ptitle">SO-101 VLA benchmark</span><span class="psum">16 results · 4 policies · SO-101 · 20 tries each</span></summary>
+<p class="src">Yu and Qiu, Hiroshima University, 2026. <a href="https://arxiv.org/abs/2606.08881">arXiv 2606.08881</a>. Robot: SO-101. 20 tries per task for each policy. Counts are the authors&#x27; updated numbers, sent on 13 December 2026 after a second review of their data.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="15" data-n="20"><td>Pen Transfer</td><td>ACT</td><td class="num">15 of 20<br><span class="muted">75%</span></td><td class="viz"><span class="track" role="img" aria-label="15 of 20: probably 53.1% to 88.8%" title="15 of 20: probably 53.1% to 88.8%"><span class="rng" style="left:53.13%;width:35.68%"></span><span class="dot" style="left:75.00%"></span></span><span class="rtext">53.1% to 88.8%</span><span class="claim">can claim at least 54.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=15&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Color Sorting</td><td>ACT</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="2" data-n="20"><td>Object Packing</td><td>ACT</td><td class="num">2 of 20<br><span class="muted">10%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 20: probably 2.8% to 30.1%" title="2 of 20: probably 2.8% to 30.1%"><span class="rng" style="left:2.79%;width:27.32%"></span><span class="dot" style="left:10.00%"></span></span><span class="rtext">2.8% to 30.1%</span><span class="claim">can claim at least 1.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=20">Rerun</a></td></tr>
+<tr data-s="10" data-n="20"><td>Pen Placement</td><td>ACT</td><td class="num">10 of 20<br><span class="muted">50%</span></td><td class="viz"><span class="track" role="img" aria-label="10 of 20: probably 29.9% to 70.1%" title="10 of 20: probably 29.9% to 70.1%"><span class="rng" style="left:29.93%;width:40.14%"></span><span class="dot" style="left:50.00%"></span></span><span class="rtext">29.9% to 70.1%</span><span class="claim">can claim at least 30.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=10&amp;n=20">Rerun</a></td></tr>
+<tr data-s="14" data-n="20"><td>Pen Transfer</td><td>SmolVLA</td><td class="num">14 of 20<br><span class="muted">70%</span></td><td class="viz"><span class="track" role="img" aria-label="14 of 20: probably 48.1% to 85.5%" title="14 of 20: probably 48.1% to 85.5%"><span class="rng" style="left:48.10%;width:37.35%"></span><span class="dot" style="left:70.00%"></span></span><span class="rtext">48.1% to 85.5%</span><span class="claim">can claim at least 49.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=14&amp;n=20">Rerun</a></td></tr>
+<tr data-s="1" data-n="20"><td>Color Sorting</td><td>SmolVLA</td><td class="num">1 of 20<br><span class="muted">5%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 20: probably 0.9% to 23.6%" title="1 of 20: probably 0.9% to 23.6%"><span class="rng" style="left:0.89%;width:22.72%"></span><span class="dot" style="left:5.00%"></span></span><span class="rtext">0.9% to 23.6%</span><span class="claim">can claim at least 0.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=20">Rerun</a></td></tr>
+<tr data-s="2" data-n="20"><td>Object Packing</td><td>SmolVLA</td><td class="num">2 of 20<br><span class="muted">10%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 20: probably 2.8% to 30.1%" title="2 of 20: probably 2.8% to 30.1%"><span class="rng" style="left:2.79%;width:27.32%"></span><span class="dot" style="left:10.00%"></span></span><span class="rtext">2.8% to 30.1%</span><span class="claim">can claim at least 1.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=20">Rerun</a></td></tr>
+<tr data-s="9" data-n="20"><td>Pen Placement</td><td>SmolVLA</td><td class="num">9 of 20<br><span class="muted">45%</span></td><td class="viz"><span class="track" role="img" aria-label="9 of 20: probably 25.8% to 65.8%" title="9 of 20: probably 25.8% to 65.8%"><span class="rng" style="left:25.82%;width:39.97%"></span><span class="dot" style="left:45.00%"></span></span><span class="rtext">25.8% to 65.8%</span><span class="claim">can claim at least 25.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=9&amp;n=20">Rerun</a></td></tr>
+<tr data-s="19" data-n="20"><td>Pen Transfer</td><td>Wall-X</td><td class="num">19 of 20<br><span class="muted">95%</span></td><td class="viz"><span class="track" role="img" aria-label="19 of 20: probably 76.4% to 99.1%" title="19 of 20: probably 76.4% to 99.1%"><span class="rng" style="left:76.39%;width:22.72%"></span><span class="dot" style="left:95.00%"></span></span><span class="rtext">76.4% to 99.1%</span><span class="claim">can claim at least 78.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=19&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Color Sorting</td><td>Wall-X</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="4" data-n="20"><td>Object Packing</td><td>Wall-X</td><td class="num">4 of 20<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="4 of 20: probably 8.1% to 41.6%" title="4 of 20: probably 8.1% to 41.6%"><span class="rng" style="left:8.07%;width:33.54%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">8.1% to 41.6%</span><span class="claim">can claim at least 7.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=4&amp;n=20">Rerun</a></td></tr>
+<tr data-s="16" data-n="20"><td>Pen Placement</td><td>Wall-X</td><td class="num">16 of 20<br><span class="muted">80%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 20: probably 58.4% to 91.9%" title="16 of 20: probably 58.4% to 91.9%"><span class="rng" style="left:58.40%;width:33.54%"></span><span class="dot" style="left:80.00%"></span></span><span class="rtext">58.4% to 91.9%</span><span class="claim">can claim at least 59.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=20">Rerun</a></td></tr>
+<tr data-s="19" data-n="20"><td>Pen Transfer</td><td>pi0.5</td><td class="num">19 of 20<br><span class="muted">95%</span></td><td class="viz"><span class="track" role="img" aria-label="19 of 20: probably 76.4% to 99.1%" title="19 of 20: probably 76.4% to 99.1%"><span class="rng" style="left:76.39%;width:22.72%"></span><span class="dot" style="left:95.00%"></span></span><span class="rtext">76.4% to 99.1%</span><span class="claim">can claim at least 78.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=19&amp;n=20">Rerun</a></td></tr>
+<tr data-s="2" data-n="20"><td>Color Sorting</td><td>pi0.5</td><td class="num">2 of 20<br><span class="muted">10%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 20: probably 2.8% to 30.1%" title="2 of 20: probably 2.8% to 30.1%"><span class="rng" style="left:2.79%;width:27.32%"></span><span class="dot" style="left:10.00%"></span></span><span class="rtext">2.8% to 30.1%</span><span class="claim">can claim at least 1.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=20">Rerun</a></td></tr>
+<tr data-s="10" data-n="20"><td>Object Packing</td><td>pi0.5</td><td class="num">10 of 20<br><span class="muted">50%</span></td><td class="viz"><span class="track" role="img" aria-label="10 of 20: probably 29.9% to 70.1%" title="10 of 20: probably 29.9% to 70.1%"><span class="rng" style="left:29.93%;width:40.14%"></span><span class="dot" style="left:50.00%"></span></span><span class="rtext">29.9% to 70.1%</span><span class="claim">can claim at least 30.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=10&amp;n=20">Rerun</a></td></tr>
+<tr data-s="13" data-n="20"><td>Pen Placement</td><td>pi0.5</td><td class="num">13 of 20<br><span class="muted">65%</span></td><td class="viz"><span class="track" role="img" aria-label="13 of 20: probably 43.3% to 81.9%" title="13 of 20: probably 43.3% to 81.9%"><span class="rng" style="left:43.29%;width:38.60%"></span><span class="dot" style="left:65.00%"></span></span><span class="rtext">43.3% to 81.9%</span><span class="claim">can claim at least 44.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=13&amp;n=20">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section class="paper" id="act">
+<details class="fold">
+<summary><span class="ptitle">ACT</span><span class="psum">8 results · 2 policies · ALOHA, two low-cost arms · 25 tries each</span></summary>
+<p class="src">Zhao and others, 2023 <span class="muted">(Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware)</span>. <a href="https://arxiv.org/abs/2304.13705">arXiv 2304.13705</a>. Robot: ALOHA, two low-cost arms. 25 tries per task, one seed. Scores are for the last step of each task. &quot;Best other method&quot; is the best of BeT, RT-1, VINN and BC-ConvMLP. Numbers from Table I, Table II.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="22" data-n="25"><td>Slide Ziploc (last step: open)</td><td>ACT</td><td class="num">22 of 25<br><span class="muted">88%</span></td><td class="viz"><span class="track" role="img" aria-label="22 of 25: probably 70% to 95.8%" title="22 of 25: probably 70% to 95.8%"><span class="rng" style="left:70.04%;width:25.79%"></span><span class="dot" style="left:88.00%"></span></span><span class="rtext">70% to 95.8%</span><span class="claim">can claim at least 71.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=22&amp;n=25">Rerun</a></td></tr>
+<tr data-s="24" data-n="25"><td>Slot Battery (last step: insert)</td><td>ACT</td><td class="num">24 of 25<br><span class="muted">96%</span></td><td class="viz"><span class="track" role="img" aria-label="24 of 25: probably 80.5% to 99.3%" title="24 of 25: probably 80.5% to 99.3%"><span class="rng" style="left:80.46%;width:18.83%"></span><span class="dot" style="left:96.00%"></span></span><span class="rtext">80.5% to 99.3%</span><span class="claim">can claim at least 82.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=24&amp;n=25">Rerun</a></td></tr>
+<tr data-s="21" data-n="25"><td>Open Cup (last step: open lid)</td><td>ACT</td><td class="num">21 of 25<br><span class="muted">84%</span></td><td class="viz"><span class="track" role="img" aria-label="21 of 25: probably 65.3% to 93.6%" title="21 of 25: probably 65.3% to 93.6%"><span class="rng" style="left:65.35%;width:28.25%"></span><span class="dot" style="left:84.00%"></span></span><span class="rtext">65.3% to 93.6%</span><span class="claim">can claim at least 67%</span></td><td><a href="https://howsure.dev/tool/#check?s=21&amp;n=25">Rerun</a></td></tr>
+<tr data-s="5" data-n="25"><td>Thread Velcro (last step: insert)</td><td>ACT</td><td class="num">5 of 25<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="5 of 25: probably 8.9% to 39.1%" title="5 of 25: probably 8.9% to 39.1%"><span class="rng" style="left:8.86%;width:30.27%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">8.9% to 39.1%</span><span class="claim">can claim at least 8.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=5&amp;n=25">Rerun</a></td></tr>
+<tr data-s="16" data-n="25"><td>Prep Tape (last step: hang)</td><td>ACT</td><td class="num">16 of 25<br><span class="muted">64%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 25: probably 44.5% to 79.8%" title="16 of 25: probably 44.5% to 79.8%"><span class="rng" style="left:44.52%;width:35.23%"></span><span class="dot" style="left:64.00%"></span></span><span class="rtext">44.5% to 79.8%</span><span class="claim">can claim at least 45.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=25">Rerun</a></td></tr>
+<tr data-s="23" data-n="25"><td>Put On Shoe (last step: secure)</td><td>ACT</td><td class="num">23 of 25<br><span class="muted">92%</span></td><td class="viz"><span class="track" role="img" aria-label="23 of 25: probably 75% to 97.8%" title="23 of 25: probably 75% to 97.8%"><span class="rng" style="left:75.03%;width:22.74%"></span><span class="dot" style="left:92.00%"></span></span><span class="rtext">75% to 97.8%</span><span class="claim">can claim at least 76.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=23&amp;n=25">Rerun</a></td></tr>
+<tr data-s="0" data-n="25"><td>Slide Ziploc (last step: open)</td><td>Best other method</td><td class="num">0 of 25<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 25: probably 0% to 13.3%" title="0 of 25: probably 0% to 13.3%"><span class="rng" style="left:0.00%;width:13.32%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 13.3%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=25">Rerun</a></td></tr>
+<tr data-s="0" data-n="25"><td>Slot Battery (last step: insert)</td><td>Best other method</td><td class="num">0 of 25<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 25: probably 0% to 13.3%" title="0 of 25: probably 0% to 13.3%"><span class="rng" style="left:0.00%;width:13.32%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 13.3%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=25">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section class="paper" id="dp">
+<details class="fold">
+<summary><span class="ptitle">Diffusion Policy</span><span class="psum">6 results · 5 policies · Real robot (Push-T on a UR5) · 20 tries each</span></summary>
+<p class="src">Chi and others, 2023 <span class="muted">(Diffusion Policy: Visuomotor Policy Learning via Action Diffusion)</span>. <a href="https://arxiv.org/abs/2303.04137">arXiv 2303.04137</a>. Robot: Real robot (Push-T on a UR5). 20 tries per policy, from the same set of starting positions. Numbers from Mug flip section, Real Push-T table.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="19" data-n="20"><td>Real Push-T</td><td>Diffusion Policy</td><td class="num">19 of 20<br><span class="muted">95%</span></td><td class="viz"><span class="track" role="img" aria-label="19 of 20: probably 76.4% to 99.1%" title="19 of 20: probably 76.4% to 99.1%"><span class="rng" style="left:76.39%;width:22.72%"></span><span class="dot" style="left:95.00%"></span></span><span class="rtext">76.4% to 99.1%</span><span class="claim">can claim at least 78.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=19&amp;n=20">Rerun</a></td></tr>
+<tr data-s="16" data-n="20"><td>Real Push-T</td><td>Diffusion Policy with R3M</td><td class="num">16 of 20<br><span class="muted">80%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 20: probably 58.4% to 91.9%" title="16 of 20: probably 58.4% to 91.9%"><span class="rng" style="left:58.40%;width:33.54%"></span><span class="dot" style="left:80.00%"></span></span><span class="rtext">58.4% to 91.9%</span><span class="claim">can claim at least 59.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=20">Rerun</a></td></tr>
+<tr data-s="4" data-n="20"><td>Real Push-T</td><td>Best LSTM-GMM</td><td class="num">4 of 20<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="4 of 20: probably 8.1% to 41.6%" title="4 of 20: probably 8.1% to 41.6%"><span class="rng" style="left:8.07%;width:33.54%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">8.1% to 41.6%</span><span class="claim">can claim at least 7.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=4&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Real Push-T</td><td>Best IBC</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="18" data-n="20"><td>Mug flip</td><td>Diffusion Policy</td><td class="num">18 of 20<br><span class="muted">90%</span></td><td class="viz"><span class="track" role="img" aria-label="18 of 20: probably 69.9% to 97.2%" title="18 of 20: probably 69.9% to 97.2%"><span class="rng" style="left:69.90%;width:27.32%"></span><span class="dot" style="left:90.00%"></span></span><span class="rtext">69.9% to 97.2%</span><span class="claim">can claim at least 71.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=18&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Mug flip</td><td>LSTM-GMM</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section class="paper" id="openvla">
+<details class="fold">
+<summary><span class="ptitle">OpenVLA</span><span class="psum">4 results · 4 policies · Google robot · 60 tries each</span></summary>
+<p class="src">Kim and others, 2024 <span class="muted">(OpenVLA: An Open-Source Vision-Language-Action Model)</span>. <a href="https://arxiv.org/abs/2406.09246">arXiv 2406.09246</a>. Robot: Google robot. 12 tasks with 5 tries each, added up to 60 per policy. Numbers from Table 6.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="51" data-n="60"><td>12 tasks pooled</td><td>OpenVLA</td><td class="num">51 of 60<br><span class="muted">85%</span></td><td class="viz"><span class="track" role="img" aria-label="51 of 60: probably 73.9% to 91.9%" title="51 of 60: probably 73.9% to 91.9%"><span class="rng" style="left:73.89%;width:18.02%"></span><span class="dot" style="left:85.00%"></span></span><span class="rtext">73.9% to 91.9%</span><span class="claim">can claim at least 75.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=51&amp;n=60">Rerun</a></td></tr>
+<tr data-s="47" data-n="60"><td>12 tasks pooled</td><td>RT-2-X</td><td class="num">47 of 60<br><span class="muted">78.3%</span></td><td class="viz"><span class="track" role="img" aria-label="47 of 60: probably 66.4% to 86.9%" title="47 of 60: probably 66.4% to 86.9%"><span class="rng" style="left:66.38%;width:20.50%"></span><span class="dot" style="left:78.33%"></span></span><span class="rtext">66.4% to 86.9%</span><span class="claim">can claim at least 67.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=47&amp;n=60">Rerun</a></td></tr>
+<tr data-s="20" data-n="60"><td>12 tasks pooled</td><td>RT-1-X</td><td class="num">20 of 60<br><span class="muted">33.3%</span></td><td class="viz"><span class="track" role="img" aria-label="20 of 60: probably 22.7% to 45.9%" title="20 of 60: probably 22.7% to 45.9%"><span class="rng" style="left:22.73%;width:23.21%"></span><span class="dot" style="left:33.33%"></span></span><span class="rtext">22.7% to 45.9%</span><span class="claim">can claim at least 23.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=20&amp;n=60">Rerun</a></td></tr>
+<tr data-s="16" data-n="60"><td>12 tasks pooled</td><td>Octo</td><td class="num">16 of 60<br><span class="muted">26.7%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 60: probably 17.1% to 39%" title="16 of 60: probably 17.1% to 39%"><span class="rng" style="left:17.13%;width:21.88%"></span><span class="dot" style="left:26.67%"></span></span><span class="rtext">17.1% to 39%</span><span class="claim">can claim at least 17.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=60">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section class="paper" id="mobile_aloha">
+<details class="fold">
+<summary><span class="ptitle">Mobile ALOHA</span><span class="psum">14 results · 2 policies · Mobile ALOHA · 5 to 20 tries each</span></summary>
+<p class="src">Fu, Zhao and Finn, 2024 <span class="muted">(Mobile ALOHA: Learning Bimanual Mobile Manipulation with Low-Cost Whole-Body Teleoperation)</span>. <a href="https://arxiv.org/abs/2401.02117">arXiv 2401.02117</a>. Robot: Mobile ALOHA. 20 tries per task, except Cook Shrimp with 5. Numbers from Table 1.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="19" data-n="20"><td>Wipe Wine</td><td>ACT with co-training</td><td class="num">19 of 20<br><span class="muted">95%</span></td><td class="viz"><span class="track" role="img" aria-label="19 of 20: probably 76.4% to 99.1%" title="19 of 20: probably 76.4% to 99.1%"><span class="rng" style="left:76.39%;width:22.72%"></span><span class="dot" style="left:95.00%"></span></span><span class="rtext">76.4% to 99.1%</span><span class="claim">can claim at least 78.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=19&amp;n=20">Rerun</a></td></tr>
+<tr data-s="10" data-n="20"><td>Wipe Wine</td><td>ACT without co-training</td><td class="num">10 of 20<br><span class="muted">50%</span></td><td class="viz"><span class="track" role="img" aria-label="10 of 20: probably 29.9% to 70.1%" title="10 of 20: probably 29.9% to 70.1%"><span class="rng" style="left:29.93%;width:40.14%"></span><span class="dot" style="left:50.00%"></span></span><span class="rtext">29.9% to 70.1%</span><span class="claim">can claim at least 30.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=10&amp;n=20">Rerun</a></td></tr>
+<tr data-s="2" data-n="5"><td>Cook Shrimp</td><td>ACT with co-training</td><td class="num">2 of 5<br><span class="muted">40%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 5: probably 11.8% to 76.9%" title="2 of 5: probably 11.8% to 76.9%"><span class="rng" style="left:11.76%;width:65.17%"></span><span class="dot" style="left:40.00%"></span></span><span class="rtext">11.8% to 76.9%</span><span class="claim">can claim at least 7.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=5">Rerun</a></td></tr>
+<tr data-s="1" data-n="5"><td>Cook Shrimp</td><td>ACT without co-training</td><td class="num">1 of 5<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 5: probably 3.6% to 62.4%" title="1 of 5: probably 3.6% to 62.4%"><span class="rng" style="left:3.62%;width:58.82%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">3.6% to 62.4%</span><span class="claim">can claim at least 1%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=5">Rerun</a></td></tr>
+<tr data-s="16" data-n="20"><td>Rinse Pan</td><td>ACT with co-training</td><td class="num">16 of 20<br><span class="muted">80%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 20: probably 58.4% to 91.9%" title="16 of 20: probably 58.4% to 91.9%"><span class="rng" style="left:58.40%;width:33.54%"></span><span class="dot" style="left:80.00%"></span></span><span class="rtext">58.4% to 91.9%</span><span class="claim">can claim at least 59.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Rinse Pan</td><td>ACT without co-training</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="17" data-n="20"><td>Use Cabinet</td><td>ACT with co-training</td><td class="num">17 of 20<br><span class="muted">85%</span></td><td class="viz"><span class="track" role="img" aria-label="17 of 20: probably 64% to 94.8%" title="17 of 20: probably 64% to 94.8%"><span class="rng" style="left:63.96%;width:30.81%"></span><span class="dot" style="left:85.00%"></span></span><span class="rtext">64% to 94.8%</span><span class="claim">can claim at least 65.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=17&amp;n=20">Rerun</a></td></tr>
+<tr data-s="17" data-n="20"><td>Use Cabinet</td><td>ACT without co-training</td><td class="num">17 of 20<br><span class="muted">85%</span></td><td class="viz"><span class="track" role="img" aria-label="17 of 20: probably 64% to 94.8%" title="17 of 20: probably 64% to 94.8%"><span class="rng" style="left:63.96%;width:30.81%"></span><span class="dot" style="left:85.00%"></span></span><span class="rtext">64% to 94.8%</span><span class="claim">can claim at least 65.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=17&amp;n=20">Rerun</a></td></tr>
+<tr data-s="19" data-n="20"><td>Call Elevator</td><td>ACT with co-training</td><td class="num">19 of 20<br><span class="muted">95%</span></td><td class="viz"><span class="track" role="img" aria-label="19 of 20: probably 76.4% to 99.1%" title="19 of 20: probably 76.4% to 99.1%"><span class="rng" style="left:76.39%;width:22.72%"></span><span class="dot" style="left:95.00%"></span></span><span class="rtext">76.4% to 99.1%</span><span class="claim">can claim at least 78.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=19&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Call Elevator</td><td>ACT without co-training</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="16" data-n="20"><td>Push Chairs</td><td>ACT with co-training</td><td class="num">16 of 20<br><span class="muted">80%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 20: probably 58.4% to 91.9%" title="16 of 20: probably 58.4% to 91.9%"><span class="rng" style="left:58.40%;width:33.54%"></span><span class="dot" style="left:80.00%"></span></span><span class="rtext">58.4% to 91.9%</span><span class="claim">can claim at least 59.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=20">Rerun</a></td></tr>
+<tr data-s="0" data-n="20"><td>Push Chairs</td><td>ACT without co-training</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr data-s="17" data-n="20"><td>High Five</td><td>ACT with co-training</td><td class="num">17 of 20<br><span class="muted">85%</span></td><td class="viz"><span class="track" role="img" aria-label="17 of 20: probably 64% to 94.8%" title="17 of 20: probably 64% to 94.8%"><span class="rng" style="left:63.96%;width:30.81%"></span><span class="dot" style="left:85.00%"></span></span><span class="rtext">64% to 94.8%</span><span class="claim">can claim at least 65.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=17&amp;n=20">Rerun</a></td></tr>
+<tr data-s="17" data-n="20"><td>High Five</td><td>ACT without co-training</td><td class="num">17 of 20<br><span class="muted">85%</span></td><td class="viz"><span class="track" role="img" aria-label="17 of 20: probably 64% to 94.8%" title="17 of 20: probably 64% to 94.8%"><span class="rng" style="left:63.96%;width:30.81%"></span><span class="dot" style="left:85.00%"></span></span><span class="rtext">64% to 94.8%</span><span class="claim">can claim at least 65.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=17&amp;n=20">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section class="paper" id="umi">
+<details class="fold">
+<summary><span class="ptitle">UMI</span><span class="psum">10 results · 5 policies · UR5 and Franka arms · 20 to 120 tries each</span></summary>
+<p class="src">Chi and others, 2024 <span class="muted">(Universal Manipulation Interface)</span>. <a href="https://arxiv.org/abs/2402.10329">arXiv 2402.10329</a>. Robot: UR5 and Franka arms. 20 tries per task. The tossing score counts 120 tossed objects, not 120 separate runs, so its real range is wider than shown. Numbers from Section V-A, Section V-B, Section V-C, Section V-D, Section VI.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr data-s="20" data-n="20"><td>Cup arrangement (UR5)</td><td>UMI policy</td><td class="num">20 of 20<br><span class="muted">100%</span></td><td class="viz"><span class="track" role="img" aria-label="20 of 20: probably 83.9% to 100%" title="20 of 20: probably 83.9% to 100%"><span class="rng" style="left:83.89%;width:16.11%"></span><span class="dot" style="left:100.00%"></span></span><span class="rtext">83.9% to 100%</span><span class="claim">can claim at least 86%</span></td><td><a href="https://howsure.dev/tool/#check?s=20&amp;n=20">Rerun</a></td></tr>
+<tr data-s="18" data-n="20"><td>Cup arrangement (UR5)</td><td>UMI policy, no side mirrors</td><td class="num">18 of 20<br><span class="muted">90%</span></td><td class="viz"><span class="track" role="img" aria-label="18 of 20: probably 69.9% to 97.2%" title="18 of 20: probably 69.9% to 97.2%"><span class="rng" style="left:69.90%;width:27.32%"></span><span class="dot" style="left:90.00%"></span></span><span class="rtext">69.9% to 97.2%</span><span class="claim">can claim at least 71.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=18&amp;n=20">Rerun</a></td></tr>
+<tr data-s="11" data-n="20"><td>Cup arrangement (UR5)</td><td>UMI policy, no fisheye lens</td><td class="num">11 of 20<br><span class="muted">55%</span></td><td class="viz"><span class="track" role="img" aria-label="11 of 20: probably 34.2% to 74.2%" title="11 of 20: probably 34.2% to 74.2%"><span class="rng" style="left:34.21%;width:39.97%"></span><span class="dot" style="left:55.00%"></span></span><span class="rtext">34.2% to 74.2%</span><span class="claim">can claim at least 34.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=11&amp;n=20">Rerun</a></td></tr>
+<tr data-s="18" data-n="20"><td>Cup arrangement (same policy on Franka FR2)</td><td>UMI policy</td><td class="num">18 of 20<br><span class="muted">90%</span></td><td class="viz"><span class="track" role="img" aria-label="18 of 20: probably 69.9% to 97.2%" title="18 of 20: probably 69.9% to 97.2%"><span class="rng" style="left:69.90%;width:27.32%"></span><span class="dot" style="left:90.00%"></span></span><span class="rtext">69.9% to 97.2%</span><span class="claim">can claim at least 71.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=18&amp;n=20">Rerun</a></td></tr>
+<tr data-s="105" data-n="120"><td>Dynamic tossing (objects tossed)</td><td>UMI policy</td><td class="num">105 of 120<br><span class="muted">87.5%</span></td><td class="viz"><span class="track" role="img" aria-label="105 of 120: probably 80.4% to 92.3%" title="105 of 120: probably 80.4% to 92.3%"><span class="rng" style="left:80.40%;width:11.88%"></span><span class="dot" style="left:87.50%"></span></span><span class="rtext">80.4% to 92.3%</span><span class="claim">can claim at least 81.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=105&amp;n=120">Rerun</a></td></tr>
+<tr data-s="69" data-n="120"><td>Dynamic tossing (objects tossed)</td><td>UMI policy, no latency matching</td><td class="num">69 of 120<br><span class="muted">57.5%</span></td><td class="viz"><span class="track" role="img" aria-label="69 of 120: probably 48.6% to 66%" title="69 of 120: probably 48.6% to 66%"><span class="rng" style="left:48.56%;width:17.42%"></span><span class="dot" style="left:57.50%"></span></span><span class="rtext">48.6% to 66%</span><span class="claim">can claim at least 49.5%</span></td><td><a href="https://howsure.dev/tool/#check?s=69&amp;n=120">Rerun</a></td></tr>
+<tr data-s="14" data-n="20"><td>Bimanual cloth folding</td><td>UMI policy</td><td class="num">14 of 20<br><span class="muted">70%</span></td><td class="viz"><span class="track" role="img" aria-label="14 of 20: probably 48.1% to 85.5%" title="14 of 20: probably 48.1% to 85.5%"><span class="rng" style="left:48.10%;width:37.35%"></span><span class="dot" style="left:70.00%"></span></span><span class="rtext">48.1% to 85.5%</span><span class="claim">can claim at least 49.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=14&amp;n=20">Rerun</a></td></tr>
+<tr data-s="6" data-n="20"><td>Bimanual cloth folding</td><td>UMI policy, no inter-gripper proprioception</td><td class="num">6 of 20<br><span class="muted">30%</span></td><td class="viz"><span class="track" role="img" aria-label="6 of 20: probably 14.5% to 51.9%" title="6 of 20: probably 14.5% to 51.9%"><span class="rng" style="left:14.55%;width:37.35%"></span><span class="dot" style="left:30.00%"></span></span><span class="rtext">14.5% to 51.9%</span><span class="claim">can claim at least 13.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=6&amp;n=20">Rerun</a></td></tr>
+<tr data-s="14" data-n="20"><td>Dish washing</td><td>UMI policy</td><td class="num">14 of 20<br><span class="muted">70%</span></td><td class="viz"><span class="track" role="img" aria-label="14 of 20: probably 48.1% to 85.5%" title="14 of 20: probably 48.1% to 85.5%"><span class="rng" style="left:48.10%;width:37.35%"></span><span class="dot" style="left:70.00%"></span></span><span class="rtext">48.1% to 85.5%</span><span class="claim">can claim at least 49.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=14&amp;n=20">Rerun</a></td></tr>
+<tr data-s="43" data-n="60"><td>Cup arrangement in new places</td><td>UMI policy</td><td class="num">43 of 60<br><span class="muted">71.7%</span></td><td class="viz"><span class="track" role="img" aria-label="43 of 60: probably 59.2% to 81.5%" title="43 of 60: probably 59.2% to 81.5%"><span class="rng" style="left:59.23%;width:22.26%"></span><span class="dot" style="left:71.67%"></span></span><span class="rtext">59.2% to 81.5%</span><span class="claim">can claim at least 60.5%</span></td><td><a href="https://howsure.dev/tool/#check?s=43&amp;n=60">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section id="head-to-head">
+<h2>Head to head</h2>
+<p>Only pairs from the same paper, on the same task and robot. Results from different papers ran on different setups, so they aren't compared here.</p>
+
+<h3 class="group">Clear winner <span class="count">13</span></h3>
+<div class="wrap"><table class="cmp">
+<thead><tr><th>Paper and task</th><th>A</th><th>B</th><th class="num">Gap, A minus B</th><th>Verdict</th><th></th></tr></thead>
+<tbody>
+<tr data-a="10/20" data-b="2/20"><td>SO-101 VLA benchmark, Object Packing</td><td>pi0.5<br><span class="muted">10 of 20</span></td><td>ACT<br><span class="muted">2 of 20</span></td><td class="num">+40 points<br><span class="muted">+11.6 to +61.3</span><br><span class="muted small">by chance: 1.4%</span></td><td class="verdict yes">pi0.5 is better</td><td><a href="https://howsure.dev/tool/#compare?a=10/20&amp;b=2/20">Rerun</a></td></tr>
+<tr data-a="22/25" data-b="0/25"><td>ACT, Slide Ziploc</td><td>ACT<br><span class="muted">22 of 25</span></td><td>Best other method<br><span class="muted">0 of 25</span></td><td class="num">+88 points<br><span class="muted">+65.6 to +95.8</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT is better</td><td><a href="https://howsure.dev/tool/#compare?a=22/25&amp;b=0/25">Rerun</a></td></tr>
+<tr data-a="24/25" data-b="0/25"><td>ACT, Slot Battery</td><td>ACT<br><span class="muted">24 of 25</span></td><td>Best other method<br><span class="muted">0 of 25</span></td><td class="num">+96 points<br><span class="muted">+75.5 to +99.3</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT is better</td><td><a href="https://howsure.dev/tool/#compare?a=24/25&amp;b=0/25">Rerun</a></td></tr>
+<tr data-a="19/20" data-b="4/20"><td>Diffusion Policy, Real Push-T</td><td>Diffusion Policy<br><span class="muted">19 of 20</span></td><td>Best LSTM-GMM<br><span class="muted">4 of 20</span></td><td class="num">+75 points<br><span class="muted">+46.5 to +87.6</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">Diffusion Policy is better</td><td><a href="https://howsure.dev/tool/#compare?a=19/20&amp;b=4/20">Rerun</a></td></tr>
+<tr data-a="18/20" data-b="0/20"><td>Diffusion Policy, Mug flip</td><td>Diffusion Policy<br><span class="muted">18 of 20</span></td><td>LSTM-GMM<br><span class="muted">0 of 20</span></td><td class="num">+90 points<br><span class="muted">+64.2 to +97.2</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">Diffusion Policy is better</td><td><a href="https://howsure.dev/tool/#compare?a=18/20&amp;b=0/20">Rerun</a></td></tr>
+<tr data-a="51/60" data-b="16/60"><td>OpenVLA, 12 tasks pooled</td><td>OpenVLA<br><span class="muted">51 of 60</span></td><td>Octo<br><span class="muted">16 of 60</span></td><td class="num">+58.3 points<br><span class="muted">+41.7 to +70.1</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">OpenVLA is better</td><td><a href="https://howsure.dev/tool/#compare?a=51/60&amp;b=16/60">Rerun</a></td></tr>
+<tr data-a="19/20" data-b="10/20"><td>Mobile ALOHA, Wipe Wine</td><td>ACT with co-training<br><span class="muted">19 of 20</span></td><td>ACT without co-training<br><span class="muted">10 of 20</span></td><td class="num">+45 points<br><span class="muted">+17.6 to +65.5</span><br><span class="muted small">by chance: 0.3%</span></td><td class="verdict yes">ACT with co-training is better</td><td><a href="https://howsure.dev/tool/#compare?a=19/20&amp;b=10/20">Rerun</a></td></tr>
+<tr data-a="16/20" data-b="0/20"><td>Mobile ALOHA, Rinse Pan</td><td>ACT with co-training<br><span class="muted">16 of 20</span></td><td>ACT without co-training<br><span class="muted">0 of 20</span></td><td class="num">+80 points<br><span class="muted">+53.1 to +91.9</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT with co-training is better</td><td><a href="https://howsure.dev/tool/#compare?a=16/20&amp;b=0/20">Rerun</a></td></tr>
+<tr data-a="19/20" data-b="0/20"><td>Mobile ALOHA, Call Elevator</td><td>ACT with co-training<br><span class="muted">19 of 20</span></td><td>ACT without co-training<br><span class="muted">0 of 20</span></td><td class="num">+95 points<br><span class="muted">+70.4 to +99.1</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT with co-training is better</td><td><a href="https://howsure.dev/tool/#compare?a=19/20&amp;b=0/20">Rerun</a></td></tr>
+<tr data-a="16/20" data-b="0/20"><td>Mobile ALOHA, Push Chairs</td><td>ACT with co-training<br><span class="muted">16 of 20</span></td><td>ACT without co-training<br><span class="muted">0 of 20</span></td><td class="num">+80 points<br><span class="muted">+53.1 to +91.9</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT with co-training is better</td><td><a href="https://howsure.dev/tool/#compare?a=16/20&amp;b=0/20">Rerun</a></td></tr>
+<tr data-a="20/20" data-b="11/20"><td>UMI, Cup arrangement</td><td>UMI policy<br><span class="muted">20 of 20</span></td><td>UMI policy, no fisheye lens<br><span class="muted">11 of 20</span></td><td class="num">+45 points<br><span class="muted">+20 to +65.8</span><br><span class="muted small">by chance: 0.1%</span></td><td class="verdict yes">UMI policy is better</td><td><a href="https://howsure.dev/tool/#compare?a=20/20&amp;b=11/20">Rerun</a></td></tr>
+<tr data-a="14/20" data-b="6/20"><td>UMI, Bimanual cloth folding</td><td>UMI policy<br><span class="muted">14 of 20</span></td><td>UMI policy, no inter-gripper proprioception<br><span class="muted">6 of 20</span></td><td class="num">+40 points<br><span class="muted">+9 to +61.9</span><br><span class="muted small">by chance: 2.6%</span></td><td class="verdict yes">UMI policy is better</td><td><a href="https://howsure.dev/tool/#compare?a=14/20&amp;b=6/20">Rerun</a></td></tr>
+<tr data-a="105/120" data-b="69/120"><td>UMI, Dynamic tossing (objects)</td><td>UMI policy<br><span class="muted">105 of 120</span></td><td>UMI policy, no latency matching<br><span class="muted">69 of 120</span></td><td class="num">+30 points<br><span class="muted">+18.9 to +40.1</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">UMI policy is better</td><td><a href="https://howsure.dev/tool/#compare?a=105/120&amp;b=69/120">Rerun</a></td></tr>
+</tbody></table></div>
+
+<h3 class="group">Can't tell yet <span class="count">8</span></h3>
+<div class="wrap"><table class="cmp">
+<thead><tr><th>Paper and task</th><th>A</th><th>B</th><th class="num">Gap, A minus B</th><th>Verdict</th><th class="num">Tries to settle it</th><th></th></tr></thead>
+<tbody>
+<tr data-a="44/80" data-b="39/80"><td>SO-101 VLA benchmark, All four tasks</td><td>pi0.5<br><span class="muted">44 of 80</span></td><td>Wall-X<br><span class="muted">39 of 80</span></td><td class="num">+6.3 points<br><span class="muted">-9.1 to +21.1</span><br><span class="muted small">by chance: 52.7%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">About 1,030 each</td><td><a href="https://howsure.dev/tool/#compare?a=44/80&amp;b=39/80">Rerun</a></td></tr>
+<tr data-a="27/80" data-b="26/80"><td>SO-101 VLA benchmark, All four tasks</td><td>ACT<br><span class="muted">27 of 80</span></td><td>SmolVLA<br><span class="muted">26 of 80</span></td><td class="num">+1.3 points<br><span class="muted">-13.1 to +15.5</span><br><span class="muted small">by chance: 100%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">About 22,400 each</td><td><a href="https://howsure.dev/tool/#compare?a=27/80&amp;b=26/80">Rerun</a></td></tr>
+<tr data-a="19/20" data-b="16/20"><td>Diffusion Policy, Real Push-T</td><td>Diffusion Policy<br><span class="muted">19 of 20</span></td><td>Diffusion Policy with R3M<br><span class="muted">16 of 20</span></td><td class="num">+15 points<br><span class="muted">-7.1 to +37</span><br><span class="muted small">by chance: 34.2%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">82 each</td><td><a href="https://howsure.dev/tool/#compare?a=19/20&amp;b=16/20">Rerun</a></td></tr>
+<tr data-a="51/60" data-b="47/60"><td>OpenVLA, 12 tasks pooled</td><td>OpenVLA<br><span class="muted">51 of 60</span></td><td>RT-2-X<br><span class="muted">47 of 60</span></td><td class="num">+6.7 points<br><span class="muted">-7.4 to +20.5</span><br><span class="muted small">by chance: 48%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">About 558 each</td><td><a href="https://howsure.dev/tool/#compare?a=51/60&amp;b=47/60">Rerun</a></td></tr>
+<tr data-a="2/5" data-b="1/5"><td>Mobile ALOHA, Cook Shrimp</td><td>ACT with co-training<br><span class="muted">2 of 5</span></td><td>ACT without co-training<br><span class="muted">1 of 5</span></td><td class="num">+20 points<br><span class="muted">-31 to +60.4</span><br><span class="muted small">by chance: 100%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">90 each</td><td><a href="https://howsure.dev/tool/#compare?a=2/5&amp;b=1/5">Rerun</a></td></tr>
+<tr data-a="17/20" data-b="17/20"><td>Mobile ALOHA, Use Cabinet</td><td>ACT with co-training<br><span class="muted">17 of 20</span></td><td>ACT without co-training<br><span class="muted">17 of 20</span></td><td class="num">0 points<br><span class="muted">-23.2 to +23.2</span><br><span class="muted small">by chance: 100%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">Same measured rate</td><td><a href="https://howsure.dev/tool/#compare?a=17/20&amp;b=17/20">Rerun</a></td></tr>
+<tr data-a="17/20" data-b="17/20"><td>Mobile ALOHA, High Five</td><td>ACT with co-training<br><span class="muted">17 of 20</span></td><td>ACT without co-training<br><span class="muted">17 of 20</span></td><td class="num">0 points<br><span class="muted">-23.2 to +23.2</span><br><span class="muted small">by chance: 100%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">Same measured rate</td><td><a href="https://howsure.dev/tool/#compare?a=17/20&amp;b=17/20">Rerun</a></td></tr>
+<tr data-a="20/20" data-b="18/20"><td>UMI, Cup arrangement</td><td>UMI policy<br><span class="muted">20 of 20</span></td><td>UMI policy, no side mirrors<br><span class="muted">18 of 20</span></td><td class="num">+10 points<br><span class="muted">-7.7 to +30.1</span><br><span class="muted small">by chance: 48.7%</span></td><td class="verdict unsure">Can&#x27;t tell yet</td><td class="num">More tries needed</td><td><a href="https://howsure.dev/tool/#compare?a=20/20&amp;b=18/20">Rerun</a></td></tr>
+</tbody></table></div>
+<p class="muted">"By chance" is how often a gap this big would show up if the two policies were equally good. "Tries to settle it" is how many tries of each would give an 80% chance of telling the two apart, if their measured rates are their true rates. "Can't tell yet" doesn't mean the two are equal, only that these tries can't tell them apart.</p>
+</section>
+
+<section id="details">
+<details class="fold details-box">
+<summary><span class="ptitle">Details</span><span class="psum">How the numbers are made · Limits · Results we can't check yet</span></summary>
+<h3 id="method">How the numbers are made</h3>
+<ul>
+  <li><strong>Likely range:</strong> the Wilson interval at 95% confidence.</li>
+  <li><strong>Can claim at least:</strong> an exact one-sided bound (Clopper-Pearson), rounded down so it never overclaims.</li>
+  <li><strong>By chance:</strong> Fisher's exact test, two-sided. A gap counts as clear below 5%.</li>
+  <li><strong>Gap range:</strong> Newcombe's method, built from the two Wilson ranges.</li>
+  <li>All of it comes from <a href="https://github.com/elanklatif-boop/howsure">howsure 0.8.1</a>, the same code the online tool runs. Nothing is typed in by hand.</li>
+</ul>
+<h3>Limits</h3>
+<ul>
+  <li>Each try is treated as independent. If tries share a starting position or a day, the real ranges are wider.</li>
+  <li>Where a paper adds up several tasks, the total mixes tasks of different difficulty.</li>
+  <li>A wide range doesn't mean a result is wrong. It means more tries would pin it down.</li>
+</ul>
+<h3 id="cant-check">Can't check yet</h3>
+<p>These results give a percentage but no plain count of passes, so there's no range to show.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Source</th><th>What it reports</th><th>What's missing</th></tr></thead>
+<tbody>
+<tr><td>SmolVLA paper (Shukor and others, 2025)<br><a href="https://arxiv.org/abs/2506.01844">arXiv 2506.01844</a></td><td>Success rates for SmolVLA, pi0 and ACT on SO-100 and SO-101 tasks.</td><td>The paper doesn&#x27;t say how many tries each rate is over.</td></tr>
+<tr><td>OpenVLA, WidowX tasks<br><a href="https://arxiv.org/abs/2406.09246">arXiv 2406.09246</a></td><td>170 tries per policy over 17 tasks.</td><td>Some tries count as half a success, so the scores aren&#x27;t plain pass counts.</td></tr>
+<tr><td>OpenVLA, Franka fine-tuning<br><a href="https://arxiv.org/abs/2406.09246">arXiv 2406.09246</a></td><td>129 tries per policy.</td><td>The rates don&#x27;t come out as whole passes, so they likely include partial credit.</td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section id="mistake">
+<h2>Spotted a mistake?</h2>
+<p>Every row is checked against its paper, but if a number is wrong or you're an author with more detail, email <a href="mailto:elan@howsure.dev?subject=Results%20page%20correction">elan@howsure.dev</a> and it'll be fixed.</p>
+</section>
+</article>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+<script>
+function openTarget(){var id=location.hash.slice(1);if(!id)return;var el=document.getElementById(id);if(!el)return;var d=el.tagName==="DETAILS"?el:(el.querySelector("details")||el.closest("details"));if(d){d.open=true;el.scrollIntoView();}}
+window.addEventListener("hashchange",openTarget);openTarget();
+</script>
+</body>
+</html>
