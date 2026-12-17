@@ -425,8 +425,8 @@ def cmd_compare_plan(args):
 BRAIN_COLS = ("brain", "policy", "model")
 SUCCESS_COLS = ("success", "result", "outcome")
 REASON_COLS = ("reason", "first_failure", "failure")
-YES = {"1", "yes", "y", "true", "success", "pass", "ok"}
-NO = {"0", "no", "n", "false", "failure", "fail"}
+YES = {"1", "yes", "y", "true", "success", "pass", "ok", "win", "won"}
+NO = {"0", "no", "n", "false", "failure", "fail", "loss", "lost"}
 
 
 def split_reasons(cell):
@@ -470,6 +470,45 @@ def table_reader(f):
     first = f.readline()
     f.seek(0)
     return csv.DictReader(f, delimiter=separator(first))
+
+
+def is_jsonl(path):
+    return path.lower().endswith((".jsonl", ".ndjson"))
+
+
+class jsonl_reader:
+    """
+    One JSON object per line, read like a CSV: each key is a column. Values that are text,
+    numbers or true/false become cells (true is 1, false is 0); lists and objects are left out.
+    Blank lines are skipped. Rows are numbered by their line in the file, as in a CSV.
+    """
+    def __init__(self, f, path):
+        self.rows, names = [], []
+        for line_no, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"line {line_no} of {path} is not JSON ({e.msg})") from None
+            if not isinstance(obj, dict):
+                raise ValueError(f"line {line_no} of {path} is not a JSON object")
+            row = {}
+            for k, v in obj.items():
+                if isinstance(v, bool):
+                    v = "1" if v else "0"
+                elif isinstance(v, (int, float, str)):
+                    v = str(v)
+                else:
+                    continue
+                row[k] = v
+                if k not in names:
+                    names.append(k)
+            self.rows.append((line_no, row))
+        self.fieldnames = names
+
+    def __iter__(self):
+        return iter(self.rows)
 
 
 def pick_column(header, options):
@@ -1633,7 +1672,7 @@ def read_rows(path, blanks=None):
         rows = [{"brain": name, "ok": ok, "reason": "", "spot": task if len(tasks) > 1 else "", "cells": {}} for task, ok, _, _ in episodes]
         return rows, {"(tasks)"} if len(tasks) > 1 else set()
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = table_reader(f)
+        reader = jsonl_reader(f, path) if is_jsonl(path) else table_reader(f)
         if not reader.fieldnames:
             raise ValueError(f"{path} is empty")
         brain_col = pick_column(reader.fieldnames, BRAIN_COLS)
@@ -1641,12 +1680,14 @@ def read_rows(path, blanks=None):
         reason_col = pick_column(reader.fieldnames, REASON_COLS)
         spot_col = pick_column(reader.fieldnames, SPOT_COLS)
         if success_col is None:
-            raise ValueError(f"{path} needs a column called one of: {', '.join(SUCCESS_COLS)}")
+            what = "key" if is_jsonl(path) else "column"
+            raise ValueError(f"{path} needs a {what} called one of: {', '.join(SUCCESS_COLS)}")
         columns = {h.strip().lower() for h in reader.fieldnames if h}
         if reason_col:
             columns.add("reason")
         rows = []
-        for line_no, row in enumerate(reader, start=2):
+        numbered = iter(reader) if isinstance(reader, jsonl_reader) else enumerate(reader, start=2)
+        for line_no, row in numbered:
             raw = (row.get(success_col) or "").strip().lower()
             if raw == "":
                 if blanks is not None and any((v or "").strip() for v in row.values() if isinstance(v, str)):
@@ -2537,8 +2578,8 @@ def check_facts(old, new, confidence=0.95, margin=0.1, look=1, plan=True):
 
 def read_tries(path, brain=None, match=None):
     """
-    Read one version's test for the history. Takes the same CSV as `report`, or a lerobot-eval
-    folder. Returns (tries, matched_by, brain): tries is a list of [success, key, reason] in file
+    Read one version's test for the history. Takes the same CSV as `report`, a JSON-lines file
+    (one object per try, its keys read like CSV columns), or a lerobot-eval folder. Returns (tries, matched_by, brain): tries is a list of [success, key, reason] in file
     order, where key names the setup a try ran on (so two versions can be matched one to one) or
     is None, and matched_by says in words what the key was built from ("" when there is none).
 
@@ -2853,7 +2894,7 @@ def main():
     te.set_defaults(func=cmd_test)
 
     lg = sub.add_parser("log", help="save one version's test into the history, to check later versions against")
-    lg.add_argument("file", help="CSV with columns brain, success, reason (like report), or a lerobot-eval folder")
+    lg.add_argument("file", help="CSV with columns brain, success, reason (like report), a JSON-lines file with the same keys, or a lerobot-eval folder")
     lg.add_argument("--name", help="what to call this version, e.g. v2 or step_40000 (default: the brain's or the file's name)")
     lg.add_argument("--brain", help="which brain to log, if the file has more than one")
     lg.add_argument("--match", metavar="COLUMN[,COLUMN]",
