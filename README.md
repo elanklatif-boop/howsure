@@ -300,7 +300,7 @@ The verdict is one of four:
 - **NO REAL CHANGE**: the whole likely range of the change sits within 10 points either way (set this with `--margin`), so whatever changed is too small to matter. A small test that just saw no gap gets CAN'T TELL YET instead.
 - **CAN'T TELL YET**: the range is still too wide to say. Run more tries and check again.
 
-`check` exits with code 1 on WORSE, so it can stop a build or a training script. The history lives in `howsure_history.json` in the same folder. `log` reads the same CSV as `report`, or a `lerobot-eval` folder. If two versions ran on the same seeds, placements or spots, the tries are compared one to one, which needs fewer tries.
+`check` exits with code 1 on WORSE, so it can stop a build or a training script. The history lives in `howsure_history.json` in the same folder. `log` reads the same CSV as `report`, a JSON-lines file (one object per try, with the same keys, e.g. `{"seed": 7, "success": true}`; win and loss count too), or a `lerobot-eval` folder. If two versions ran on the same seeds, placements or spots, the tries are compared one to one, which needs fewer tries.
 
 To add tries to a version you already logged, run `log` again on the bigger file with `--update`. Checking again after that is safe: the first check of a pair needs p under 0.04, and each later check of the same pair needs a smaller p (0.005, then 0.0025, and so on), so checking after every batch doesn't make a false WORSE more likely.
 
