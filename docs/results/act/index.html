@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How sure are the ACT robot results? 8 results with their ranges | howsure</title>
+<meta name="description" content="8 real-robot results from Zhao and others, 2023, 25 tries each, each with its likely range. 24 of 25 is really 80.5% to 99.3%.">
+<link rel="canonical" href="https://howsure.dev/results/act/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/results/act/">
+<meta property="og:title" content="How sure are the ACT robot results? 8 results with their ranges">
+<meta property="og:description" content="8 real-robot results from Zhao and others, 2023, 25 tries each, each with its likely range. 24 of 25 is really 80.5% to 99.3%.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How sure are the ACT robot results? 8 results with their ranges",
+"description":"8 real-robot results from Zhao and others, 2023, 25 tries each, each with its likely range. 24 of 25 is really 80.5% to 99.3%.",
+"about":{"@type":"ScholarlyArticle","name":"ACT (Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware)","url":"https://arxiv.org/abs/2304.13705"},
+"author":{"@type":"Person","name":"Elan Latif","url":"https://howsure.dev/about/"},
+"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"datePublished":"2026-12-17","dateModified":"2026-12-17","mainEntityOfPage":"https://howsure.dev/results/act/","image":"https://howsure.dev/og.png"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+.lead { font-size: 1.15rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 1rem; font-size: .95rem; }
+.key { display: flex; align-items: center; gap: .6rem; color: var(--slate); font-size: .9rem; margin: 0 0 2rem; }
+.key .track { width: 9rem; }
+.src { color: var(--slate); font-size: .95rem; }
+table.res td, table.cmp td { vertical-align: top; }
+table.res th, table.res td, table.cmp th, table.cmp td { text-align: left; }
+table td.num, table th.num { text-align: right; white-space: nowrap; }
+.viz { min-width: 11rem; }
+.track { position: relative; display: block; height: 12px; background: var(--code); border-radius: 6px; margin: .35rem 0 .2rem; }
+.rng { position: absolute; top: 3px; height: 6px; background: var(--worked); border-radius: 3px; opacity: .45; }
+.dot { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--worked); border: 2px solid #fff; }
+.rtext { font-size: .85rem; color: var(--slate); white-space: nowrap; }
+.scale { display: block; font-weight: 400; color: var(--slate); font-size: .8rem; }
+td.yes { font-weight: 700; }
+td.unsure { color: var(--slate); }
+table.res, table.cmp { font-size: .92rem; }
+section.paper { scroll-margin-top: 1rem; }
+main.wide { max-width: 60rem; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 2.5rem; }
+.stat { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; }
+.stat b { display: block; font-size: 2.2rem; line-height: 1.1; letter-spacing: -0.02em; color: var(--worked); }
+.stat span { display: block; font-size: .95rem; color: var(--ink); margin-top: .35rem; line-height: 1.4; }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr; gap: .6rem; } .stat b { font-size: 1.8rem; } }
+details.fold { background: #fff; border: 1px solid var(--rule); border-radius: 10px; margin: 0 0 .8rem; }
+details.fold > summary { list-style: none; cursor: pointer; padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "+"; font-weight: 700; color: var(--worked); width: 1rem; }
+details.fold[open] > summary::before { content: "\2212"; }
+details.fold > summary:focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; border-radius: 10px; }
+.ptitle { font-weight: 700; font-size: 1.2rem; }
+.psum { color: var(--slate); font-size: .92rem; }
+details.fold > :not(summary) { margin-left: 1.2rem; margin-right: 1.2rem; }
+details.fold > .wrap { margin-bottom: 1.2rem; }
+details.fold table { margin-top: 0; }
+.claim { display: block; font-size: .8rem; color: var(--slate); }
+.small { font-size: .8rem; font-weight: 400; }
+td.verdict { min-width: 9rem; }
+.group { display: flex; align-items: baseline; gap: .6rem; margin: 2rem 0 .4rem; font-size: 1.15rem; }
+.group .count { background: var(--code); border-radius: 999px; padding: 0 .6rem; font-size: .9rem; }
+.details-box h3 { font-size: 1.15rem; margin: 1.5rem 0 .6rem; }
+.details-box > summary .ptitle { font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+<article>
+<p class="muted small"><a href="/results/">All results</a> / ACT</p>
+<h1>How sure are the ACT robot results?</h1>
+<p class="by">Elan Latif. Counts checked 16 December 2026.</p>
+<div class="intro"><p><strong>Short answer:</strong> 8 results, 25 tries each. The best, ACT on Slot Battery (last step: insert), got 24 of 25: its real rate is probably 80.5% to 99.3%, so it can claim at least 82.3%. The widest range is 35 points wide (ACT, Prep Tape (last step: hang), 16 of 25). Both head-to-head comparisons are clear.</p><p class="muted">None of this says the paper is wrong. Real robot time is slow, and these try counts are normal. The ranges show what the counts can carry.</p></div>
+<p class="src">Zhao and others, 2023 <span class="muted">(Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware)</span>. <a href="https://arxiv.org/abs/2304.13705">arXiv 2304.13705</a>. Robot: ALOHA, two low-cost arms. 25 tries per task, one seed. Scores are for the last step of each task. &quot;Best other method&quot; is the best of BeT, RT-1, VINN and BC-ConvMLP.</p>
+<h2>Every result and its likely range</h2>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr><td>Slide Ziploc (last step: open)</td><td>ACT</td><td class="num">22 of 25<br><span class="muted">88%</span></td><td class="viz"><span class="track" role="img" aria-label="22 of 25: probably 70% to 95.8%" title="22 of 25: probably 70% to 95.8%"><span class="rng" style="left:70.04%;width:25.79%"></span><span class="dot" style="left:88.00%"></span></span><span class="rtext">70% to 95.8%</span><span class="claim">can claim at least 71.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=22&amp;n=25">Rerun</a></td></tr>
+<tr><td>Slot Battery (last step: insert)</td><td>ACT</td><td class="num">24 of 25<br><span class="muted">96%</span></td><td class="viz"><span class="track" role="img" aria-label="24 of 25: probably 80.5% to 99.3%" title="24 of 25: probably 80.5% to 99.3%"><span class="rng" style="left:80.46%;width:18.83%"></span><span class="dot" style="left:96.00%"></span></span><span class="rtext">80.5% to 99.3%</span><span class="claim">can claim at least 82.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=24&amp;n=25">Rerun</a></td></tr>
+<tr><td>Open Cup (last step: open lid)</td><td>ACT</td><td class="num">21 of 25<br><span class="muted">84%</span></td><td class="viz"><span class="track" role="img" aria-label="21 of 25: probably 65.3% to 93.6%" title="21 of 25: probably 65.3% to 93.6%"><span class="rng" style="left:65.35%;width:28.25%"></span><span class="dot" style="left:84.00%"></span></span><span class="rtext">65.3% to 93.6%</span><span class="claim">can claim at least 67%</span></td><td><a href="https://howsure.dev/tool/#check?s=21&amp;n=25">Rerun</a></td></tr>
+<tr><td>Thread Velcro (last step: insert)</td><td>ACT</td><td class="num">5 of 25<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="5 of 25: probably 8.9% to 39.1%" title="5 of 25: probably 8.9% to 39.1%"><span class="rng" style="left:8.86%;width:30.27%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">8.9% to 39.1%</span><span class="claim">can claim at least 8.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=5&amp;n=25">Rerun</a></td></tr>
+<tr><td>Prep Tape (last step: hang)</td><td>ACT</td><td class="num">16 of 25<br><span class="muted">64%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 25: probably 44.5% to 79.8%" title="16 of 25: probably 44.5% to 79.8%"><span class="rng" style="left:44.52%;width:35.23%"></span><span class="dot" style="left:64.00%"></span></span><span class="rtext">44.5% to 79.8%</span><span class="claim">can claim at least 45.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=25">Rerun</a></td></tr>
+<tr><td>Put On Shoe (last step: secure)</td><td>ACT</td><td class="num">23 of 25<br><span class="muted">92%</span></td><td class="viz"><span class="track" role="img" aria-label="23 of 25: probably 75% to 97.8%" title="23 of 25: probably 75% to 97.8%"><span class="rng" style="left:75.03%;width:22.74%"></span><span class="dot" style="left:92.00%"></span></span><span class="rtext">75% to 97.8%</span><span class="claim">can claim at least 76.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=23&amp;n=25">Rerun</a></td></tr>
+<tr><td>Slide Ziploc (last step: open)</td><td>Best other method</td><td class="num">0 of 25<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 25: probably 0% to 13.3%" title="0 of 25: probably 0% to 13.3%"><span class="rng" style="left:0.00%;width:13.32%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 13.3%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=25">Rerun</a></td></tr>
+<tr><td>Slot Battery (last step: insert)</td><td>Best other method</td><td class="num">0 of 25<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 25: probably 0% to 13.3%" title="0 of 25: probably 0% to 13.3%"><span class="rng" style="left:0.00%;width:13.32%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 13.3%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=25">Rerun</a></td></tr>
+</tbody></table></div>
+<p class="muted">The bar is the likely range (95%), the dot is the measured rate. "Can claim at least" is the one-sided lower bound. Rerun opens the numbers in the online tool.</p>
+<h2>Head to head</h2>
+<p>Only pairs on the same task and robot from this paper.</p>
+<div class="wrap"><table class="cmp">
+<thead><tr><th>Task</th><th>A</th><th>B</th><th class="num">Gap, A minus B</th><th>Verdict</th><th></th></tr></thead>
+<tbody>
+<tr><td>Slide Ziploc</td><td>ACT<br><span class="muted">22 of 25</span></td><td>Best other method<br><span class="muted">0 of 25</span></td><td class="num">+88 points<br><span class="muted">+65.6 to +95.8</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT is better</td><td><a href="https://howsure.dev/tool/#compare?a=22/25&amp;b=0/25">Rerun</a></td></tr>
+<tr><td>Slot Battery</td><td>ACT<br><span class="muted">24 of 25</span></td><td>Best other method<br><span class="muted">0 of 25</span></td><td class="num">+96 points<br><span class="muted">+75.5 to +99.3</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">ACT is better</td><td><a href="https://howsure.dev/tool/#compare?a=24/25&amp;b=0/25">Rerun</a></td></tr>
+</tbody></table></div>
+<p class="muted">"By chance" is how often a gap this big would show up if the two policies were equally good. Under 5% counts as clear.</p>
+<h2>More</h2>
+<p>This is one of 6 papers on <a href="/results/">howsure.dev/results</a>, which puts 58 published robot results next to their ranges. The authors were told before their results went up. Spotted a mistake? Email <a href="mailto:elan@howsure.dev">elan@howsure.dev</a>.</p>
+<p>Tested a robot yourself? <a href="/results/#add">Add your result</a>, or check your own numbers in the <a href="/tool/">online tool</a>.</p>
+</article>
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
