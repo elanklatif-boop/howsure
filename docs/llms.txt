@@ -1,0 +1,22 @@
+# howsure
+
+> howsure is a free, open-source, single-file Python tool and website by Elan Latif. It answers one question: how sure can you be about a robot test result? It puts a 95% range on a success rate, checks whether one robot policy really beats another or the gap could be chance, says how many tries a claim needs, and checks a new version against the last one.
+
+Key facts:
+- 19 successes out of 20 tries looks like 95%, but the real rate is probably between 76.4% and 99.1%, and you can only claim at least 78.3%.
+- To claim 90% with no failures you need 29 tries in a row. Telling an 80% policy from a 90% one takes about 200 tries each.
+- Ranges are Wilson 95% intervals; "at least" is a one-sided Clopper-Pearson bound; comparisons use Fisher's exact test, or exact McNemar when runs share seeds.
+- Install: pip install howsure. Run: python -m howsure. It reads CSV, JSON lines and lerobot-eval output.
+
+## Pages
+- [Try it in the browser](https://howsure.dev/tool/): enter successes and tries, get the range.
+- [Published results](https://howsure.dev/results/): 58 success rates from 6 robot learning papers (ACT, Diffusion Policy, OpenVLA, Mobile ALOHA, UMI and an SO-101 VLA benchmark), each with its range.
+- [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
+- [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
+- [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
+- [Badge](https://howsure.dev/badge/): an honest success-rate badge for a README.
+- [About](https://howsure.dev/about/): Elan Latif, builder of howsure.
+
+## Code
+- [GitHub](https://github.com/elanklatif-boop/howsure) (MIT)
+- [PyPI](https://pypi.org/project/howsure/)

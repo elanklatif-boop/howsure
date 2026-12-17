@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use howsure in your work, please cite it as below."
+title: "howsure: how sure can you be about a robot test result?"
+abstract: "A free, open-source, single-file Python tool that puts honest ranges on robot success rates, checks whether one policy really beats another, and says how many tries a claim needs."
+type: software
+authors:
+  - family-names: Latif
+    given-names: Elan
+    website: "https://howsure.dev/about/"
+version: 0.9.1
+date-released: 2026-12-17
+license: MIT
+url: "https://howsure.dev"
+repository-code: "https://github.com/elanklatif-boop/howsure"
+keywords:
+  - robotics
+  - robot evaluation
+  - success rate
+  - confidence interval
+  - LeRobot
+  - SO-101
