@@ -304,6 +304,20 @@ The verdict is one of four:
 
 To add tries to a version you already logged, run `log` again on the bigger file with `--update`. Checking again after that is safe: the first check of a pair needs p under 0.04, and each later check of the same pair needs a smaller p (0.005, then 0.0025, and so on), so checking after every batch doesn't make a false WORSE more likely.
 
+**In GitHub Actions**, one step logs the new results and checks them against the last version. The job fails on WORSE, and the verdict shows on the run's summary page:
+```yaml
+- uses: actions/cache@v4            # keeps the history between runs
+  with:
+    path: howsure_history.json
+    key: howsure-${{ github.run_id }}
+    restore-keys: howsure-
+- uses: elanklatif-boop/howsure@v0.9.0
+  with:
+    results: eval/results.csv       # or a lerobot-eval output folder
+    name: step_${{ github.run_number }}
+```
+Other inputs: `margin`, `match`, `update`, `fail-on-worse` (default true) and `history`. The step's `verdict` output is WORSE, BETTER, NO REAL CHANGE, CAN'T TELL YET, or FIRST when there's nothing to compare against yet. You can also commit `howsure_history.json` instead of caching it.
+
 Add `--confidence 0.9` (or 0.99) before the command to change the confidence level. The default is 95%. `python howsure.py --version` prints the version.
 
 Files saved with semicolons or tabs instead of commas work too (Excel does this in many countries), including scores written with a decimal comma like `0,85`.
