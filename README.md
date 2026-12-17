@@ -284,7 +284,7 @@ Checking v2 against v1
 
    v1  (before)  35 of 40 =  87.5%   probably 73.9% to 94.5%
    v2  (now)     22 of 40 =    55%   probably 39.8% to 69.3%
-   Change: -32.5 points  (probably -49.9 to -11.8)
+   Change: -32.5 percentage points  (probably -49.9 to -11.8)
 
    Both versions ran the same 40 tries (matched by seed), so each try is compared with its twin.
    Both worked: 19    Both failed: 2    Only v1 worked: 16    Only v2 worked: 3
