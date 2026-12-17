@@ -1,0 +1,101 @@
+name: "howsure check"
+description: "Log a robot policy's test results and check whether the new version got worse, better, or can't be told apart yet."
+author: "Elan Latif"
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  results:
+    description: "Test results for this version: a CSV with one row per try (success column, ideally a seed column), or a lerobot-eval output folder."
+    required: true
+  name:
+    description: "Name for this version, e.g. step_40000. Default: the short commit hash."
+    required: false
+    default: ""
+  history:
+    description: "History file that keeps every logged version. Commit it, or keep it with actions/cache, so the next run can compare."
+    required: false
+    default: "howsure_history.json"
+  margin:
+    description: "Smallest change you care about, as a share (0.1 = 10 points)."
+    required: false
+    default: "0.1"
+  match:
+    description: "Column(s) naming the setup each try ran on, e.g. seed or dot,angle. Default: found automatically."
+    required: false
+    default: ""
+  update:
+    description: "Set to true if this version is already logged and the results file now has more tries."
+    required: false
+    default: "false"
+  fail-on-worse:
+    description: "Fail the job when the verdict is WORSE."
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to use."
+    required: false
+    default: "3.12"
+
+outputs:
+  verdict:
+    description: "WORSE, BETTER, NO REAL CHANGE, CAN'T TELL YET, or FIRST (nothing to compare against yet)."
+    value: ${{ steps.check.outputs.verdict }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install howsure
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+    - name: Log this version
+      shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+        NAME: ${{ inputs.name }}
+        HISTORY: ${{ inputs.history }}
+        MATCH: ${{ inputs.match }}
+        UPDATE: ${{ inputs.update }}
+      run: |
+        if [ -z "$NAME" ]; then NAME="${GITHUB_SHA::7}"; fi
+        args=(log "$RESULTS" --name "$NAME" --history "$HISTORY")
+        if [ -n "$MATCH" ]; then args+=(--match "$MATCH"); fi
+        if [ "$UPDATE" = "true" ]; then args+=(--update); fi
+        python -m howsure "${args[@]}"
+    - name: Check against the previous version
+      id: check
+      shell: bash
+      env:
+        HISTORY: ${{ inputs.history }}
+        MARGIN: ${{ inputs.margin }}
+        FAIL_ON_WORSE: ${{ inputs.fail-on-worse }}
+      run: |
+        set +e
+        python -m howsure check --history "$HISTORY" --margin "$MARGIN" > howsure_check.txt 2>&1
+        code=$?
+        set -e
+        cat howsure_check.txt
+        if grep -q "nothing to check it against" howsure_check.txt; then
+          verdict="FIRST"
+        else
+          verdict=$(sed -n 's/^Verdict: \(WORSE\|BETTER\|NO REAL CHANGE\|CAN.T TELL YET\)\..*/\1/p' howsure_check.txt | head -1)
+        fi
+        if [ -z "$verdict" ]; then echo "::error::howsure check did not finish"; exit 1; fi
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        {
+          echo "### howsure check: $verdict"
+          echo '```'
+          cat howsure_check.txt
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        rm -f howsure_check.txt
+        if [ "$verdict" = "WORSE" ] && [ "$FAIL_ON_WORSE" = "true" ]; then
+          echo "::error::howsure check: the new version is WORSE than the previous one"
+          exit 1
+        fi
+        if [ "$verdict" != "FIRST" ] && [ $code -gt 1 ]; then exit $code; fi
+        exit 0
