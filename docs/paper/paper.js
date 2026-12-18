@@ -44,7 +44,7 @@
     IN_TRIES.lastIndex = 0;
     while ((m = IN_TRIES.exec(line))) {
       const start = m.index + m[1].length, s = +m[2], n = +m[3];
-      if (n >= 1 && s <= n) hits.push({ start, end: m.index + m[0].length, s, n });
+      if (n >= 1 && s <= n) hits.push({ start, end: m.index + m[0].length, s, n, words: true });
     }
     COUNT.lastIndex = 0;
     while ((m = COUNT.exec(line))) {
@@ -52,7 +52,7 @@
       const word = m[3].toLowerCase();
       if (n < 1 || s > n) continue;
       if (word === "/" && n >= 1900 && n <= 2100 && s <= 31) continue; // a date like 12/2026
-      if (hits.some(h => h.s === s && h.n === n)) continue;             // the same count said twice
+      if (hits.some(h => h.words && h.s === s && h.n === n && start >= h.end && start - h.end < 40)) continue; // "49 successes in 120 trials, 49/120": one result
       hits.push({ start, end: m.index + m[0].length, s, n });
     }
     const covered = (i) => hits.some(h => i >= h.start && i < h.end + 14);

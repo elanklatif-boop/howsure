@@ -28,6 +28,9 @@ assert.deepStrictEqual(got("Run on 12/2026: 19/20 (95%)", { tries: 20 }).map(x =
 // "49 successes in 120 trials" and the same count again as 49/120 is one result
 assert.deepStrictEqual(got("candy picking records 49 successes in 120 trials, 49/120 overall").map(x => [x[1], x[2]]), [[49, 120]]);
 
+// two methods with the same count on one line are two results
+assert.deepStrictEqual(got("Cup: AAC 16/20, AutoHorizon 15/20, IGAC 16/20"), [["Cup, AAC", 16, 20], ["Cup, AutoHorizon", 15, 20], ["Cup, IGAC", 16, 20]]);
+
 // names with digits (pi0, GR00T) aren't read as percentages
 assert.deepStrictEqual(got("GR00T N1.6 50.0\npi0 35.0", { tries: 20, plain: true }), [["GR00T N1.6", 10, 20], ["pi0", 7, 20]]);
 

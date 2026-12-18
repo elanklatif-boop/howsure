@@ -11,6 +11,7 @@ Key facts:
 ## Pages
 - [Try it in the browser](https://howsure.dev/tool/): enter successes and tries, get the range.
 - [Published results](https://howsure.dev/results/): 58 success rates from 6 robot learning papers (ACT, Diffusion Policy, OpenVLA, Mobile ALOHA, UMI and an SO-101 VLA benchmark), each with its range.
+- [Check a paper](https://howsure.dev/paper/): paste a paper's results table and get the range behind every success rate, plus which gaps are real.
 - [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
 - [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
 - [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
