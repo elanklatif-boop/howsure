@@ -266,6 +266,32 @@
     history.replaceState(null, "", results.length ? "#r=" + encodeURIComponent(encode(results)) : location.pathname);
   }
 
+  // ---------- copy the table for a paper or a README ----------
+  const NOTE = "95% ranges are Wilson intervals. \"At least\" is the one-sided 95% Clopper-Pearson bound, rounded down. Computed with howsure (howsure.dev).";
+  function tableRows() {
+    return current.map(r => {
+      const [lo, hi] = HS.successRange(r.s, r.n);
+      return [r.label, `${r.s}/${r.n}`, one(r.s / r.n), rangeText(lo, hi), floorPct(HS.atLeast(r.s, r.n))];
+    });
+  }
+  function asMarkdown() {
+    const cell = c => String(c).replace(/\|/g, "/");
+    return "| Result | Count | Rate | 95% range | At least |\n|---|---|---|---|---|\n" +
+      tableRows().map(r => "| " + r.map(cell).join(" | ") + " |").join("\n") + "\n\n" + NOTE + "\n";
+  }
+  function asLatex() {
+    const tex = c => String(c).replace(/\\/g, "\\textbackslash{}").replace(/([%&_#$])/g, "\\$1").replace(/~/g, "\\textasciitilde{}").replace(/\^/g, "\\textasciicircum{}");
+    return "% " + NOTE + "\n% Needs \\usepackage{booktabs}\n\\begin{tabular}{lrrrr}\n\\toprule\nResult & Count & Rate & 95\\% range & At least \\\\\n\\midrule\n" +
+      tableRows().map(r => r.map(tex).join(" & ") + " \\\\").join("\n") + "\n\\bottomrule\n\\end{tabular}\n";
+  }
+  root.HSPaperTable = { asMarkdown, asLatex };
+  async function copyText(text, what) {
+    try { await navigator.clipboard.writeText(text); $("copied").textContent = what + " copied."; }
+    catch (e) { $("copied").textContent = "Couldn't copy. Select the table and copy it by hand."; }
+  }
+  $("copyMd").addEventListener("click", () => copyText(asMarkdown(), "Markdown table"));
+  $("copyTex").addEventListener("click", () => copyText(asLatex(), "LaTeX table"));
+
   $("go").addEventListener("click", run);
   $("example").addEventListener("click", () => {
     $("src").value = "Pen Transfer: ACT 15/20, SmolVLA 14/20, pi0.5 19/20\nObject Packing: ACT 2 of 20, pi0.5 10 of 20\nColor Sorting: ACT 0/20, Wall-X 9/20";
