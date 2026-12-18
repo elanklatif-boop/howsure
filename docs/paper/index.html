@@ -112,6 +112,13 @@ main { max-width: 52rem; }
   <p class="muted">Everything runs in your browser. Nothing you paste is uploaded.</p>
 </div>
 
+<details class="note" style="margin:1.5rem 0">
+  <summary style="cursor:pointer;font-weight:700">Watch a 40-second demo</summary>
+  <video controls muted playsinline preload="none" poster="demo-poster.jpg" style="width:100%;margin-top:.9rem;border-radius:8px;border:1px solid var(--rule)" aria-label="Demo: pasting a results table, seeing each result's range, comparing pairs, and copying the table as LaTeX">
+    <source src="demo.mp4" type="video/mp4">
+  </video>
+</details>
+
 <label class="f" for="arxiv">arXiv link (optional)</label>
 <input type="text" id="arxiv" placeholder="https://arxiv.org/abs/2606.08881" autocomplete="off">
 <p class="hint" id="arxivHint">Your browser can't read arXiv pages directly, so paste the link to get quick links to the paper, then copy its results table.</p>
