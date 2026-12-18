@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a paper's robot success rates: paste the results, get the ranges | howsure</title>
+<meta name="description" content="Paste the results table of a robot learning paper. howsure finds every success count, shows the range each one really supports, and says which comparisons are real and which could be chance. Nothing is uploaded.">
+<link rel="canonical" href="https://howsure.dev/paper/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/paper/">
+<meta property="og:title" content="How sure are this paper's robot results?">
+<meta property="og:description" content="Paste a paper's results table and see the range behind every success rate, and which gaps are real.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"howsure paper check","url":"https://howsure.dev/paper/",
+"description":"Paste the results of a robot learning paper and get the 95% range behind every success rate, plus which comparisons are real.",
+"applicationCategory":"ScienceApplication","operatingSystem":"Any web browser","isAccessibleForFree":true,
+"author":{"@type":"Person","name":"Elan Latif","url":"https://howsure.dev/about/"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+main { max-width: 52rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>How sure are this paper's results?</h1>
+<p class="by">Paste a robot paper's results. Get the range behind every success rate.</p>
+
+<div class="short">
+  <p>Most robot papers report success rates from 10 to 50 tries. <strong>19 of 20 looks like 95%, but the real rate is probably anywhere from 76% to 99%.</strong> Paste a results table or paragraph below and howsure finds every count, shows its range, and says which gaps between methods are real.</p>
+  <p class="muted">Everything runs in your browser. Nothing you paste is uploaded.</p>
+</div>
+
+<label class="f" for="arxiv">arXiv link (optional)</label>
+<input type="text" id="arxiv" placeholder="https://arxiv.org/abs/2606.08881" autocomplete="off">
+<p class="hint" id="arxivHint">Your browser can't read arXiv pages directly, so paste the link to get quick links to the paper, then copy its results table.</p>
+
+<label class="f" for="src">Results text</label>
+<textarea id="src" spellcheck="false" placeholder="Pen Transfer: ACT 15/20, SmolVLA 12/20, pi0.5 19/20
+Object Packing: ACT 2 of 20, pi0.5 10 of 20"></textarea>
+<p class="hint">It reads counts like <code>19/20</code>, <code>19 of 20</code> and <code>19 out of 20</code>. For percentages, say how many tries each one is out of.</p>
+
+<div class="inline">
+  <div>
+    <label class="f" for="tries">Tries per result, for percentages</label>
+    <input type="number" id="tries" min="1" max="100000" step="1" placeholder="e.g. 20">
+  </div>
+  <div>
+    <label class="check"><input type="checkbox" id="plain"> Plain numbers like 85.0 in a table are percentages</label>
+  </div>
+</div>
+<div class="actions">
+  <button id="go">Find the results</button>
+  <button class="quiet" id="example">Try an example</button>
+</div>
+
+<div id="out" hidden>
+  <h2>What each result really says</h2>
+  <div id="summary" class="note"></div>
+  <div id="warnings"></div>
+  <div class="wrap"><table>
+    <thead><tr><th>Result</th><th>Count</th><th>Looks like</th><th>Probably between</th><th>Can claim at least</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="hint">Click a name to edit it. "Probably between" is the 95% Wilson range. "Can claim at least" is the exact one-sided bound, rounded down so it never claims more than the data backs.</p>
+
+  <h2>Is one method really better?</h2>
+  <div class="inline">
+    <div><label class="f" for="a">First</label><select id="a"></select></div>
+    <div><label class="f" for="b">Second</label><select id="b"></select></div>
+  </div>
+  <div class="actions"><button id="cmp">Compare</button><button class="quiet" id="all">Compare every pair</button></div>
+  <div id="cmpOut"></div>
+
+  <h2>Share these ranges</h2>
+  <p>This link opens this page with the same results, so you can send it to the authors or a teammate.</p>
+  <div class="actions"><button class="quiet" id="share">Copy link</button><span id="copied" class="muted" aria-live="polite"></span></div>
+</div>
+
+<div class="offer">
+  <h2>Want this done for you?</h2>
+  <p>howsure has already checked 58 results from 6 well-known papers: <a href="/results/">see them here</a>. To check your own robot's tries, use the <a href="/tool/">online tool</a> or <code>pip install howsure</code>.</p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+<script src="/tool/howsure_engine.js"></script>
+<script src="paper.js"></script>
+</body>
+</html>
