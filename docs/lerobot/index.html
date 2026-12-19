@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Did the new checkpoint really beat the old one? Check two lerobot-eval runs | howsure</title>
+<meta name="description" content="lerobot-eval prints a range for each run. howsure reads the two eval_info.json folders and tells you whether one checkpoint really beat the other, or whether you can't tell yet and how many episodes you would need.">
+<link rel="canonical" href="https://howsure.dev/lerobot/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/lerobot/">
+<meta property="og:title" content="Did the new checkpoint really beat the old one? Check two lerobot-eval runs">
+<meta property="og:description" content="lerobot-eval prints a range for each run. howsure reads the two eval_info.json folders and tells you whether one checkpoint really beat the other, or whether you can't tell yet and how many episodes you would need.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Did the new checkpoint really beat the old one? Check two lerobot-eval runs","datePublished":"2026-12-19","dateModified":"2026-12-19",
+"author":{"@type":"Person","name":"Elan Latif","url":"https://howsure.dev/about/"},"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"mainEntityOfPage":"https://howsure.dev/lerobot/","about":"Comparing two lerobot-eval runs"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+@media (min-width: 641px) { pre.out { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Did the new checkpoint really beat the old one?</h1>
+
+<div class="short">
+<p><code>lerobot-eval</code> prints a 95% range next to each success rate (LeRobot 0.7.1 does this). That tells you how sure one run is. It doesn’t tell you whether one checkpoint beat another.</p>
+<p>howsure reads the two folders <code>lerobot-eval</code> wrote and gives you one verdict: better, or can’t tell yet.</p>
+</div>
+
+<h2>Run it</h2>
+<pre>pip install howsure
+python -m howsure lerobot outputs/eval/new outputs/eval/old</pre>
+<p>Point it at the folders <code>lerobot-eval</code> wrote (its <code>--output_dir</code>, the ones holding <code>eval_info.json</code>). No CSV, nothing to convert.</p>
+
+<h2>What you get</h2>
+<pre class="out">LEROBOT EVAL: checkpoint_new vs checkpoint_old  (2 runs, 180 episodes, 95% confidence)
+
+1. Overall success per run
+   checkpoint_new    68 of 90   =  75.6%   probably 65.8% to 83.3%
+   checkpoint_old    60 of 90   =  66.7%   probably 56.4% to 75.5%
+
+2. Is the top run really the best?  checkpoint_new vs checkpoint_old
+   Both runs used the same 90 seeds, so each episode is compared with its twin.
+   Both succeeded: 58    Both failed: 20
+   Only checkpoint_new succeeded: 10    Only checkpoint_old succeeded: 2
+   If they were equally good, a gap this big would still show up 3.9% of the time (p = 0.039).  (matched episodes)
+   Ignoring the matching, p would be 0.250.
+   Verdict: checkpoint_new is better than checkpoint_old.
+
+3. Where they differ  (3 tasks, biggest gaps first)
+   task        checkpoint_new  checkpoint_old  gap
+   tabletop_2  23 of 30        18 of 30        +17 points
+   tabletop_1  17 of 30        15 of 30        +7 points
+   tabletop_0  28 of 30        27 of 30        +3 points</pre>
+<p class="muted">These two runs are made-up example data that ships with howsure, so you can try the command before you have your own.</p>
+
+<h2>Why the same seeds matter</h2>
+<p>Look at the two p-values in that output. Treating the runs as unrelated, a gap this size would show up by chance 25% of the time, so you couldn’t call it. Comparing each episode with its twin on the same seed, it drops to 3.9%, and the new checkpoint is really better.</p>
+<p>Both answers use the same 180 episodes. The matched one just uses more of what you already ran. <code>lerobot-eval</code> starts from seed 1000 unless you change it, so two runs with default settings are already matched. If you set <code>--seed</code>, use the same one for both checkpoints.</p>
+
+<h2>When it can’t tell</h2>
+<p>Most small evals can’t separate two checkpoints, and howsure says so and tells you how many episodes would.</p>
+<div class="wrap"><table>
+<thead><tr><th>Your two runs</th><th>A gap this size shows up by chance</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>9 of 10 vs 7 of 10</td><td>58% of the time</td><td>Can’t tell</td></tr>
+<tr><td>91 of 100 vs 75 of 100</td><td>0.4% of the time</td><td>Really better</td></tr>
+</tbody></table></div>
+<div class="wrap"><table>
+<thead><tr><th>To tell these apart</th><th>Episodes you need for each</th></tr></thead>
+<tbody>
+<tr><td>90% from 70%</td><td>about 69</td></tr>
+<tr><td>90% from 80%</td><td>about 214</td></tr>
+</tbody></table></div>
+<p class="muted">Episode counts are for unmatched runs, for an 80% chance of seeing the gap if it is real. Matched seeds usually need fewer.</p>
+
+<h2>One run on its own</h2>
+<p>Give it one folder and a target and it answers whether you can claim that success rate yet.</p>
+<pre>python -m howsure lerobot outputs/eval/my_run --target 0.9</pre>
+<pre>3. Can you claim at least 90% success? (95% confidence)
+   NO. 22 failure(s) in 90 tries: this robot is probably below 90%.</pre>
+
+<div class="offer">
+<h2>Not sure about your own two runs?</h2>
+<p>Paste the counts into the <a href="/tool/">online tool</a>, or open an issue on <a href="https://github.com/elanklatif-boop/howsure">GitHub</a> with the two <code>eval_info.json</code> files and I’ll run it and send back what it says.</p>
+<p>howsure is one Python file, open source under the MIT license. It also checks a paper’s results table at <a href="/paper/">howsure.dev/paper</a>, and 58 published results are at <a href="/results/">howsure.dev/results</a>.</p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
