@@ -131,6 +131,20 @@ const HS = (() => {
     const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom;
     return [Math.max(0, centre - half), Math.min(1, centre + half)];
   }
+
+  // Do these tasks clearly have different success rates? Yes when two tasks' ranges don't overlap at all.
+  // Each range is made stricter the more tasks there are, so a long list of small tasks doesn't trip it by luck.
+  function tasksClearlyDiffer(counts, conf = 0.95) {
+    if (counts.length < 2) return null;
+    const strict = 1 - (1 - conf) / counts.length;
+    let topOfWeakest = Infinity, bottomOfStrongest = -Infinity;
+    for (const [s, n] of counts) {
+      const [lo, hi] = successRange(s, n, strict);
+      if (hi < topOfWeakest) topOfWeakest = hi;
+      if (lo > bottomOfStrongest) bottomOfStrongest = lo;
+    }
+    return topOfWeakest < bottomOfStrongest ? [topOfWeakest, bottomOfStrongest] : null;
+  }
   // The arithmetic below copies howsure.py step for step (whole-number binomials, the same order of
   // operations, Python's own way of adding floats), so a result that lands exactly on a bar falls the same side.
   function pySum(xs) { // Python 3.12+ sum(): compensated (Neumaier) addition
@@ -1231,6 +1245,13 @@ const HS = (() => {
         }
         if (shown.length < rows.length) out.push(`   ... and ${rows.length - shown.length} more tasks doing better. Tick "show every task" to see them.`);
         if (Math.min(...[...tasks.values()].map(v => v[1])) < 20) out.push("   (Few episodes per task, so these ranges are wide: use them to find weak tasks, not to prove anything.)");
+        const differ = tasksClearlyDiffer([...tasks.values()], conf);
+        if (differ) {
+          const allTries = [...tasks.values()].reduce((t, v) => t + v[1], 0);
+          out.push(`   These tasks clearly differ: the weakest succeeds at most ${pct(differ[0])} of the time, the strongest at least ${pct(differ[1])}.`,
+            "   So the range in section 1 only describes this mix of tasks. For a task you haven't tested,",
+            `   you have ${tasks.size} tasks of evidence, not ${allTries} separate tries.`);
+        }
       }
     } else {
       const a = ranked[0][0], b = ranked[1][0], ta = tasksPerRun.get(a), tb = tasksPerRun.get(b);

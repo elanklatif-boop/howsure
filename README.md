@@ -167,7 +167,7 @@ SCORES: example_scores.csv  (60 tries, 95% confidence, higher is better)
 ```
 python howsure.py lerobot outputs/eval/my_run
 ```
-Point it at the folder `lerobot-eval` wrote (its `--output_dir`, the one holding `eval_info.json`). You get the overall range, a table of success per task, and with `--target 0.9` the same YES / NOT YET / NO answer as the report.
+Point it at the folder `lerobot-eval` wrote (its `--output_dir`, the one holding `eval_info.json`). You get the overall range, a table of success per task, and with `--target 0.9` the same YES / NOT YET / NO answer as the report. If the tasks clearly differ, it says so: then the overall range only describes that mix of tasks, not a task you haven't tested.
 
 Give it two folders to check one checkpoint against another:
 ```
