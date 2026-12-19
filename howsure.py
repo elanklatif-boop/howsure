@@ -84,7 +84,7 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import NormalDist
 
-VERSION = "0.9.1"
+VERSION = "0.9.2"
 
 
 def run_as():

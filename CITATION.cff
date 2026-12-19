@@ -7,8 +7,8 @@ authors:
   - family-names: Latif
     given-names: Elan
     website: "https://howsure.dev/about/"
-version: 0.9.1
-date-released: 2026-12-17
+version: 0.9.2
+date-released: 2026-12-19
 license: MIT
 url: "https://howsure.dev"
 repository-code: "https://github.com/elanklatif-boop/howsure"
