@@ -163,7 +163,7 @@ SCORES: example_scores.csv  (60 tries, 95% confidence, higher is better)
 ```
 `example_scores.csv` is made-up data to show the output. The file has columns `brain` and `score` (`reward`, `return`, `value`, `distance` and `time` also work). Add `--lower-is-better` for things like time or error.
 
-**lerobot**: read `lerobot-eval` results directly, with no CSV.
+**lerobot**: read `lerobot-eval` results directly, with no CSV. Walkthrough with real output: [howsure.dev/lerobot](https://howsure.dev/lerobot/).
 ```
 python howsure.py lerobot outputs/eval/my_run
 ```
