@@ -4,7 +4,7 @@
 
 **Try it in your browser, nothing to install: [howsure.dev/tool](https://howsure.dev/tool/)**
 
-**See 58 published robot results with their ranges: [howsure.dev/results](https://howsure.dev/results/)**
+**See 88 published robot results with their ranges: [howsure.dev/results](https://howsure.dev/results/)**
 
 **Plan a test before you run it, and file the plan publicly: [howsure.dev/plan](https://howsure.dev/plan/)**
 
