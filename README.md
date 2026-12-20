@@ -315,7 +315,7 @@ To add tries to a version you already logged, run `log` again on the bigger file
     path: howsure_history.json
     key: howsure-${{ github.run_id }}
     restore-keys: howsure-
-- uses: elanklatif-boop/howsure@v0.9.2
+- uses: elanklatif-boop/howsure@v0.9.3
   with:
     results: eval/results.csv       # or a lerobot-eval output folder
     name: step_${{ github.run_number }}
