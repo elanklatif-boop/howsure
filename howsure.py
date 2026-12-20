@@ -1134,6 +1134,27 @@ def task_order(task):
     return (head, int(tail)) if tail.isdigit() else (task, 0)
 
 
+def tasks_clearly_differ(counts, confidence=0.95):
+    """
+    Do these tasks clearly have different success rates? counts is a list of (successes, tries), one per task.
+
+    Yes when two tasks' ranges don't overlap at all: the top of one task's range sits below the bottom of
+    another's. Each range is made stricter the more tasks there are (the allowed error is shared out between
+    the tasks), so a long list of small tasks doesn't trip this by luck.
+
+    Returns (top of the weakest task's range, bottom of the strongest task's range), or None if they could
+    all share one success rate. When it fires, one range over all the episodes only describes this exact
+    mix of tasks: episodes from the same task are not separate evidence about a task you haven't tested.
+    """
+    if len(counts) < 2:
+        return None
+    strict = 1 - (1 - confidence) / len(counts)
+    ranges = [success_range(s, n, strict) for s, n in counts]
+    top_of_weakest = min(hi for _, hi in ranges)
+    bottom_of_strongest = max(lo for lo, _ in ranges)
+    return (top_of_weakest, bottom_of_strongest) if top_of_weakest < bottom_of_strongest else None
+
+
 def cmd_lerobot(args):
     conf = args.confidence
     if len(set(args.runs)) != len(args.runs):
@@ -1228,6 +1249,12 @@ def cmd_lerobot(args):
                 print(f"   ... and {len(rows) - len(shown)} more tasks doing better. Add --all-tasks to see them.")
             if min(n for _, n in tasks.values()) < 20:
                 print("   (Few episodes per task, so these ranges are wide: use them to find weak tasks, not to prove anything.)")
+            differ = tasks_clearly_differ(list(tasks.values()), conf)
+            if differ:
+                all_tries = sum(n for _, n in tasks.values())
+                print(f"   These tasks clearly differ: the weakest succeeds at most {pct(differ[0])} of the time, the strongest at least {pct(differ[1])}.")
+                print(f"   So the range in section 1 only describes this mix of tasks. For a task you haven't tested,")
+                print(f"   you have {len(tasks)} tasks of evidence, not {all_tries} separate tries.")
     else:
         a, b = ranked[0][0], ranked[1][0]
         ta, tb = tasks_per_run[a], tasks_per_run[b]

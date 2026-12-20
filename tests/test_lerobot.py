@@ -282,4 +282,39 @@ for _ in range(SIMS):
 ok(false_alarm / SIMS <= 0.05, f"false alarm rate {false_alarm / SIMS:.3f} must be at most 5%")
 ok(matched_wins > fisher_wins, f"matched test finds real gaps more often ({matched_wins} vs {fisher_wins} of {SIMS})")
 print(f"false alarms {100 * false_alarm / SIMS:.1f}%  |  real gap found: matched {100 * matched_wins / SIMS:.0f}%, unmatched {100 * fisher_wins / SIMS:.0f}%")
+
+# ---------- tasks that clearly differ: one range over all episodes only describes this mix of tasks ----------
+split = [(0, 10)] * 5 + [(10, 10)] * 5
+got = hs.tasks_clearly_differ(split)
+ok(got is not None and got[0] < got[1], "five tasks at 0 of 10 and five at 10 of 10 clearly differ")
+strict = 1 - 0.05 / 10
+ok(close(got[0], hs.success_range(0, 10, strict)[1]) and close(got[1], hs.success_range(10, 10, strict)[0]), "bounds are the stricter ranges of the weakest and strongest task")
+ok(hs.tasks_clearly_differ([(9, 10)] * 10) is None and hs.tasks_clearly_differ([(7, 10), (9, 10), (8, 10)]) is None, "similar tasks are not flagged")
+ok(hs.tasks_clearly_differ([(5, 10)]) is None and hs.tasks_clearly_differ([]) is None, "one task or none is never flagged")
+ok(hs.tasks_clearly_differ([(0, 10), (10, 10)]) is not None and hs.tasks_clearly_differ([(0, 10), (10, 10)] + [(5, 10)] * 48) is None, "the same two tasks among 50 small ones are not enough: the bar rises with the number of tasks")
+ok(hs.tasks_clearly_differ([(0, 30), (30, 30)], 0.99) is not None, "other confidence levels work")
+
+rng = random.Random(11)
+spread = write("spread", make_run(rng, [0.02] * 5 + [0.98] * 5, 20))
+code, out, err = run("lerobot", spread)
+ok(code == 0 and "These tasks clearly differ" in out and "you have 10 tasks of evidence, not 200 separate tries." in out, f"warning printed for a run whose tasks differ: {err}")
+ok(out.index("These tasks clearly differ") > out.index("2. Success per task"), "warning sits under the task table")
+alike = write("alike", make_run(rng, [0.8] * 10, 20))
+code, out, _ = run("lerobot", alike)
+ok(code == 0 and "These tasks clearly differ" not in out, "no warning when the tasks are alike")
+code, out, _ = run("lerobot", spread, alike)
+ok(code == 0 and "These tasks clearly differ" not in out, "comparing two runs prints no task warning")
+
+# how often it cries wolf when every task really has the same success rate
+worst_alarm = 0.0
+for rate in (0.1, 0.5, 0.9):
+    for k in (2, 5, 10, 50):
+        for n in (5, 10, 20, 50):
+            alarms = sum(hs.tasks_clearly_differ([(sum(rng.random() < rate for _ in range(n)), n) for _ in range(k)]) is not None for _ in range(400))
+            worst_alarm = max(worst_alarm, alarms / 400)
+ok(worst_alarm <= 0.05, f"task warning false alarm rate {worst_alarm:.3f} must be at most 5%")
+# and it does fire when tasks really differ
+found = sum(hs.tasks_clearly_differ([(sum(rng.random() < r for _ in range(20)), 20) for r in [0.2] * 5 + [0.9] * 5]) is not None for _ in range(400))
+ok(found / 400 >= 0.9, f"finds tasks at 20% and 90% ({found} of 400)")
+print(f"task warning: worst false alarm {100 * worst_alarm:.1f}%, real difference found {100 * found / 400:.0f}%")
 print(f"All {checks} lerobot checks passed.")
