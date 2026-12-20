@@ -13,6 +13,7 @@ Key facts:
 - [Published results](https://howsure.dev/results/): 58 success rates from 6 robot learning papers (ACT, Diffusion Policy, OpenVLA, Mobile ALOHA, UMI and an SO-101 VLA benchmark), each with its range.
 - [Check a paper](https://howsure.dev/paper/): paste a paper's results table and get the range behind every success rate, plus which gaps are real.
 - [Compare two lerobot-eval runs](https://howsure.dev/lerobot/): one command that reads two eval_info.json folders and says whether the new checkpoint really beat the old one.
+- [Plan a test before you run it](https://howsure.dev/plan/): fix the tries and the pass mark first, get a fingerprint, file the plan publicly with a timestamp, then check the result against it.
 - [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
 - [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
 - [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
