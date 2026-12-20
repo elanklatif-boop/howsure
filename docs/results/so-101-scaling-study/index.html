@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How sure are the SO-101 scaling study robot results? 30 results with their ranges | howsure</title>
+<meta name="description" content="30 real-robot results from Cowling, 2026, 10 to 50 tries each, each with its likely range. 37 of 40 is really 80.1% to 97.4%.">
+<link rel="canonical" href="https://howsure.dev/results/so-101-scaling-study/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/results/so-101-scaling-study/">
+<meta property="og:title" content="How sure are the SO-101 scaling study robot results? 30 results with their ranges">
+<meta property="og:description" content="30 real-robot results from Cowling, 2026, 10 to 50 tries each, each with its likely range. 37 of 40 is really 80.1% to 97.4%.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How sure are the SO-101 scaling study robot results? 30 results with their ranges",
+"description":"30 real-robot results from Cowling, 2026, 10 to 50 tries each, each with its likely range. 37 of 40 is really 80.1% to 97.4%.",
+"about":{"@type":"ScholarlyArticle","name":"SO-101 scaling study (From 12 to 200 Demonstrations: How ACT, Diffusion Policy, SmolVLA and pi0.5 Scale on a Low-Cost Arm)","url":"https://arxiv.org/abs/2610.37170"},
+"author":{"@type":"Person","name":"Elan Latif","url":"https://howsure.dev/about/"},
+"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"datePublished":"2026-12-20","dateModified":"2026-12-20","mainEntityOfPage":"https://howsure.dev/results/so-101-scaling-study/","image":"https://howsure.dev/og.png"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+.lead { font-size: 1.15rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 1rem; font-size: .95rem; }
+.key { display: flex; align-items: center; gap: .6rem; color: var(--slate); font-size: .9rem; margin: 0 0 2rem; }
+.key .track { width: 9rem; }
+.src { color: var(--slate); font-size: .95rem; }
+table.res td, table.cmp td { vertical-align: top; }
+table.res th, table.res td, table.cmp th, table.cmp td { text-align: left; }
+table td.num, table th.num { text-align: right; white-space: nowrap; }
+.viz { min-width: 11rem; }
+.track { position: relative; display: block; height: 12px; background: var(--code); border-radius: 6px; margin: .35rem 0 .2rem; }
+.rng { position: absolute; top: 3px; height: 6px; background: var(--worked); border-radius: 3px; opacity: .45; }
+.dot { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--worked); border: 2px solid #fff; }
+.rtext { font-size: .85rem; color: var(--slate); white-space: nowrap; }
+.scale { display: block; font-weight: 400; color: var(--slate); font-size: .8rem; }
+td.yes { font-weight: 700; }
+td.unsure { color: var(--slate); }
+table.res, table.cmp { font-size: .92rem; }
+section.paper { scroll-margin-top: 1rem; }
+main.wide { max-width: 60rem; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 2.5rem; }
+.stat { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.1rem 1.2rem; }
+.stat b { display: block; font-size: 2.2rem; line-height: 1.1; letter-spacing: -0.02em; color: var(--worked); }
+.stat span { display: block; font-size: .95rem; color: var(--ink); margin-top: .35rem; line-height: 1.4; }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr; gap: .6rem; } .stat b { font-size: 1.8rem; } }
+details.fold { background: #fff; border: 1px solid var(--rule); border-radius: 10px; margin: 0 0 .8rem; }
+details.fold > summary { list-style: none; cursor: pointer; padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "+"; font-weight: 700; color: var(--worked); width: 1rem; }
+details.fold[open] > summary::before { content: "\2212"; }
+details.fold > summary:focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; border-radius: 10px; }
+.ptitle { font-weight: 700; font-size: 1.2rem; }
+.psum { color: var(--slate); font-size: .92rem; }
+details.fold > :not(summary) { margin-left: 1.2rem; margin-right: 1.2rem; }
+details.fold > .wrap { margin-bottom: 1.2rem; }
+details.fold table { margin-top: 0; }
+.claim { display: block; font-size: .8rem; color: var(--slate); }
+.small { font-size: .8rem; font-weight: 400; }
+td.verdict { min-width: 9rem; }
+.group { display: flex; align-items: baseline; gap: .6rem; margin: 2rem 0 .4rem; font-size: 1.15rem; }
+.group .count { background: var(--code); border-radius: 999px; padding: 0 .6rem; font-size: .9rem; }
+.details-box h3 { font-size: 1.15rem; margin: 1.5rem 0 .6rem; }
+.details-box > summary .ptitle { font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+<article>
+<p class="muted small"><a href="/results/">All results</a> / SO-101 scaling study</p>
+<h1>How sure are the SO-101 scaling study robot results?</h1>
+<p class="by">Elan Latif. Counts checked 20 December 2026.</p>
+<div class="intro"><p><strong>Short answer:</strong> 30 results, 10 to 50 tries each. The best, ACT on 100 demonstrations, got 37 of 40: its real rate is probably 80.1% to 97.4%, so it can claim at least 81.7%. The widest range is 37 points wide (Diffusion Policy, trimmed demos, 25 demonstrations, 6 of 20). Of 4 head-to-head comparisons, 2 are clear and 2 can&#x27;t be told apart yet.</p><p class="muted">None of this says the paper is wrong. Real robot time is slow, and these try counts are normal. The ranges show what the counts can carry.</p></div>
+<p class="src">Cowling, 2026 <span class="muted">(From 12 to 200 Demonstrations: How ACT, Diffusion Policy, SmolVLA and pi0.5 Scale on a Low-Cost Arm)</span>. <a href="https://arxiv.org/abs/2610.37170">arXiv 2610.37170</a>. Robot: SO-101. One task: put a green ball in a basket, with two red balls as distractors. Each row is one recipe at one number of demonstrations. The paper prints its own 95% ranges and they match the ones here. Each cell adds up blocks of 10 episodes run on the same ten ball placements, so the tries in a cell are not all separate and the real range is wider than shown.</p>
+
+<h2>Every result and its likely range</h2>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr><td>12 demonstrations</td><td>ACT</td><td class="num">1 of 40<br><span class="muted">2.5%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 40: probably 0.4% to 12.9%" title="1 of 40: probably 0.4% to 12.9%"><span class="rng" style="left:0.44%;width:12.44%"></span><span class="dot" style="left:2.50%"></span></span><span class="rtext">0.4% to 12.9%</span><span class="claim">can claim at least 0.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=40">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>ACT</td><td class="num">11 of 40<br><span class="muted">27.5%</span></td><td class="viz"><span class="track" role="img" aria-label="11 of 40: probably 16.1% to 42.8%" title="11 of 40: probably 16.1% to 42.8%"><span class="rng" style="left:16.11%;width:26.73%"></span><span class="dot" style="left:27.50%"></span></span><span class="rtext">16.1% to 42.8%</span><span class="claim">can claim at least 16.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=11&amp;n=40">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>ACT</td><td class="num">18 of 40<br><span class="muted">45%</span></td><td class="viz"><span class="track" role="img" aria-label="18 of 40: probably 30.7% to 60.2%" title="18 of 40: probably 30.7% to 60.2%"><span class="rng" style="left:30.71%;width:29.47%"></span><span class="dot" style="left:45.00%"></span></span><span class="rtext">30.7% to 60.2%</span><span class="claim">can claim at least 31.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=18&amp;n=40">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>ACT</td><td class="num">37 of 40<br><span class="muted">92.5%</span></td><td class="viz"><span class="track" role="img" aria-label="37 of 40: probably 80.1% to 97.4%" title="37 of 40: probably 80.1% to 97.4%"><span class="rng" style="left:80.14%;width:17.28%"></span><span class="dot" style="left:92.50%"></span></span><span class="rtext">80.1% to 97.4%</span><span class="claim">can claim at least 81.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=37&amp;n=40">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>ACT</td><td class="num">35 of 40<br><span class="muted">87.5%</span></td><td class="viz"><span class="track" role="img" aria-label="35 of 40: probably 73.9% to 94.5%" title="35 of 40: probably 73.9% to 94.5%"><span class="rng" style="left:73.89%;width:20.65%"></span><span class="dot" style="left:87.50%"></span></span><span class="rtext">73.9% to 94.5%</span><span class="claim">can claim at least 75.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=35&amp;n=40">Rerun</a></td></tr>
+<tr><td>12 demonstrations</td><td>pi0.5, expert-only</td><td class="num">16 of 40<br><span class="muted">40%</span></td><td class="viz"><span class="track" role="img" aria-label="16 of 40: probably 26.3% to 55.4%" title="16 of 40: probably 26.3% to 55.4%"><span class="rng" style="left:26.35%;width:29.06%"></span><span class="dot" style="left:40.00%"></span></span><span class="rtext">26.3% to 55.4%</span><span class="claim">can claim at least 26.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=16&amp;n=40">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>pi0.5, expert-only</td><td class="num">28 of 40<br><span class="muted">70%</span></td><td class="viz"><span class="track" role="img" aria-label="28 of 40: probably 54.6% to 81.9%" title="28 of 40: probably 54.6% to 81.9%"><span class="rng" style="left:54.57%;width:27.36%"></span><span class="dot" style="left:70.00%"></span></span><span class="rtext">54.6% to 81.9%</span><span class="claim">can claim at least 55.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=28&amp;n=40">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>pi0.5, expert-only</td><td class="num">27 of 40<br><span class="muted">67.5%</span></td><td class="viz"><span class="track" role="img" aria-label="27 of 40: probably 52% to 79.9%" title="27 of 40: probably 52% to 79.9%"><span class="rng" style="left:52.02%;width:27.90%"></span><span class="dot" style="left:67.50%"></span></span><span class="rtext">52% to 79.9%</span><span class="claim">can claim at least 53.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=27&amp;n=40">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>pi0.5, expert-only</td><td class="num">30 of 40<br><span class="muted">75%</span></td><td class="viz"><span class="track" role="img" aria-label="30 of 40: probably 59.8% to 85.8%" title="30 of 40: probably 59.8% to 85.8%"><span class="rng" style="left:59.81%;width:26.01%"></span><span class="dot" style="left:75.00%"></span></span><span class="rtext">59.8% to 85.8%</span><span class="claim">can claim at least 61.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=30&amp;n=40">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>pi0.5, expert-only</td><td class="num">29 of 40<br><span class="muted">72.5%</span></td><td class="viz"><span class="track" role="img" aria-label="29 of 40: probably 57.2% to 83.9%" title="29 of 40: probably 57.2% to 83.9%"><span class="rng" style="left:57.17%;width:26.73%"></span><span class="dot" style="left:72.50%"></span></span><span class="rtext">57.2% to 83.9%</span><span class="claim">can claim at least 58.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=29&amp;n=40">Rerun</a></td></tr>
+<tr><td>12 demonstrations</td><td>SmolVLA</td><td class="num">2 of 40<br><span class="muted">5%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 40: probably 1.4% to 16.5%" title="2 of 40: probably 1.4% to 16.5%"><span class="rng" style="left:1.38%;width:15.12%"></span><span class="dot" style="left:5.00%"></span></span><span class="rtext">1.4% to 16.5%</span><span class="claim">can claim at least 0.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=40">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>SmolVLA</td><td class="num">4 of 40<br><span class="muted">10%</span></td><td class="viz"><span class="track" role="img" aria-label="4 of 40: probably 4% to 23.1%" title="4 of 40: probably 4% to 23.1%"><span class="rng" style="left:3.96%;width:19.09%"></span><span class="dot" style="left:10.00%"></span></span><span class="rtext">4% to 23.1%</span><span class="claim">can claim at least 3.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=4&amp;n=40">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>SmolVLA</td><td class="num">21 of 40<br><span class="muted">52.5%</span></td><td class="viz"><span class="track" role="img" aria-label="21 of 40: probably 37.5% to 67.1%" title="21 of 40: probably 37.5% to 67.1%"><span class="rng" style="left:37.50%;width:29.57%"></span><span class="dot" style="left:52.50%"></span></span><span class="rtext">37.5% to 67.1%</span><span class="claim">can claim at least 38.4%</span></td><td><a href="https://howsure.dev/tool/#check?s=21&amp;n=40">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>SmolVLA</td><td class="num">14 of 40<br><span class="muted">35%</span></td><td class="viz"><span class="track" role="img" aria-label="14 of 40: probably 22.1% to 50.5%" title="14 of 40: probably 22.1% to 50.5%"><span class="rng" style="left:22.13%;width:28.36%"></span><span class="dot" style="left:35.00%"></span></span><span class="rtext">22.1% to 50.5%</span><span class="claim">can claim at least 22.5%</span></td><td><a href="https://howsure.dev/tool/#check?s=14&amp;n=40">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>SmolVLA</td><td class="num">15 of 40<br><span class="muted">37.5%</span></td><td class="viz"><span class="track" role="img" aria-label="15 of 40: probably 24.2% to 53%" title="15 of 40: probably 24.2% to 53%"><span class="rng" style="left:24.22%;width:28.74%"></span><span class="dot" style="left:37.50%"></span></span><span class="rtext">24.2% to 53%</span><span class="claim">can claim at least 24.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=15&amp;n=40">Rerun</a></td></tr>
+<tr><td>12 demonstrations</td><td>Diffusion Policy, trimmed demos</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>Diffusion Policy, trimmed demos</td><td class="num">6 of 20<br><span class="muted">30%</span></td><td class="viz"><span class="track" role="img" aria-label="6 of 20: probably 14.5% to 51.9%" title="6 of 20: probably 14.5% to 51.9%"><span class="rng" style="left:14.55%;width:37.35%"></span><span class="dot" style="left:30.00%"></span></span><span class="rtext">14.5% to 51.9%</span><span class="claim">can claim at least 13.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=6&amp;n=20">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>Diffusion Policy, trimmed demos</td><td class="num">25 of 50<br><span class="muted">50%</span></td><td class="viz"><span class="track" role="img" aria-label="25 of 50: probably 36.6% to 63.4%" title="25 of 50: probably 36.6% to 63.4%"><span class="rng" style="left:36.64%;width:26.71%"></span><span class="dot" style="left:50.00%"></span></span><span class="rtext">36.6% to 63.4%</span><span class="claim">can claim at least 37.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=25&amp;n=50">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>Diffusion Policy, trimmed demos</td><td class="num">6 of 30<br><span class="muted">20%</span></td><td class="viz"><span class="track" role="img" aria-label="6 of 30: probably 9.5% to 37.3%" title="6 of 30: probably 9.5% to 37.3%"><span class="rng" style="left:9.51%;width:27.80%"></span><span class="dot" style="left:20.00%"></span></span><span class="rtext">9.5% to 37.3%</span><span class="claim">can claim at least 9%</span></td><td><a href="https://howsure.dev/tool/#check?s=6&amp;n=30">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>Diffusion Policy, trimmed demos</td><td class="num">12 of 30<br><span class="muted">40%</span></td><td class="viz"><span class="track" role="img" aria-label="12 of 30: probably 24.6% to 57.7%" title="12 of 30: probably 24.6% to 57.7%"><span class="rng" style="left:24.59%;width:33.09%"></span><span class="dot" style="left:40.00%"></span></span><span class="rtext">24.6% to 57.7%</span><span class="claim">can claim at least 24.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=12&amp;n=30">Rerun</a></td></tr>
+<tr><td>12 demonstrations</td><td>Diffusion Policy, untrimmed demos</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>Diffusion Policy, untrimmed demos</td><td class="num">1 of 20<br><span class="muted">5%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 20: probably 0.9% to 23.6%" title="1 of 20: probably 0.9% to 23.6%"><span class="rng" style="left:0.89%;width:22.72%"></span><span class="dot" style="left:5.00%"></span></span><span class="rtext">0.9% to 23.6%</span><span class="claim">can claim at least 0.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=20">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>Diffusion Policy, untrimmed demos</td><td class="num">0 of 20<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 20: probably 0% to 16.1%" title="0 of 20: probably 0% to 16.1%"><span class="rng" style="left:0.00%;width:16.11%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 16.1%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=20">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>Diffusion Policy, untrimmed demos</td><td class="num">0 of 30<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 30: probably 0% to 11.4%" title="0 of 30: probably 0% to 11.4%"><span class="rng" style="left:0.00%;width:11.35%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 11.4%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=30">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>Diffusion Policy, untrimmed demos</td><td class="num">2 of 20<br><span class="muted">10%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 20: probably 2.8% to 30.1%" title="2 of 20: probably 2.8% to 30.1%"><span class="rng" style="left:2.79%;width:27.32%"></span><span class="dot" style="left:10.00%"></span></span><span class="rtext">2.8% to 30.1%</span><span class="claim">can claim at least 1.8%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=20">Rerun</a></td></tr>
+<tr><td>12 demonstrations</td><td>pi0.5, LoRA</td><td class="num">1 of 30<br><span class="muted">3.3%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 30: probably 0.6% to 16.7%" title="1 of 30: probably 0.6% to 16.7%"><span class="rng" style="left:0.59%;width:16.08%"></span><span class="dot" style="left:3.33%"></span></span><span class="rtext">0.6% to 16.7%</span><span class="claim">can claim at least 0.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=30">Rerun</a></td></tr>
+<tr><td>25 demonstrations</td><td>pi0.5, LoRA</td><td class="num">2 of 30<br><span class="muted">6.7%</span></td><td class="viz"><span class="track" role="img" aria-label="2 of 30: probably 1.8% to 21.3%" title="2 of 30: probably 1.8% to 21.3%"><span class="rng" style="left:1.85%;width:19.48%"></span><span class="dot" style="left:6.67%"></span></span><span class="rtext">1.8% to 21.3%</span><span class="claim">can claim at least 1.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=2&amp;n=30">Rerun</a></td></tr>
+<tr><td>50 demonstrations</td><td>pi0.5, LoRA</td><td class="num">1 of 30<br><span class="muted">3.3%</span></td><td class="viz"><span class="track" role="img" aria-label="1 of 30: probably 0.6% to 16.7%" title="1 of 30: probably 0.6% to 16.7%"><span class="rng" style="left:0.59%;width:16.08%"></span><span class="dot" style="left:3.33%"></span></span><span class="rtext">0.6% to 16.7%</span><span class="claim">can claim at least 0.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=1&amp;n=30">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>pi0.5, LoRA</td><td class="num">0 of 10<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 10: probably 0% to 27.8%" title="0 of 10: probably 0% to 27.8%"><span class="rng" style="left:0.00%;width:27.75%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 27.8%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=10">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>pi0.5, LoRA</td><td class="num">0 of 10<br><span class="muted">0%</span></td><td class="viz"><span class="track" role="img" aria-label="0 of 10: probably 0% to 27.8%" title="0 of 10: probably 0% to 27.8%"><span class="rng" style="left:0.00%;width:27.75%"></span><span class="dot" style="left:0.00%"></span></span><span class="rtext">0% to 27.8%</span><span class="claim">can claim at least 0%</span></td><td><a href="https://howsure.dev/tool/#check?s=0&amp;n=10">Rerun</a></td></tr>
+</tbody></table></div>
+<p class="muted">The bar is the likely range (95%), the dot is the measured rate. "Can claim at least" is the one-sided lower bound. Rerun opens the numbers in the online tool.</p>
+<h2>Head to head</h2>
+<p>Only pairs on the same task and robot from this paper.</p>
+<div class="wrap"><table class="cmp">
+<thead><tr><th>Task</th><th>A</th><th>B</th><th class="num">Gap, A minus B</th><th>Verdict</th><th></th></tr></thead>
+<tbody>
+<tr><td>12 demonstrations</td><td>pi0.5, expert-only<br><span class="muted">16 of 40</span></td><td>ACT<br><span class="muted">1 of 40</span></td><td class="num">+37.5 points<br><span class="muted">+20.3 to +53</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">pi0.5, expert-only is better</td><td><a href="https://howsure.dev/tool/#compare?a=16/40&amp;b=1/40">Rerun</a></td></tr>
+<tr><td>100 demonstrations</td><td>ACT<br><span class="muted">37 of 40</span></td><td>pi0.5, expert-only<br><span class="muted">30 of 40</span></td><td class="num">+17.5 points<br><span class="muted">+1.1 to +33.5</span><br><span class="muted small">by chance: 6.6%</span></td><td class="verdict unsure">Can&#x27;t tell yet<br><span class="muted small">to settle: 76 each</span></td><td><a href="https://howsure.dev/tool/#compare?a=37/40&amp;b=30/40">Rerun</a></td></tr>
+<tr><td>200 demonstrations</td><td>ACT<br><span class="muted">35 of 40</span></td><td>pi0.5, expert-only<br><span class="muted">29 of 40</span></td><td class="num">+15 points<br><span class="muted">-2.8 to +31.9</span><br><span class="muted small">by chance: 16.1%</span></td><td class="verdict unsure">Can&#x27;t tell yet<br><span class="muted small">to settle: 122 each</span></td><td><a href="https://howsure.dev/tool/#compare?a=35/40&amp;b=29/40">Rerun</a></td></tr>
+<tr><td>All five amounts of data</td><td>pi0.5, expert-only<br><span class="muted">130 of 200</span></td><td>pi0.5, LoRA<br><span class="muted">4 of 110</span></td><td class="num">+61.4 points<br><span class="muted">+52.7 to +68</span><br><span class="muted small">by chance: under 0.1%</span></td><td class="verdict yes">pi0.5, expert-only is better</td><td><a href="https://howsure.dev/tool/#compare?a=130/200&amp;b=4/110">Rerun</a></td></tr>
+</tbody></table></div>
+<p class="muted">"By chance" is how often a gap this big would show up if the two policies were equally good. Under 5% counts as clear.</p>
+<h2>More</h2>
+<p>This is one of 7 papers on <a href="/results/">howsure.dev/results</a>, which puts 88 published robot results next to their ranges. The authors were told before their results went up. Spotted a mistake? Email <a href="mailto:elan@howsure.dev">elan@howsure.dev</a>.</p>
+<p>Tested a robot yourself? <a href="/results/#add">Add your result</a>, or check your own numbers in the <a href="/tool/">online tool</a>.</p>
+</article>
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>

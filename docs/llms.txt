@@ -10,7 +10,7 @@ Key facts:
 
 ## Pages
 - [Try it in the browser](https://howsure.dev/tool/): enter successes and tries, get the range.
-- [Published results](https://howsure.dev/results/): 58 success rates from 6 robot learning papers (ACT, Diffusion Policy, OpenVLA, Mobile ALOHA, UMI and an SO-101 VLA benchmark), each with its range.
+- [Published results](https://howsure.dev/results/): 88 success rates from 7 robot learning papers (ACT, Diffusion Policy, OpenVLA, Mobile ALOHA, UMI, an SO-101 VLA benchmark and an SO-101 scaling study), each with its range.
 - [Check a paper](https://howsure.dev/paper/): paste a paper's results table and get the range behind every success rate, plus which gaps are real.
 - [Compare two lerobot-eval runs](https://howsure.dev/lerobot/): one command that reads two eval_info.json folders and says whether the new checkpoint really beat the old one.
 - [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
