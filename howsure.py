@@ -2835,6 +2835,203 @@ def cmd_check(args):
         sys.exit(1)  # so a training script can stop on a regression: `howsure check || echo "regression"`
 
 
+# ---------- tasks: a test made of many different tasks, and which gaps between policies are clear ----------
+
+TASK_COLS = ("task", "task_name", "task name")
+POLICY_COLS = ("policy", "model", "method", "checkpoint", "name")
+GROUP_COLS = ("group", "robot", "suite", "embodiment")
+SUCC_COLS = ("successes", "success", "passed", "succeeded", "wins")
+TRIES_COLS = ("tries", "trials", "rollouts", "episodes", "n")
+
+
+def beta_inc(a, b, x):
+    """The regularized incomplete beta function, by continued fraction. Only used for the t range below."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1 - x))
+    if x > (a + 1) / (a + b + 2):  # the fraction converges faster from the other side
+        return 1 - beta_inc(b, a, 1 - x)
+    tiny = 1e-300
+    c, d = 1.0, 1 - (a + b) * x / (a + 1)
+    d = 1 / (d if abs(d) > tiny else tiny)
+    total = d
+    for m in range(1, 500):
+        for top in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)), -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
+            d = 1 + top * d
+            d = 1 / (d if abs(d) > tiny else tiny)
+            c = 1 + top / c
+            c = c if abs(c) > tiny else tiny
+            total *= d * c
+        if abs(d * c - 1) < 1e-14:
+            break
+    return front * total / a
+
+
+def t_cutoff(freedom, confidence=0.95):
+    """How many standard errors wide a range must be when it is built from only a few numbers (Student's t)."""
+    def two_tails(t):
+        return beta_inc(freedom / 2, 0.5, freedom / (freedom + t * t))
+    low, high = 0.0, 1e6
+    for _ in range(200):
+        mid = (low + high) / 2
+        if two_tails(mid) > 1 - confidence:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2
+
+
+def tasks_range(rates, confidence=0.95):
+    """
+    The range for a policy's success rate on tasks LIKE these, from one rate per task.
+    Each task counts once, however many episodes it had, because episodes on one task are not separate evidence
+    about other tasks. Returns (average, low, high).
+    """
+    n = len(rates)
+    if n < 2:
+        raise ValueError("need at least 2 tasks to say anything about tasks like these")
+    average = sum(rates) / n
+    spread = math.sqrt(sum((r - average) ** 2 for r in rates) / (n - 1))
+    half = t_cutoff(n - 1, confidence) * spread / math.sqrt(n)
+    return average, max(0.0, average - half), min(1.0, average + half)
+
+
+def signflip_p(diffs):
+    """
+    Exact sign-flip test for a paired comparison across tasks. diffs holds, for each task, how many more
+    successes policy A had than policy B (whole numbers). If the two were equally good on tasks like these,
+    each task's difference was as likely to fall the other way, so we count every way of flipping the signs
+    and see how often the total comes out at least this lopsided. With one try per task this is the exact
+    McNemar test.
+    """
+    moved = [d for d in diffs if d != 0]
+    if not moved:
+        return 1.0
+    observed = abs(sum(moved))
+    ways = {0: 1}  # total -> number of sign choices that give it
+    for d in moved:
+        step = {}
+        for total, count in ways.items():
+            for new in (total + abs(d), total - abs(d)):
+                step[new] = step.get(new, 0) + count
+        ways = step
+    return sum(count for total, count in ways.items() if abs(total) >= observed) / 2 ** len(moved)
+
+
+def read_tasks(path):
+    """A table with one row per task and policy: task, policy, successes, tries, and optionally a group such as the robot."""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        reader = table_reader(f)
+        header = reader.fieldnames or []
+        cols = {name: pick_column(header, options) for name, options in
+                (("task", TASK_COLS), ("policy", POLICY_COLS), ("successes", SUCC_COLS), ("tries", TRIES_COLS), ("group", GROUP_COLS))}
+        missing = [name for name in ("task", "policy", "successes", "tries") if not cols[name]]
+        if missing:
+            raise ValueError(f"{path}: no column for {', '.join(missing)}. Needed: task, policy, successes, tries (and optionally group or robot).")
+        data, groups, order = {}, {}, []
+        for line, row in enumerate(reader, start=2):
+            task, policy = (row[cols["task"]] or "").strip(), (row[cols["policy"]] or "").strip()
+            if not task and not policy:
+                continue
+            try:
+                succ, tries = int(row[cols["successes"]]), int(row[cols["tries"]])
+            except (TypeError, ValueError):
+                raise ValueError(f"{path} line {line}: successes and tries must be whole numbers")
+            if tries <= 0 or not 0 <= succ <= tries:
+                raise ValueError(f"{path} line {line}: need 0 <= successes <= tries and tries > 0 (got {succ} of {tries})")
+            if task in data.get(policy, {}):
+                raise ValueError(f"{path} line {line}: {policy} already has a row for task {task!r}")
+            data.setdefault(policy, {})[task] = (succ, tries)
+            if task not in order:
+                order.append(task)
+            if cols["group"]:
+                groups[task] = (row[cols["group"]] or "").strip()
+    if not data:
+        raise ValueError(f"{path}: no rows")
+    return data, order, groups
+
+
+def cmd_tasks(args):
+    data, order, groups = read_tasks(args.file)
+    alpha = 1 - args.confidence
+    shared = [t for t in order if all(t in rows for rows in data.values())]
+    if len(shared) < 2:
+        raise ValueError("need at least 2 tasks that every policy ran")
+    left_out = len(order) - len(shared)
+    totals = {p: (sum(rows[t][0] for t in shared), sum(rows[t][1] for t in shared)) for p, rows in data.items()}
+    ranked = sorted(data, key=lambda p: -sum(data[p][t][0] / data[p][t][1] for t in shared))
+    once = all(data[p][t][1] == 1 for p in data for t in shared)
+    width = max(len(p) for p in ranked)
+
+    print(f"TASKS: {args.file}  ({len(shared)} tasks, {len(ranked)} {'policy' if len(ranked) == 1 else 'policies'}, {pct(args.confidence)} confidence)")
+    if left_out:
+        print(f"Note: {left_out} {'task was' if left_out == 1 else 'tasks were'} left out because not every policy ran {'it' if left_out == 1 else 'them'}.")
+    print()
+    print("1. Each policy")
+    for p in ranked:
+        succ, tries = totals[p]
+        rates = [data[p][t][0] / data[p][t][1] for t in shared]
+        lo, hi = success_range(succ, tries, args.confidence)
+        average, t_lo, t_hi = tasks_range(rates, args.confidence)
+        print(f"   {p:<{width}}  {succ} of {tries} = {pct(succ / tries)}")
+        if once:
+            print(f"   {'':<{width}}  probably {pct(lo)} to {pct(hi)}")
+        else:
+            print(f"   {'':<{width}}  on these exact tasks: {pct(lo)} to {pct(hi)}     on tasks like these: {pct(t_lo)} to {pct(t_hi)}")
+    if once:
+        print(f"   Every task was tried once, so the {len(shared)} tries are separate and one range covers both questions.")
+    else:
+        print("   'These exact tasks' pools every episode. 'Tasks like these' counts each task once, because episodes")
+        print("   on one task are not separate evidence about other tasks. For a claim about new tasks, use the second.")
+
+    if len(ranked) > 1:
+        pairs = [(a, b) for i, a in enumerate(ranked) for b in ranked[i + 1:]] if args.all_pairs else list(zip(ranked, ranked[1:]))
+        print()
+        print(f"2. Which gaps are clear ({'every pair' if args.all_pairs else 'neighbours in the ranking'}, same tasks, task by task)")
+        clear = 0
+        for a, b in pairs:
+            same_tries = all(data[a][t][1] == data[b][t][1] for t in shared)
+            if same_tries:
+                diffs = [data[a][t][0] - data[b][t][0] for t in shared]
+            else:  # put each task on a common scale so the differences stay whole numbers
+                diffs = [data[a][t][0] * data[b][t][1] - data[b][t][0] * data[a][t][1] for t in shared]
+                scale = math.lcm(*[data[a][t][1] * data[b][t][1] for t in shared])
+                diffs = [d * (scale // (data[a][t][1] * data[b][t][1])) for d, t in zip(diffs, shared)]
+            p_tasks = signflip_p(diffs)
+            wins, losses = sum(d > 0 for d in diffs), sum(d < 0 for d in diffs)
+            ties = len(diffs) - wins - losses
+            gap = sum(data[a][t][0] / data[a][t][1] - data[b][t][0] / data[b][t][1] for t in shared) / len(shared)
+            verdict = "CLEAR" if p_tasks < alpha else "CAN'T TELL"
+            clear += p_tasks < alpha
+            print(f"   {a} vs {b}: {pct(abs(gap))[:-1]} points apart   {verdict}")
+            print(f"      task by task: {a} ahead on {wins}, behind on {losses}, level on {ties}")
+            print(f"      {gap_line(p_tasks, alpha, 'they were equally good on tasks like these')}")
+            if not once:
+                p_pooled = fisher_two_sided(*totals[a], *totals[b])
+                flips = (p_pooled < alpha) != (p_tasks < alpha)
+                print(f"      Pooling every episode instead gives {how_often(p_pooled, alpha)}. That only speaks for these exact tasks."
+                      + (" It gives the other verdict here." if flips else ""))
+        print(f"   {clear} of {len(pairs)} {'gap' if len(pairs) == 1 else 'gaps'} {'is' if clear == 1 else 'are'} clear.")
+
+    if groups and len(set(groups.values())) > 1:
+        names = []
+        for t in shared:
+            if groups.get(t, "") not in names:
+                names.append(groups.get(t, ""))
+        print()
+        print(f"{3 if len(ranked) > 1 else 2}. By group (successes of tries)")
+        gwidth = max(len(g) for g in names + ["group"])
+        cells = {g: [f"{sum(data[p][t][0] for t in shared if groups.get(t, '') == g)} of {sum(data[p][t][1] for t in shared if groups.get(t, '') == g)}"
+                     for p in ranked] for g in names}
+        widths = [max(len(p), *(len(cells[g][i]) for g in names)) for i, p in enumerate(ranked)]
+        print(f"   {'group':<{gwidth}}  tasks  " + "  ".join(f"{p:>{w}}" for p, w in zip(ranked, widths)))
+        for g in names:
+            count = sum(groups.get(t, "") == g for t in shared)
+            print(f"   {g:<{gwidth}}  {count:>5}  " + "  ".join(f"{c:>{w}}" for c, w in zip(cells[g], widths)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.replace("python howsure.py", run_as()), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confidence", type=float, default=0.95, help="default 0.95")
@@ -2896,6 +3093,11 @@ def main():
     lb.add_argument("--count-aborted", action="store_true", help="count aborted episodes as failures instead of leaving them out")
     lb.add_argument("--all-tasks", action="store_true", help="list every unsettled task instead of the first 5")
     lb.set_defaults(func=cmd_lebox)
+
+    tk = sub.add_parser("tasks", help="a test made of many different tasks: honest ranges, and which gaps between policies are clear")
+    tk.add_argument("file", help="CSV with one row per task and policy: task, policy, successes, tries (and optionally group or robot)")
+    tk.add_argument("--all-pairs", action="store_true", help="compare every pair of policies instead of neighbours in the ranking")
+    tk.set_defaults(func=cmd_tasks)
 
     sh = sub.add_parser("ship", help="one verdict: is this robot ready to ship? (YES, NOT YET or NO)")
     sh.add_argument("file", help="CSV with columns brain, success, reason (like report), or a lerobot-eval folder")
