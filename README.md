@@ -215,6 +215,19 @@ LeBox resets its own modules and scores every episode from the encoders, then sa
 
 Aborted episodes (stopped from outside, not scored) are left out; add `--count-aborted` to count them as failures. LeBox's own report counts them, so its totals can differ.
 
+**tasks**: a test made of many different tasks. Honest ranges, and which gaps between policies are clear.
+```
+python howsure.py tasks example_tasks.csv
+python howsure.py tasks results.csv --all-pairs
+```
+The file has one row per task and policy: `task, policy, successes, tries`, and optionally `group` or `robot`. howsure prints:
+
+- **Two ranges for each policy** when tasks were repeated. "On these exact tasks" pools every episode. "On tasks like these" counts each task once, because episodes on one task are not separate evidence about other tasks. Why that matters: [howsure.dev/tasks-not-tries](https://howsure.dev/tasks-not-tries/).
+- **Which gaps are clear**, task by task. Every policy is compared with the next one in the ranking on the same tasks, with CLEAR or CAN'T TELL, and it says when pooling the episodes would have given the other verdict.
+- **Successes by group**, so you can see when a lead comes from one robot or one suite.
+
+If every task was tried once, the tries are separate and one range covers both questions.
+
 **ship**: is this robot ready? One verdict, on one page.
 ```
 python howsure.py ship example_ship.csv --target 0.9 --target-from "made-up example" --rare collision=5%
@@ -351,6 +364,7 @@ Check the wrist camera before choosing between missed_grasp and dropped. Thin ob
 - **plan** and `report --target` use the same rule as **need**, so a plan's pass rule and the report's YES always agree.
 - **lerobot** uses the same Wilson range that `lerobot-eval` itself now prints for a single run. For two runs with the same seeds it uses the exact McNemar test: only the episodes where the two runs disagree count, and each one is treated as a coin flip. Without shared seeds it falls back to Fisher's exact test.
 - **lebox** uses the same Wilson range LeBox prints (checked against its own formula on every count up to 119 episodes). Policies are matched on the planned start (suite, level, group, task, episode number and seed). The drift check pairs the k-th episode of each task in the first half of the session with its k-th episode in the second half and uses the exact McNemar test, so a fixed task order can't fake a drift. The stop check is the same any-time rule as **test**, applied to each task on its own, because the tasks in a suite are not equally hard.
+- **tasks** puts a t range across the per-task success rates for "tasks like these" (checked against scipy), and compares two policies with an exact sign-flip test on the per-task differences: every way of flipping which policy won each task is counted, with no sampling (checked against brute force; with one try per task it is the exact McNemar test). On made-up equally good policies it calls a gap clear less than 8% of the time at 95% confidence.
 - **ship** uses exact one-sided bounds (Clopper-Pearson). YES means the lower bound clears the target, NO means the upper bound is under it, and NOT YET means the target sits in between. This is the same rule as **need**, so 59 clean tries is a YES for 95% and 58 is not. The bounds are a little wider than the Wilson range that **report** prints, because they are built never to promise too much. Each bound is one-sided at 95%, so the two together are a 90% range, and the report words them as "at least" and "at most" for that reason. The verdict is only fair for a number of tries fixed in advance, so NOT YET points to a new planned test, and a plan with blank tries is judged by the any-time rule below.
 - **test** lets you check after every try, which the ordinary test does not allow: stop at the first YES and you get a lucky YES far too often (about 21% of the time for a robot sitting exactly on a 90% target, in simulation). The early stop uses a likelihood-ratio rule that stays valid however often you look (Ville's inequality), at a stricter 99% bar because the test can also end with the ordinary verdict at the end of the plan. The price is more tries: an early YES for 90% takes 62 clean tries, so in a normal plan the early stop mostly catches robots that are failing. The total chance of a wrong answer is at most 6% on paper and stayed under 5% in every simulated plan.
 - **check** compares two logged versions with the exact McNemar test when their tries share seeds or setups, and Fisher's exact test when they don't. The gap comes with Newcombe's range. Each time the same pair is checked again with more tries, the bar gets stricter (at 95% confidence the 5% is shared out: 4% for the first look, then half of what is left each time, so 0.5%, 0.25% and so on), so checking after every batch can't wear the bar down. NO REAL CHANGE needs the whole range of the change to sit inside `--margin`.
