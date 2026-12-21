@@ -8,6 +8,8 @@
 
 **Plan a test before you run it, and file the plan publicly: [howsure.dev/plan](https://howsure.dev/plan/)**
 
+**Rerun a published result in 10 minutes on a free Colab, no robot needed: [howsure.dev/replications](https://howsure.dev/replications/)** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elanklatif-boop/howsure/blob/main/notebooks/replicate.ipynb)
+
 "My robot succeeded 17 of 20 times" sounds like 85%. With only 20 tries, the real rate could be anywhere from 64% to 95%. howsure tells you that range, how many tries you need before you can make a claim, whether one robot brain (policy) beats another or the gap could just be chance, and why your robot fails. It reads `lerobot-eval` results directly, walks you through a test on a real arm, and gives one verdict on whether the robot is ready: YES, NOT YET or NO.
 
 One Python file. No packages to install.

@@ -16,6 +16,7 @@ Key facts:
 - [Plan a test before you run it](https://howsure.dev/plan/): fix the tries and the pass mark first, get a fingerprint, file the plan publicly with a timestamp, then check the result against it.
 - [10 tasks x 50 episodes is not 500 tries](https://howsure.dev/tasks-not-tries/): a simulation of four ways to put a 95% range on a multi-task eval; pooling episodes holds the true average over tasks as little as 26% of the time, counting each task once about 95%.
 - [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
+- [Replications](https://howsure.dev/replications/): published LeRobot checkpoints run again, each with a plan filed before the run and the result posted either way. Includes a Colab notebook so anyone can do one in about 10 minutes without a robot.
 - [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
 - [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
 - [Badge](https://howsure.dev/badge/): an honest success-rate badge for a README.
