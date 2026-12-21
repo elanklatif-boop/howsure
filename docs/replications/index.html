@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replications: published robot results, run again with the plan filed first | howsure</title>
+<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 2 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<link rel="canonical" href="https://howsure.dev/replications/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/replications/">
+<meta property="og:title" content="Replications: published robot results, run again with the plan filed first">
+<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 2 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+.planbox { white-space: pre-wrap; margin-bottom: .6rem; }
+.facts { margin: 1rem 0; padding: 0; list-style: none; }
+.facts li { margin-bottom: .35rem; }
+.verdictbox { border-left-width: 6px; }
+.verdictbox.passed { border-left-color: #1F7A4D; }
+.verdictbox.failed { border-left-color: #B3261E; }
+.verdictbox.unfinished, .verdictbox.changed, .verdictbox.bad { border-left-color: #E6C200; }
+.verdictbox h3 { margin: 0 0 .5rem; font-size: 1.25rem; letter-spacing: .01em; }
+.verdictbox p:last-child { margin-bottom: 0; }
+a.button.filed { margin-top: .2rem; }
+figure.chart { margin: 1.4rem 0; }
+figure.chart img { width: 100%; height: auto; border: 1px solid #e3e6ea; border-radius: 10px; }
+figure.chart figcaption { font-size: .9rem; color: #5b6470; margin-top: .4rem; }
+td.bad { color: #B3261E; font-weight: 600; }
+td.ok { color: #1F7A4D; font-weight: 600; }
+</style>
+<style>
+table.rep { font-size: .93rem; } table.rep td, table.rep th { padding-left: .7rem; padding-right: .7rem; vertical-align: top; text-align: left; }
+table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep td:nth-child(5) { white-space: nowrap; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 1.4rem; }
+.steps li { counter-increment: s; padding: .35rem 0 .35rem 2.4rem; position: relative; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: .3rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: .9rem; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Replications</h1>
+<p class="by">Published robot results, run again. The plan is filed in public before every run.</p>
+
+<div class="short">
+  <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
+  <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes, the seed and what will count as a match. GitHub's time on the plan proves the order. The result is posted whether it matches or not.</p>
+  <p><strong>2 so far. 2 matched.</strong></p>
+</div>
+
+<h2>Do one yourself</h2>
+<p>About 10 minutes on a free Google Colab. No robot and nothing to install on your computer.</p>
+<ol class="steps">
+  <li>Open the notebook and pick a checkpoint and a seed.</li>
+  <li>Click the link it makes. That files your plan as a GitHub issue, already filled in.</li>
+  <li>Press run. It evaluates the checkpoint for 100 episodes in simulation.</li>
+  <li>It prints MATCHES or DOESN'T MATCH, with the range.</li>
+  <li>Post the result on your plan. It gets added to the table below.</li>
+</ol>
+<p><a class="button" href="https://colab.research.google.com/github/elanklatif-boop/howsure/blob/main/notebooks/replicate.ipynb">Open the notebook in Colab</a></p>
+<p class="hint">You need a Google account for Colab and a GitHub account to file the plan. The notebook is <a href="https://github.com/elanklatif-boop/howsure/blob/main/notebooks/replicate.ipynb">in the repo</a> if you want to read it first.</p>
+
+<h2>Every replication so far</h2>
+<div class="wrap"><table class="rep">
+<thead><tr><th>Checkpoint</th><th>Published</th><th>Plan</th><th>Result</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr>
+<td><a href="https://huggingface.co/lerobot/diffusion_pusht">lerobot/diffusion_pusht</a><br><span class="muted">PushT, simulation<br>run by Elan Latif</span></td>
+<td>65.4%<br><span class="muted">327 of 500</span></td>
+<td><a href="https://github.com/elanklatif-boop/howsure/issues/25">Plan 25</a><br><span class="muted">filed 21 Dec 2026, 12:48 UTC<br>matches if 55 to 75 of 100</span></td>
+<td>59 of 100<br><span class="muted">49.2% to 68.1%<br>seed 2026, Colab, GPU</span></td>
+<td class="ok">matches<br><span class="muted">by chance 25%</span></td>
+</tr>
+<tr>
+<td><a href="https://huggingface.co/lerobot/vqbet_pusht">lerobot/vqbet_pusht</a><br><span class="muted">PushT, simulation<br>run by Elan Latif</span></td>
+<td>63.8%<br><span class="muted">319 of 500</span></td>
+<td><a href="https://github.com/elanklatif-boop/howsure/issues/27">Plan 27</a><br><span class="muted">filed 21 Dec 2026, 19:51 UTC<br>matches if 53 to 74 of 100</span></td>
+<td>65 of 100<br><span class="muted">55.3% to 73.6%<br>seed 2027, Colab, CPU</span></td>
+<td class="ok">matches<br><span class="muted">by chance 91%</span></td>
+</tr>
+</tbody></table></div>
+<p class="muted">"By chance" is how often a gap this size between the two numbers would show up if nothing had changed. The band in each plan is every result where that is more than 5%.</p>
+
+<h2>What a match means, and what it doesn't</h2>
+<ul>
+  <li><strong>A match means nothing odd showed up.</strong> 100 episodes can only pin a success rate down to about 10 points either way, so the match band is about 20 points wide.</li>
+  <li><strong>A match does not prove the published number is exactly right.</strong> A checkpoint that had slipped by 5 points would usually still match. Catching that takes many more episodes.</li>
+  <li><strong>A result outside the band is the useful one.</strong> It means the number, the setup or the software has moved, and it is worth finding out which.</li>
+  <li><strong>The plan first is what makes any of it count.</strong> If you choose the seed or the number of episodes after seeing results, you can get whichever answer you like.</li>
+</ul>
+
+<h2>The rules</h2>
+<ul>
+  <li>The plan is filed before the first episode. <a href="/plan/">More on why the order matters.</a></li>
+  <li>One run per plan. No stopping early, no second try with the same plan.</li>
+  <li>Use a seed nobody has used for that checkpoint. LeRobot gives episode 1 your seed, episode 2 the next number, and so on, so two runs with nearby seeds share starting positions.</li>
+  <li>Post the result either way.</li>
+</ul>
+
+<div class="offer">
+<h2>What comes next</h2>
+<p>Right now the notebook covers two PushT checkpoints, the two that have been replicated so far. More simulators get added as each one is tested.</p>
+<p>Want a checkpoint added, or ran one another way? <a href="https://github.com/elanklatif-boop/howsure/issues/new">Open an issue</a>. To plan a test on a real robot, use <a href="/plan/">howsure.dev/plan</a>.</p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
