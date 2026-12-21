@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 tasks x 50 episodes is not 500 tries | howsure</title>
+<meta name="description" content="A success rate pooled over tasks looks more certain than it is. A simulation of four ways to put a 95% range on a multi-task robot or RL eval, and which question each one answers.">
+<link rel="canonical" href="https://howsure.dev/tasks-not-tries/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/tasks-not-tries/">
+<meta property="og:title" content="10 tasks x 50 episodes is not 500 tries">
+<meta property="og:description" content="A success rate pooled over tasks looks more certain than it is. A simulation of four ways to put a 95% range on a multi-task robot or RL eval, and which question each one answers.">
+<meta property="og:image" content="https://howsure.dev/tasks-not-tries/chart.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"10 tasks x 50 episodes is not 500 tries","description":"A success rate pooled over tasks looks more certain than it is. A simulation of four ways to put a 95% range on a multi-task robot or RL eval, and which question each one answers.","author":{"@type":"Person","name":"Elan Latif","url":"https://howsure.dev/about/"},"datePublished":"2026-12-21","dateModified":"2026-12-21","image":"https://howsure.dev/tasks-not-tries/chart.png","mainEntityOfPage":"https://howsure.dev/tasks-not-tries/"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+.planbox { white-space: pre-wrap; margin-bottom: .6rem; }
+.facts { margin: 1rem 0; padding: 0; list-style: none; }
+.facts li { margin-bottom: .35rem; }
+.verdictbox { border-left-width: 6px; }
+.verdictbox.passed { border-left-color: #1F7A4D; }
+.verdictbox.failed { border-left-color: #B3261E; }
+.verdictbox.unfinished, .verdictbox.changed, .verdictbox.bad { border-left-color: #E6C200; }
+.verdictbox h3 { margin: 0 0 .5rem; font-size: 1.25rem; letter-spacing: .01em; }
+.verdictbox p:last-child { margin-bottom: 0; }
+a.button.filed { margin-top: .2rem; }
+figure.chart { margin: 1.4rem 0; }
+figure.chart img { width: 100%; height: auto; border: 1px solid #e3e6ea; border-radius: 10px; }
+figure.chart figcaption { font-size: .9rem; color: #5b6470; margin-top: .4rem; }
+td.bad { color: #B3261E; font-weight: 600; }
+td.ok { color: #1F7A4D; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>10 tasks x 50 episodes is not 500 tries</h1>
+<p class="by">By Elan Latif. 21 December 2026. A simulation, with the code.</p>
+
+<div class="short">
+  <p>Many robot and RL evals report one success rate pooled over tasks, with a 95% range worked out as if every episode were a separate try. When the tasks differ in difficulty, that range is far too narrow for the question most readers have in mind.</p>
+  <p>In the simulation below it holds the true average over tasks as little as <strong>26%</strong> of the time. Counting each task once brings it back to about <strong>95%</strong>.</p>
+</div>
+
+<figure class="chart">
+  <img src="chart.png" alt="Bar chart. Pooling 500 episodes, the 95% range holds the true average over tasks 88%, 35% and 26% of the time for three kinds of task set. Counting each task once, it holds 95%, 94% and 94%." width="1200" height="675">
+  <figcaption>10 tasks, 50 episodes each. 4,000 simulated evals per bar. Numbers move by a point or two between runs.</figcaption>
+</figure>
+
+<h2>The setup</h2>
+<p>Every task gets its own true success rate. One eval runs each task a fixed number of episodes. Then a 95% range is made four ways, and we count how often each range holds the true average over tasks. A range that works should hold it about 95% of the time.</p>
+<p>Three kinds of task set: tasks about equally hard, difficulty spread evenly from 0% to 100%, and tasks that are mostly very easy or very hard.</p>
+
+<h2>What happened</h2>
+<p>10 tasks, 50 episodes each. How often each 95% range holds the true average over tasks:</p>
+<div class="wrap"><table>
+<thead><tr><th>How the range is made</th><th>Equally hard</th><th>Spread evenly</th><th>Very easy or very hard</th></tr></thead>
+<tbody>
+<tr><td>All 500 episodes pooled (Wilson)</td><td>89%</td><td class="bad">36%</td><td class="bad">26%</td></tr>
+<tr><td>Bootstrap inside each task, same tasks kept</td><td>90%</td><td class="bad">31%</td><td class="bad">17%</td></tr>
+<tr><td>Bootstrap over whole tasks</td><td>91%</td><td>92%</td><td>91%</td></tr>
+<tr><td>One rate per task, t range across tasks</td><td class="ok">95%</td><td class="ok">95%</td><td class="ok">94%</td></tr>
+</tbody></table></div>
+
+<p>Three more things from the same runs:</p>
+<ul>
+  <li><strong>More episodes per task makes the pooled range worse, not better.</strong> With 10 episodes per task it holds 93%, 65% and 54% of the time. With 50 it holds 89%, 36% and 26%. Extra episodes shrink the range, but they don't add tasks.</li>
+  <li><strong>The honest range is wide.</strong> With 10 tasks spread evenly, the pooled range is about 9 points wide and the t range across tasks is about 42. That width is the real uncertainty about tasks you haven't run.</li>
+  <li><strong>With few tasks the bootstrap over tasks runs a little narrow.</strong> It holds about 91% with 10 tasks and 85% to 87% with 5. The t range stays at 92% to 95%.</li>
+</ul>
+
+<h2>Two different questions</h2>
+<p>None of these ranges is wrong. They answer different questions.</p>
+<div class="wrap"><table>
+<thead><tr><th>The question</th><th>What you resample</th><th>Which range answers it</th></tr></thead>
+<tbody>
+<tr><td>How sure am I about this policy on <strong>these exact tasks</strong>?</td><td>Episodes, with the tasks fixed</td><td>Pooled, or a bootstrap inside each task</td></tr>
+<tr><td>How sure am I about this policy on <strong>tasks like these</strong>?</td><td>The tasks themselves</td><td>Bootstrap over tasks, or a t range across task rates</td></tr>
+</tbody></table></div>
+<p>The stratified bootstrap in <a href="https://arxiv.org/abs/2108.13264">rliable (Agarwal et al., 2021)</a> resamples runs inside each task and keeps the task set fixed. It is the right tool for the first question, which is the one a fixed benchmark asks. It is not built for the second, and the table shows what happens if it is read that way.</p>
+<p>Most claims of the form "our policy generalises" are the second question. So the pooled number over a fixed set of tasks is not enough to back them.</p>
+
+<h2>If you are designing a test</h2>
+<p>With a fixed number of episodes to spend, more different tasks beat more repeats. Here are 40 episodes spent two ways, and how far the score typically lands from the true average over tasks:</p>
+<div class="wrap"><table>
+<thead><tr><th>Tasks are</th><th>40 tasks, once each</th><th>10 tasks, 4 times each</th></tr></thead>
+<tbody>
+<tr><td>About equally hard</td><td>7.9 points off</td><td>8.0 points off</td></tr>
+<tr><td>Spread evenly</td><td>7.9 points off</td><td>11.2 points off</td></tr>
+<tr><td>Mostly very easy or very hard</td><td>7.9 points off</td><td>13.4 points off</td></tr>
+</tbody></table></div>
+<p>One try per task is never worse, and the plain range on the score is honest, because 40 different tasks tried once are 40 separate tries. What you give up is anything per task. Four repeats don't give you that either: 4 of 4 is anywhere from 51% to 100%.</p>
+
+<h2>What to do with this</h2>
+<ul>
+  <li>Report the rate for each task, not only the pooled number.</li>
+  <li>For a claim about new tasks, count each task once and put the range across tasks.</li>
+  <li>Say which of the two questions your range answers.</li>
+  <li>To compare two policies, run both on the same tasks and the same starts, so the comparison is paired.</li>
+</ul>
+<p>The <a href="/lerobot/">howsure command for lerobot-eval</a> warns you when the tasks in a run clearly differ, so the pooled range isn't read as more than it is.</p>
+
+<div class="offer">
+<h2>The code</h2>
+<p>Everything on this page comes from three short scripts. Run them, change the numbers, and tell me what breaks.</p>
+<ul>
+  <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_task_intervals.py">sim_task_intervals.py</a>: the four ranges in the table</li>
+  <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_pooled_tasks.py">sim_pooled_tasks.py</a>: the first version, behind the chart</li>
+  <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_tasks_vs_repeats.py">sim_tasks_vs_repeats.py</a>: more tasks against more repeats</li>
+</ul>
+<p>Thanks to the commenter on r/reinforcementlearning who suggested the bootstrap over tasks and pointed me to rliable.</p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
