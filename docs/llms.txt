@@ -18,6 +18,7 @@ Key facts:
 - [Check a new version](https://howsure.dev/check/): WORSE, BETTER, NO REAL CHANGE or CAN'T TELL YET.
 - [Many tasks](https://howsure.dev/tasks/): paste a table of tasks, policies, successes and tries. Shows each policy's range and which gaps in a multi-task ranking are clear when each task counts once. Runs in the browser.
 - [Replications](https://howsure.dev/replications/): published LeRobot checkpoints run again, each with a plan filed before the run and the result posted either way. Includes a Colab notebook so anyone can do one in about 10 minutes without a robot.
+- [Pick 20 tries](https://howsure.dev/pick-20/): 500 real results from one robot policy in simulation (318 worked). Pick 20 at random and see the score. In run order the worst group of 20 scored 7 and the best 17. Two separate picks of 20 differ by 20 points or more about 25 times in 100.
 - [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
 - [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
 - [Badge](https://howsure.dev/badge/): an honest success-rate badge for a README.

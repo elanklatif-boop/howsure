@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick 20 tries: the same robot policy can score 35% or 85% | howsure</title>
+<meta name="description" content="500 real results from one robot policy in simulation. Pick 20 at random and see what score you would have reported. Then pick again.">
+<link rel="canonical" href="https://howsure.dev/pick-20/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/pick-20/">
+<meta property="og:title" content="Pick 20 tries: the same robot policy can score 35% or 85%">
+<meta property="og:description" content="500 real results from one robot policy in simulation. Pick 20 at random and see what score you would have reported. Then pick again.">
+<meta property="og:image" content="https://howsure.dev/pick-20/chart.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+.planbox { white-space: pre-wrap; margin-bottom: .6rem; }
+.facts { margin: 1rem 0; padding: 0; list-style: none; }
+.facts li { margin-bottom: .35rem; }
+.verdictbox { border-left-width: 6px; }
+.verdictbox.passed { border-left-color: #1F7A4D; }
+.verdictbox.failed { border-left-color: #B3261E; }
+.verdictbox.unfinished, .verdictbox.changed, .verdictbox.bad { border-left-color: #E6C200; }
+.verdictbox h3 { margin: 0 0 .5rem; font-size: 1.25rem; letter-spacing: .01em; }
+.verdictbox p:last-child { margin-bottom: 0; }
+a.button.filed { margin-top: .2rem; }
+figure.chart { margin: 1.4rem 0; }
+figure.chart img { width: 100%; height: auto; border: 1px solid #e3e6ea; border-radius: 10px; }
+figure.chart figcaption { font-size: .9rem; color: #5b6470; margin-top: .4rem; }
+td.bad { color: #B3261E; font-weight: 600; }
+td.ok { color: #1F7A4D; font-weight: 600; }
+</style>
+<style>
+.play { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.4rem; margin: 0 0 1.5rem; }
+#grid { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin: 1.1rem 0 .6rem; }
+#grid i { aspect-ratio: 1; border-radius: 3px; background: var(--code); }
+#grid i.w { background: var(--worked); }
+#grid i.f { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+.btns { display: flex; flex-wrap: wrap; gap: .6rem; }
+.btns button { font: inherit; font-weight: 700; border-radius: 8px; padding: .65rem 1.1rem; cursor: pointer; border: 1px solid var(--rule); background: #fff; color: var(--ink); line-height: 1.2; }
+.btns button.main { background: var(--worked); border-color: var(--worked); color: #fff; }
+.btns button.main:hover { background: #2453BD; }
+.btns button:not(.main):hover { background: var(--code); }
+#score { font-size: 2.4rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; margin: 1.1rem 0 .1rem; font-variant-numeric: tabular-nums; }
+#more { min-height: 3.3em; margin: 0; color: var(--slate); }
+#hist { display: flex; align-items: flex-end; gap: 2px; height: 110px; margin: 1rem 0 0; border-bottom: 2px solid var(--ink); }
+#hist b { flex: 1; background: var(--worked); border-radius: 3px 3px 0 0; min-height: 0; }
+.ax { display: flex; justify-content: space-between; color: var(--slate); font-size: .88rem; margin-top: .3rem; }
+.key { color: var(--slate); font-size: .9rem; margin: 0; }
+.key i { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.08em; margin: 0 .3em 0 0; }
+.key span { margin-right: 1rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Pick 20 tries</h1>
+<p class="by">By Elan Latif, December 2026</p>
+
+<div class="short">
+  <p>I ran one robot policy 500 times in simulation. It worked 318 times, so 63.6%.</p>
+  <p>Many robot papers only do about 20 tries. Pick 20 of mine and see what you would have reported.</p>
+</div>
+
+<section class="play" aria-label="Pick tries at random">
+  <div class="btns">
+    <button class="main" id="go" type="button">Pick 20 tries</button>
+    <button id="many" type="button">Do it 100 times</button>
+    <button id="all" type="button">Show all 500</button>
+  </div>
+  <div aria-live="polite">
+    <p id="score">? of 20</p>
+    <p id="more">Each square is one try. They are all hidden until you pick.</p>
+  </div>
+  <div id="grid" aria-hidden="true"></div>
+  <p class="key"><span><i style="background:var(--worked)"></i>worked</span><span><i style="background:#fff;box-shadow:inset 0 0 0 2px var(--ink)"></i>failed</span><span><i style="background:#D6DCE4"></i>not picked</span></p>
+  <div id="hist" aria-hidden="true"></div>
+  <div class="ax" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+  <p class="key" id="sofar">Every score you get is added to this chart.</p>
+</section>
+<noscript><p>The buttons need JavaScript. The numbers below don't.</p></noscript>
+
+<h2>Nothing changed between picks</h2>
+<p>It is the same policy, the same code and the same simulator every time. The only thing that changes is which 20 tries you happen to get.</p>
+<p>In the order they really ran, my first 20 tries scored 12 of 20. The worst group of 20 scored 7 (35%) and the best scored 17 (85%).</p>
+<div class="fig"><img src="chart.png" width="1600" height="896" alt="Bar chart of 25 groups of 20 tries in run order. The lowest group is 7 of 20 and the highest is 17 of 20. The whole run is 63.6 percent."></div>
+
+<h2>This is how a policy looks better when it isn't</h2>
+<p>Say you test the old version 20 times and the new version 20 times, and the new one scores 20 points higher. With these results, two separate picks of 20 from <strong>the same policy</strong> are at least 20 points apart about 25 times in 100.</p>
+<div class="wrap"><table>
+<thead><tr><th>You pick</th><th>Your score is usually</th><th>Two picks differ by 20 points or more</th></tr></thead>
+<tbody>
+<tr><td>10 tries</td><td>30% to 90%</td><td>49 in 100</td></tr>
+<tr><td>20 tries</td><td>45% to 85%</td><td>25 in 100</td></tr>
+<tr><td>50 tries</td><td>50% to 76%</td><td>5 in 100</td></tr>
+<tr><td>100 tries</td><td>55% to 72%</td><td>less than 1 in 100</td></tr>
+</tbody></table></div>
+<p class="muted">"Usually" means at least 95 picks in 100. The numbers are exact for picking at random from these 500 tries, not a simulation.</p>
+
+<h2>What to do about it</h2>
+<ul>
+  <li>Report the range with the score. 13 of 20 is 65%, and the true rate could be anywhere from 43.3% to 81.9%. <a href="/tool/">Get the range for your own numbers.</a></li>
+  <li>Decide how many tries you need before you start. <a href="/how-many-trials/">How many trials is enough?</a></li>
+  <li>Write the plan down first, so you can't stop at a lucky moment. <a href="/plan/">File a plan.</a></li>
+</ul>
+
+<div class="offer">
+<h2>Where the 500 tries come from</h2>
+<p>They are a rerun of <code>lerobot/diffusion_pusht</code> on the PushT simulator, LeRobot 0.7.1, seed 700000. The plan was <a href="https://github.com/elanklatif-boop/howsure/issues/37">posted before the run</a>. The published rate is 65.4% and mine came out at 63.6% (59.3% to 67.7%), so it matched. <a href="/replications/">See every rerun, including the one that didn't match.</a></p>
+<p>It is one policy on one simulated task. A real robot can vary for more reasons than this. <a href="episodes.csv">Download the 500 results.</a></p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+<script src="/tool/howsure_engine.js"></script>
+<script>
+"use strict";
+var BITS = "10101010100011111011011110101011010011110001000010110010011000011101111110011111101101111000110110011110111010111111101111011111011110010101110111101111010110110111000100000011110010001011101110110100110110001101110111000111110001110110110010110111111101011111101111100011110011010101111111011111111111111110111111110001011111101000011001110001110111101011110110100011010111110101110110111111110101111011011000000111101110010011001111111000110101101010101101001010011010011101111100111110010010110011", N = 500, TAKE = 20, seen = [], counts = new Array(TAKE + 1).fill(0);
+var $ = function (i) { return document.getElementById(i); }, grid = $("grid"), hist = $("hist"), cells = [], bars = [];
+for (var i = 0; i < N; i++) { cells.push(grid.appendChild(document.createElement("i"))); }
+for (i = 0; i <= TAKE; i++) { bars.push(hist.appendChild(document.createElement("b"))); }
+function pick() {                       // 20 different tries, every set equally likely
+  var a = []; for (var i = 0; i < N; i++) a.push(i);
+  for (i = 0; i < TAKE; i++) { var j = i + Math.floor(Math.random() * (N - i)), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a.slice(0, TAKE);
+}
+function wins(p) { return p.filter(function (i) { return BITS[i] === "1"; }).length; }
+function show(p) { cells.forEach(function (c) { c.className = ""; }); p.forEach(function (i) { cells[i].className = BITS[i] === "1" ? "w" : "f"; }); }
+function record(k) { seen.push(k); counts[k]++; }
+function pc(k) { return Math.round(100 * k / TAKE) + "%"; }
+function draw() {
+  var top = Math.max.apply(null, counts);
+  counts.forEach(function (c, i) { bars[i].style.height = (top ? 100 * c / top : 0) + "%"; });
+  var lo = Math.min.apply(null, seen), hi = Math.max.apply(null, seen);
+  $("sofar").textContent = seen.length === 1 ? "1 pick so far. Pick again." : seen.length + " picks so far. Lowest " + pc(lo) + ", highest " + pc(hi) + ". Same policy every time.";
+}
+$("go").onclick = function () {
+  var p = pick(), k = wins(p), r = HS.successRange(k, TAKE); show(p); record(k); draw();
+  $("score").textContent = k + " of 20 = " + pc(k);
+  $("more").textContent = "All 500 tries say 63.6%. From these 20 alone, the honest range is " + Math.round(100 * r[0]) + "% to " + Math.round(100 * r[1]) + "%.";
+};
+$("many").onclick = function () {
+  var p, k; for (var i = 0; i < 100; i++) { p = pick(); k = wins(p); record(k); }
+  show(p); draw();
+  $("score").textContent = pc(Math.min.apply(null, seen)) + " to " + pc(Math.max.apply(null, seen));
+  $("more").textContent = "Those are the lowest and highest scores from " + seen.length + " picks of 20. The squares show the last pick.";
+};
+$("all").onclick = function () {
+  var a = []; for (var i = 0; i < N; i++) a.push(i); show(a);
+  $("score").textContent = "318 of 500 = 63.6%";
+  $("more").textContent = "The whole run, in the order the tries happened. There are lucky and unlucky streaks in it, and chance alone makes streaks like these.";
+};
+</script>
+</body>
+</html>
