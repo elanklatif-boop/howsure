@@ -1506,6 +1506,170 @@ const HS = (() => {
     const unfinished = blanks.filter(b => b[1] === brain).length;
     return { facts: shipFacts(rows, columns, brain, target, conf, rare, unfinished), blanks: blanks.length, brains };
   }
+  // ---------- tasks: a test made of many different tasks (the same words as cmd_tasks in howsure.py) ----------
+  const TASK_COLS = ["task", "task_name", "task name"], POLICY_COLS = ["policy", "model", "method", "checkpoint", "name"];
+  const GROUP_COLS = ["group", "robot", "suite", "embodiment"], SUCC_COLS = ["successes", "success", "passed", "succeeded", "wins"];
+  const TRIES_COLS = ["tries", "trials", "rollouts", "episodes", "n"];
+  function betaInc(a, b, x) { // the regularized incomplete beta function, by continued fraction
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const front = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x > (a + 1) / (a + b + 2)) return 1 - betaInc(b, a, 1 - x);
+    const tiny = 1e-300;
+    let c = 1, d = 1 - (a + b) * x / (a + 1);
+    d = 1 / (Math.abs(d) > tiny ? d : tiny);
+    let total = d;
+    for (let m = 1; m < 500; m++) {
+      for (const top of [m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)), -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))]) {
+        d = 1 + top * d;
+        d = 1 / (Math.abs(d) > tiny ? d : tiny);
+        c = 1 + top / c;
+        c = Math.abs(c) > tiny ? c : tiny;
+        total *= d * c;
+      }
+      if (Math.abs(d * c - 1) < 1e-14) break;
+    }
+    return front * total / a;
+  }
+  function tCutoff(freedom, conf = 0.95) { // Student's t: how many standard errors wide a range from a few numbers must be
+    let low = 0, high = 1e6;
+    for (let i = 0; i < 200; i++) {
+      const mid = (low + high) / 2;
+      if (betaInc(freedom / 2, 0.5, freedom / (freedom + mid * mid)) > 1 - conf) low = mid; else high = mid;
+    }
+    return (low + high) / 2;
+  }
+  function tasksRange(rates, conf = 0.95) { // [average, low, high] for tasks LIKE these: each task counts once
+    const n = rates.length;
+    if (n < 2) throw new Error("need at least 2 tasks to say anything about tasks like these");
+    const average = pySum(rates) / n;
+    const spread = Math.sqrt(pySum(rates.map(r => (r - average) * (r - average))) / (n - 1));
+    const half = tCutoff(n - 1, conf) * spread / Math.sqrt(n);
+    return [average, Math.max(0, average - half), Math.min(1, average + half)];
+  }
+  const big = v => (typeof v === "bigint" ? v : BigInt(v));
+  const bigAbs = v => (v < 0n ? -v : v);
+  function signflipP(diffs) { // exact sign-flip test across tasks: every way the per-task wins could have fallen is counted
+    const moved = diffs.map(big).filter(d => d !== 0n);
+    if (!moved.length) return 1;
+    const observed = bigAbs(moved.reduce((a, d) => a + d, 0n));
+    let ways = new Map([[0n, 1n]]);
+    for (const d of moved) {
+      const step = new Map(), size = bigAbs(d);
+      for (const [total, count] of ways) for (const next of [total + size, total - size]) step.set(next, (step.get(next) || 0n) + count);
+      ways = step;
+    }
+    let hits = 0n;
+    for (const [total, count] of ways) if (bigAbs(total) >= observed) hits += count;
+    return bigDiv(hits, 2n ** BigInt(moved.length));
+  }
+  function pyInt(cell) { // int() on a table cell, or null when Python would refuse it
+    if (typeof cell !== "string") return null;
+    const text = pyStrip(cell);
+    return /^[+-]?\d+(_\d+)*$/.test(text) ? Number(text.replace(/_/g, "")) : null;
+  }
+  const pyRepr = s => (s.includes("'") && !s.includes('"') ? `"${s.replace(/\\/g, "\\\\")}"` : `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
+  function readTasks(text, name) { // one row per task and policy: task, policy, successes, tries, and optionally a group such as the robot
+    const { fieldnames, rows } = dictRows(text), header = fieldnames || [];
+    const cols = {};
+    for (const [key, options] of [["task", TASK_COLS], ["policy", POLICY_COLS], ["successes", SUCC_COLS], ["tries", TRIES_COLS], ["group", GROUP_COLS]]) cols[key] = pickColumn(header, options);
+    const missing = ["task", "policy", "successes", "tries"].filter(k => !cols[k]);
+    if (missing.length) throw new Error(`${name}: no column for ${missing.join(", ")}. Needed: task, policy, successes, tries (and optionally group or robot).`);
+    const data = new Map(), groups = new Map(), order = [];
+    rows.forEach((row, i) => {
+      const line = i + 2, task = pyStrip(row.get(cols.task) || ""), policy = pyStrip(row.get(cols.policy) || "");
+      if (!task && !policy) return;
+      const succ = pyInt(row.get(cols.successes)), tries = pyInt(row.get(cols.tries));
+      if (succ === null || tries === null) throw new Error(`${name} line ${line}: successes and tries must be whole numbers`);
+      if (tries <= 0 || !(0 <= succ && succ <= tries)) throw new Error(`${name} line ${line}: need 0 <= successes <= tries and tries > 0 (got ${succ} of ${tries})`);
+      if (data.has(policy) && data.get(policy).has(task)) throw new Error(`${name} line ${line}: ${policy} already has a row for task ${pyRepr(task)}`);
+      if (!data.has(policy)) data.set(policy, new Map());
+      data.get(policy).set(task, [succ, tries]);
+      if (!order.includes(task)) order.push(task);
+      if (cols.group) groups.set(task, pyStrip(row.get(cols.group) || ""));
+    });
+    if (!data.size) throw new Error(`${name}: no rows`);
+    return { data, order, groups };
+  }
+  function tasksFacts(text, name, conf = 0.95, allPairs = false) { // everything cmd_tasks works out, as numbers
+    const { data, order, groups } = readTasks(text, name), alpha = 1 - conf;
+    const shared = order.filter(t => [...data.values()].every(rows => rows.has(t)));
+    if (shared.length < 2) throw new Error("need at least 2 tasks that every policy ran");
+    const cell = (p, t) => data.get(p).get(t), rate = (p, t) => cell(p, t)[0] / cell(p, t)[1];
+    const count = (p, tasks, i) => tasks.reduce((a, t) => a + cell(p, t)[i], 0);
+    const key = new Map([...data.keys()].map(p => [p, -pySum(shared.map(t => rate(p, t)))]));
+    const ranked = [...data.keys()].sort((a, b) => key.get(a) - key.get(b));
+    const once = ranked.every(p => shared.every(t => cell(p, t)[1] === 1));
+    const policies = ranked.map(p => {
+      const succ = count(p, shared, 0), tries = count(p, shared, 1), [lo, hi] = successRange(succ, tries, conf);
+      const [, tLo, tHi] = tasksRange(shared.map(t => rate(p, t)), conf);
+      return { name: p, succ, tries, lo, hi, tLo, tHi };
+    });
+    const named = new Map(policies.map(f => [f.name, f]));
+    const pairNames = [];
+    if (allPairs) ranked.forEach((a, i) => ranked.slice(i + 1).forEach(b => pairNames.push([a, b])));
+    else ranked.slice(0, -1).forEach((a, i) => pairNames.push([a, ranked[i + 1]]));
+    const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+    const pairs = pairNames.map(([a, b]) => {
+      let diffs;
+      if (shared.every(t => cell(a, t)[1] === cell(b, t)[1])) diffs = shared.map(t => BigInt(cell(a, t)[0] - cell(b, t)[0]));
+      else { // put each task on a common scale so the differences stay whole numbers
+        const dens = shared.map(t => BigInt(cell(a, t)[1]) * BigInt(cell(b, t)[1]));
+        const scale = dens.reduce((l, d) => l / gcd(l, d) * d, 1n);
+        diffs = shared.map((t, i) => (BigInt(cell(a, t)[0]) * BigInt(cell(b, t)[1]) - BigInt(cell(b, t)[0]) * BigInt(cell(a, t)[1])) * (scale / dens[i]));
+      }
+      const p = signflipP(diffs), wins = diffs.filter(d => d > 0n).length, losses = diffs.filter(d => d < 0n).length;
+      const gap = pySum(shared.map(t => rate(a, t) - rate(b, t))) / shared.length;
+      const pooled = fisherTwoSided(named.get(a).succ, named.get(a).tries, named.get(b).succ, named.get(b).tries);
+      return { a, b, gap, p, wins, losses, ties: diffs.length - wins - losses, clear: p < alpha, pooled, flips: (pooled < alpha) !== (p < alpha) };
+    });
+    let byGroup = null;
+    if (groups.size && new Set(groups.values()).size > 1) {
+      const names = [];
+      for (const t of shared) { const g = groups.has(t) ? groups.get(t) : ""; if (!names.includes(g)) names.push(g); }
+      byGroup = names.map(g => {
+        const mine = shared.filter(t => (groups.has(t) ? groups.get(t) : "") === g);
+        return { name: g, tasks: mine.length, cells: ranked.map(p => [count(p, mine, 0), count(p, mine, 1)]) };
+      });
+    }
+    return { name, conf, alpha, allPairs, tasks: shared.length, leftOut: order.length - shared.length, once, ranked, policies, pairs, byGroup };
+  }
+  function cmdTasks(text, name, conf = 0.95, allPairs = false) { // the lines howsure.py tasks prints
+    const f = tasksFacts(text, name, conf, allPairs), out = [];
+    const width = Math.max(...f.ranked.map(p => [...p].length));
+    out.push(`TASKS: ${name}  (${f.tasks} tasks, ${f.ranked.length} ${f.ranked.length === 1 ? "policy" : "policies"}, ${pct(conf)} confidence)`);
+    if (f.leftOut) out.push(`Note: ${f.leftOut} ${f.leftOut === 1 ? "task was" : "tasks were"} left out because not every policy ran ${f.leftOut === 1 ? "it" : "them"}.`);
+    out.push("", "1. Each policy");
+    for (const p of f.policies) {
+      out.push(`   ${padEnd(p.name, width)}  ${p.succ} of ${p.tries} = ${pct(p.succ / p.tries)}`);
+      if (f.once) out.push(`   ${padEnd("", width)}  probably ${pct(p.lo)} to ${pct(p.hi)}`);
+      else out.push(`   ${padEnd("", width)}  on these exact tasks: ${pct(p.lo)} to ${pct(p.hi)}     on tasks like these: ${pct(p.tLo)} to ${pct(p.tHi)}`);
+    }
+    if (f.once) out.push(`   Every task was tried once, so the ${f.tasks} tries are separate and one range covers both questions.`);
+    else out.push("   'These exact tasks' pools every episode. 'Tasks like these' counts each task once, because episodes",
+      "   on one task are not separate evidence about other tasks. For a claim about new tasks, use the second.");
+    if (f.ranked.length > 1) {
+      out.push("", `2. Which gaps are clear (${allPairs ? "every pair" : "neighbours in the ranking"}, same tasks, task by task)`);
+      for (const g of f.pairs) {
+        out.push(`   ${g.a} vs ${g.b}: ${pct(Math.abs(g.gap)).slice(0, -1)} points apart   ${g.clear ? "CLEAR" : "CAN'T TELL"}`);
+        out.push(`      task by task: ${g.a} ahead on ${g.wins}, behind on ${g.losses}, level on ${g.ties}`);
+        out.push(`      ${gapLine(g.p, f.alpha, "they were equally good on tasks like these")}`);
+        if (!f.once) out.push(`      Pooling every episode instead gives ${howOften(g.pooled, f.alpha)}. That only speaks for these exact tasks.${g.flips ? " It gives the other verdict here." : ""}`);
+      }
+      const clear = f.pairs.filter(g => g.clear).length;
+      out.push(`   ${clear} of ${f.pairs.length} ${f.pairs.length === 1 ? "gap" : "gaps"} ${clear === 1 || f.pairs.length === 1 ? "is" : "are"} clear.`);
+    }
+    if (f.byGroup) {
+      out.push("", `${f.ranked.length > 1 ? 3 : 2}. By group (successes of tries)`);
+      const gwidth = Math.max(...f.byGroup.map(g => [...g.name].length), 5);
+      const cells = f.byGroup.map(g => g.cells.map(([s, n]) => `${s} of ${n}`));
+      const widths = f.ranked.map((p, i) => Math.max([...p].length, ...cells.map(row => row[i].length)));
+      out.push(`   ${padEnd("group", gwidth)}  tasks  ` + f.ranked.map((p, i) => padStart(p, widths[i])).join("  "));
+      f.byGroup.forEach((g, r) => out.push(`   ${padEnd(g.name, gwidth)}  ${padStart(String(g.tasks), 5)}  ` + cells[r].map((c, i) => padStart(c, widths[i])).join("  ")));
+    }
+    return { lines: out, facts: f };
+  }
+
   // the whole ship flow, as cmd_ship does it (minus the terminal printing)
   function ship(text, fileName, target, conf, brainAsked, rareItems) {
     if (!(target > 0 && target < 1)) throw new Error("The target must be between 0% and 100%, e.g. 90");
@@ -1524,6 +1688,7 @@ const HS = (() => {
     shipFacts, shipPage, shipCommand, ship, shipLerobot, shQuote, esc, DISCLAIMER,
     PyRandom, readScores, averageRange, differenceRange, permutationP, num, cmdScores, smallestP, triesEachToSettle, roundEstimate, fixedUp, readLerobot, matchBySeed, cmdLerobot, lerobotRows,
     REASONS, PLAN_FIELDS, SPOT_GROUPS, parseList, resolveSpots, makePlan, planLines, planCsv, readPlan, lgamma, lowerTail, settledAnyTime,
-    earlyStopConfidence, testStatus, planIsLost, reasonFromAnswer, testNext, testUndo, testHeadsUp, testSummary, simulateTest };
+    earlyStopConfidence, testStatus, planIsLost, reasonFromAnswer, testNext, testUndo, testHeadsUp, testSummary, simulateTest,
+    betaInc, tCutoff, tasksRange, signflipP, readTasks, tasksFacts, cmdTasks };
 })();
 if (typeof module !== "undefined") module.exports = HS;
