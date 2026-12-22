@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which policy is really better across many tasks? Paste your table | howsure</title>
+<meta name="description" content="Paste a table of tasks, policies, successes and tries. It shows each policy&#x27;s honest range and which gaps in the ranking are clear when every task counts once. Runs in your browser, nothing is uploaded.">
+<link rel="canonical" href="https://howsure.dev/tasks/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/tasks/">
+<meta property="og:title" content="Which policy is really better across many tasks? Paste your table">
+<meta property="og:description" content="Paste a table of tasks, policies, successes and tries. It shows each policy&#x27;s honest range and which gaps in the ranking are clear when every task counts once. Runs in your browser, nothing is uploaded.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+.planbox { white-space: pre-wrap; margin-bottom: .6rem; }
+.facts { margin: 1rem 0; padding: 0; list-style: none; }
+.facts li { margin-bottom: .35rem; }
+.verdictbox { border-left-width: 6px; }
+.verdictbox.passed { border-left-color: #1F7A4D; }
+.verdictbox.failed { border-left-color: #B3261E; }
+.verdictbox.unfinished, .verdictbox.changed, .verdictbox.bad { border-left-color: #E6C200; }
+.verdictbox h3 { margin: 0 0 .5rem; font-size: 1.25rem; letter-spacing: .01em; }
+.verdictbox p:last-child { margin-bottom: 0; }
+a.button.filed { margin-top: .2rem; }
+figure.chart { margin: 1.4rem 0; }
+figure.chart img { width: 100%; height: auto; border: 1px solid #e3e6ea; border-radius: 10px; }
+figure.chart figcaption { font-size: .9rem; color: #5b6470; margin-top: .4rem; }
+td.bad { color: #B3261E; font-weight: 600; }
+td.ok { color: #1F7A4D; font-weight: 600; }
+</style>
+<style>
+textarea { width: 100%; min-height: 13rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .85rem; line-height: 1.5; padding: .8rem .9rem; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; white-space: pre; overflow: auto; }
+textarea:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--worked); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: .7rem 1rem; align-items: center; margin: .9rem 0 0; }
+button.button { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+button.plain { background: #fff; color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: .65rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+button.plain:hover { border-color: var(--ink); }
+label.tick { display: inline-flex; gap: .45rem; align-items: center; font-size: .95rem; }
+#out { margin-top: 2.2rem; }
+#headline { font-size: 1.35rem; font-weight: 700; margin: 0 0 .3rem; }
+#problem { background: #FFF6CC; border-left: 6px solid #E6C200; border-radius: 0 8px 8px 0; padding: .9rem 1.1rem; margin-top: 1.2rem; }
+table.res { font-size: .93rem; } table.res td, table.res th { text-align: left; padding-left: .7rem; padding-right: .7rem; vertical-align: top; }
+table.res td.num { white-space: nowrap; }
+.pill { display: inline-block; font-weight: 700; font-size: .82rem; padding: .12rem .55rem; border-radius: 999px; white-space: nowrap; }
+.pill.clear { background: #DDF3E4; color: #14532D; } .pill.cant { background: #ECEFF4; color: #334155; }
+.flip { display: block; font-size: .85rem; color: #8A5A00; margin-top: .2rem; }
+details { margin-top: 1.6rem; } summary { cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Many tasks: which policy is really better?</h1>
+<p class="by">Paste your results table. It runs in your browser and nothing is uploaded.</p>
+
+<div class="short">
+  <p>A benchmark with many tasks gives each policy one score, and the higher score looks like the winner. This checks which gaps in the ranking are clear when <strong>each task counts once</strong>, and gives every score an honest range.</p>
+</div>
+
+<h2>Your table</h2>
+<p>One row per task and policy, with four columns: <code>task</code>, <code>policy</code>, <code>successes</code>, <code>tries</code>. A <code>robot</code> or <code>group</code> column is optional. Paste from a spreadsheet or a CSV file. Other common column names work too.</p>
+<textarea id="table" spellcheck="false" aria-label="Results table" placeholder="task,policy,successes,tries&#10;pick cube,policy_a,9,10&#10;pick cube,policy_b,7,10&#10;..."></textarea>
+<div class="row">
+  <button class="button" id="check" type="button">Check the gaps</button>
+  <button class="plain" id="example" type="button">Load an example</button>
+  <label class="tick"><input type="checkbox" id="all"> compare every pair, not only neighbours</label>
+</div>
+<p class="hint">Or choose a file: <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" aria-label="Choose a CSV file"></p>
+<div id="problem" role="alert" hidden></div>
+
+<section id="out" hidden aria-live="polite">
+  <p id="headline"></p>
+  <p class="muted" id="subline"></p>
+
+  <h2>Which gaps are clear</h2>
+  <div class="wrap"><table class="res"><thead><tr><th>Gap</th><th>Verdict</th><th>Size</th><th>Ahead / behind / level</th><th>By chance, task by task</th></tr></thead><tbody id="gaps"></tbody></table></div>
+  <p class="muted" id="gapnote"></p>
+
+  <h2>Each policy</h2>
+  <div class="wrap"><table class="res"><thead id="polhead"></thead><tbody id="pols"></tbody></table></div>
+  <p class="muted" id="polnote"></p>
+
+  <div id="groupbox" hidden>
+    <h2>By group</h2>
+    <div class="wrap"><table class="res"><thead id="grouphead"></thead><tbody id="groups"></tbody></table></div>
+    <p class="muted">Successes of tries. Useful for seeing whether a lead comes from one robot or one suite.</p>
+  </div>
+
+  <details>
+    <summary>The same result as plain text (what the Python command prints)</summary>
+    <pre id="text"></pre>
+    <p><button class="plain" id="copy" type="button">Copy the text</button> <span class="hint" id="copied" aria-live="polite"></span></p>
+  </details>
+</section>
+
+<h2>How to read it</h2>
+<ul>
+  <li><strong>Clear</strong> means a gap this size would show up by chance less than 5% of the time if the two policies were equally good on tasks like these.</li>
+  <li><strong>Can't tell</strong> does not mean the policies are equal. It means these tasks are not enough to say which is better.</li>
+  <li>The comparison is made task by task, on the tasks every policy ran. Tasks where two policies did equally well say nothing about which is better, so only the others count.</li>
+  <li>When tasks were repeated, pooling every episode can make a gap look clearer than it is. The page says so when the two ways of counting disagree. Why: <a href="/tasks-not-tries/">10 tasks x 50 episodes is not 500 tries</a>.</li>
+  <li>To separate close policies, more tasks help more than more repeats of the same tasks.</li>
+</ul>
+
+<div class="offer">
+<h2>The same thing on your own machine</h2>
+<p>This page runs a copy of <a href="https://github.com/elanklatif-boop/howsure">howsure</a>, one open-source Python file. It prints the same words:</p>
+<pre>python howsure.py tasks results.csv</pre>
+<p>The browser copy is checked against the Python one on hundreds of random tables, line for line. Planning the test first? <a href="/plan/">File the plan before you run it.</a></p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+<script src="/tool/howsure_engine.js"></script>
+<script>
+(function () {
+  const EXAMPLE = "robot,task,policy,successes,tries\narm A,pick cube,policy_a,1,10\narm A,pick cube,policy_b,1,10\narm A,pick cube,policy_c,0,10\narm A,stack two,policy_a,6,10\narm A,stack two,policy_b,7,10\narm A,stack two,policy_c,2,10\narm A,open drawer,policy_a,3,10\narm A,open drawer,policy_b,5,10\narm A,open drawer,policy_c,0,10\narm A,close drawer,policy_a,10,10\narm A,close drawer,policy_b,10,10\narm A,close drawer,policy_c,8,10\narm B,pour,policy_a,8,10\narm B,pour,policy_b,9,10\narm B,pour,policy_c,6,10\narm B,wipe table,policy_a,5,10\narm B,wipe table,policy_b,2,10\narm B,wipe table,policy_c,0,10\narm B,press button,policy_a,7,10\narm B,press button,policy_b,7,10\narm B,press button,policy_c,3,10\narm B,insert peg,policy_a,8,10\narm B,insert peg,policy_b,8,10\narm B,insert peg,policy_c,3,10\narm C,fold towel,policy_a,6,10\narm C,fold towel,policy_b,2,10\narm C,fold towel,policy_c,0,10\narm C,hang mug,policy_a,8,10\narm C,hang mug,policy_b,3,10\narm C,hang mug,policy_c,1,10\narm C,sort blocks,policy_a,10,10\narm C,sort blocks,policy_b,4,10\narm C,sort blocks,policy_c,3,10\narm C,plug in,policy_a,10,10\narm C,plug in,policy_b,7,10\narm C,plug in,policy_c,5,10\n";
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const row = cells => { const tr = document.createElement("tr"); cells.forEach(c => tr.appendChild(c instanceof Node ? c : el("td", c))); return tr; };
+  const fill = (id, rows) => { const body = $(id); body.textContent = ""; rows.forEach(r => body.appendChild(r)); };
+  const points = g => HS.pct(Math.abs(g)).slice(0, -1) + " points";
+
+  function run() {
+    const text = $("table").value;
+    $("problem").hidden = true; $("out").hidden = true;
+    if (!text.trim()) return problem("Paste a table first, or press Load an example.");
+    let res;
+    try { res = HS.cmdTasks(text, "your table", 0.95, $("all").checked); }
+    catch (e) { return problem(e.message); }
+    const f = res.facts, clear = f.pairs.filter(g => g.clear).length;
+    if (f.pairs.length) $("headline").textContent = `${clear} of ${f.pairs.length} ${f.pairs.length === 1 ? "gap" : "gaps"} ${clear === 1 || f.pairs.length === 1 ? "is" : "are"} clear.`;
+    else $("headline").textContent = "One policy, so there is no gap to check.";
+    $("subline").textContent = `${f.tasks} tasks, ${f.ranked.length} ${f.ranked.length === 1 ? "policy" : "policies"}, 95% confidence.`
+      + (f.leftOut ? ` ${f.leftOut} ${f.leftOut === 1 ? "task was" : "tasks were"} left out because not every policy ran ${f.leftOut === 1 ? "it" : "them"}.` : "");
+
+    fill("gaps", f.pairs.map(g => {
+      const verdict = el("td"); verdict.appendChild(el("span", g.clear ? "clear" : "can't tell", "pill " + (g.clear ? "clear" : "cant")));
+      const chance = el("td", HS.howOften(g.p, f.alpha));
+      if (!f.once && g.flips) chance.appendChild(el("span", `pooling every episode says ${HS.howOften(g.pooled, f.alpha)}, the other verdict`, "flip"));
+      return row([el("td", `${g.a} vs ${g.b}`), verdict, el("td", points(g.gap), "num"), el("td", `${g.wins} / ${g.losses} / ${g.ties}`, "num"), chance]);
+    }));
+    $("gapnote").textContent = f.pairs.length ? `"By chance" is how often a gap this size would show up if the two were equally good on tasks like these. ${f.allPairs ? "Every pair is compared." : "Each policy is compared with the next one down the ranking."}` : "";
+
+    const head = document.createElement("tr");
+    (f.once ? ["Policy", "Successes", "Rate", "Probably"] : ["Policy", "Successes", "Rate", "On these exact tasks", "On tasks like these"]).forEach(h => head.appendChild(el("th", h)));
+    $("polhead").textContent = ""; $("polhead").appendChild(head);
+    fill("pols", f.policies.map((p, i) => row([el("td", `${i + 1}. ${p.name}`), el("td", `${p.succ} of ${p.tries}`, "num"), el("td", HS.pct(p.succ / p.tries), "num"),
+      el("td", `${HS.pct(p.lo)} to ${HS.pct(p.hi)}`, "num")].concat(f.once ? [] : [el("td", `${HS.pct(p.tLo)} to ${HS.pct(p.tHi)}`, "num")]))));
+    $("polnote").textContent = f.once
+      ? `Every task was tried once, so the ${f.tasks} tries are separate and one range covers both questions.`
+      : "\"These exact tasks\" pools every episode. \"Tasks like these\" counts each task once, because episodes on one task are not separate evidence about other tasks. For a claim about new tasks, use the second.";
+
+    $("groupbox").hidden = !f.byGroup;
+    if (f.byGroup) {
+      const gh = document.createElement("tr"); ["Group", "Tasks"].concat(f.ranked).forEach(h => gh.appendChild(el("th", h)));
+      $("grouphead").textContent = ""; $("grouphead").appendChild(gh);
+      fill("groups", f.byGroup.map(g => row([el("td", g.name || "(none)"), el("td", String(g.tasks), "num")].concat(g.cells.map(([s, n]) => el("td", `${s} of ${n}`, "num")))))); 
+    }
+    $("text").textContent = res.lines.join("\n");
+    $("copied").textContent = "";
+    $("out").hidden = false;
+  }
+  function problem(message) { $("problem").textContent = message.replace(/^your table: /, "").replace(/^your table line /, "Line "); $("problem").hidden = false; }
+
+  $("check").addEventListener("click", run);
+  $("all").addEventListener("change", () => { if (!$("out").hidden) run(); });
+  $("example").addEventListener("click", () => { $("table").value = EXAMPLE; run(); });
+  $("file").addEventListener("change", async e => { const file = e.target.files[0]; if (!file) return; $("table").value = await file.text(); run(); });
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("text").textContent); $("copied").textContent = "Copied."; }
+    catch (err) { $("copied").textContent = "Select the text and copy it by hand."; }
+  });
+})();
+</script>
+</body>
+</html>

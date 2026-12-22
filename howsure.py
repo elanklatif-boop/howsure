@@ -3013,7 +3013,7 @@ def cmd_tasks(args):
                 flips = (p_pooled < alpha) != (p_tasks < alpha)
                 print(f"      Pooling every episode instead gives {how_often(p_pooled, alpha)}. That only speaks for these exact tasks."
                       + (" It gives the other verdict here." if flips else ""))
-        print(f"   {clear} of {len(pairs)} {'gap' if len(pairs) == 1 else 'gaps'} {'is' if clear == 1 else 'are'} clear.")
+        print(f"   {clear} of {len(pairs)} {'gap' if len(pairs) == 1 else 'gaps'} {'is' if clear == 1 or len(pairs) == 1 else 'are'} clear.")
 
     if groups and len(set(groups.values())) > 1:
         names = []

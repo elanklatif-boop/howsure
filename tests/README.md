@@ -30,6 +30,7 @@ The tool at [howsure.dev/tool](https://howsure.dev/tool/) runs a copy of howsure
 ```
 python tests/browser/make_cases.py && node tests/browser/compare.js
 python tests/browser/make_more_cases.py && node tests/browser/compare_more.js
+python tests/browser/tasks_check.py
 ```
 
 The first step runs `howsure.py` on thousands of made-up inputs and saves what it says in `tests/browser/cases/` (safe to delete afterwards). The second step runs the browser copy on the same inputs and counts every difference. Together they make over 130,000 checks, and the count of mismatches must be 0.

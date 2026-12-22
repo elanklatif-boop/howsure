@@ -230,6 +230,8 @@ The file has one row per task and policy: `task, policy, successes, tries`, and 
 
 If every task was tried once, the tries are separate and one range covers both questions.
 
+No install: paste the same table at [howsure.dev/tasks](https://howsure.dev/tasks/) and it runs in your browser.
+
 **ship**: is this robot ready? One verdict, on one page.
 ```
 python howsure.py ship example_ship.csv --target 0.9 --target-from "made-up example" --rare collision=5%
