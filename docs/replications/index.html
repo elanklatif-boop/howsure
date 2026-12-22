@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Replications: published robot results, run again with the plan filed first | howsure</title>
-<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 2 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 3 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <link rel="canonical" href="https://howsure.dev/replications/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="howsure">
 <meta property="og:url" content="https://howsure.dev/replications/">
 <meta property="og:title" content="Replications: published robot results, run again with the plan filed first">
-<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 2 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 3 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <meta property="og:image" content="https://howsure.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="author" content="Elan Latif">
@@ -126,7 +126,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <div class="short">
   <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
   <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes, the seed and what will count as a match. GitHub's time on the plan proves the order. The result is posted whether it matches or not.</p>
-  <p><strong>2 so far. 2 matched.</strong></p>
+  <p><strong>3 so far. 2 matched, 1 didn't.</strong></p>
 </div>
 
 <h2>Do one yourself</h2>
@@ -134,7 +134,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <ol class="steps">
   <li>Open the notebook and pick a checkpoint and a seed.</li>
   <li>Click the link it makes. That files your plan as a GitHub issue, already filled in.</li>
-  <li>Press run. It evaluates the checkpoint for 100 episodes in simulation.</li>
+  <li>Press run. It evaluates the checkpoint for 100 episodes in simulation (or 500, if you want a sharper answer).</li>
   <li>It prints MATCHES or DOESN'T MATCH, with the range.</li>
   <li>Post the result on your plan. It gets added to the table below.</li>
 </ol>
@@ -159,8 +159,19 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <td>65 of 100<br><span class="muted">55.3% to 73.6%<br>seed 2027, Colab, CPU</span></td>
 <td class="ok">matches<br><span class="muted">by chance 91%</span></td>
 </tr>
+<tr>
+<td><a href="https://huggingface.co/lerobot/diffusion_pusht">lerobot/diffusion_pusht</a><br><span class="muted">PushT, simulation<br>run by Elan Latif</span></td>
+<td>65.4%<br><span class="muted">327 of 500</span></td>
+<td><a href="https://github.com/elanklatif-boop/howsure/issues/32">Plan 32</a><br><span class="muted">filed 22 Dec 2026, 11:49 UTC<br>matches if 55 to 75 of 100</span></td>
+<td>50 of 100<br><span class="muted">40.4% to 59.6%<br>seed 88888, Colab, GPU</span></td>
+<td class="bad">doesn&#39;t match<br><span class="muted">by chance under 1%</span></td>
+</tr>
 </tbody></table></div>
 <p class="muted">"By chance" is how often a gap this size between the two numbers would show up if nothing had changed. The band in each plan is every result where that is more than 5%.</p>
+
+<h2>The one that didn't match</h2>
+<p>Replication 3 gave 50 of 100 for <code>lerobot/diffusion_pusht</code>, against a published 65.4%. Replication 1 ran the same checkpoint with another seed and gave 59 of 100. The two runs agree with each other. Together they are 109 of 200, or 54.5% (47.6% to 61.3%). The published 327 of 500 has a range of 61.1% to 69.4%.</p>
+<p>This does not show the published number was wrong. The software may have changed since it was measured, the evaluation settings may differ, or it may be luck. The way to settle it is a larger run with its plan filed first.</p>
 
 <h2>What a match means, and what it doesn't</h2>
 <ul>

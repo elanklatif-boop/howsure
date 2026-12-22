@@ -59,6 +59,14 @@ for checkpoint, seed, wins, expect, band in (("lerobot/diffusion_pusht", 2026, 5
 # the two real replications come out word for word as they were posted
 assert "Result: 59 of 100 succeeded (95% range 49.2% to 68.1%)." in first and "about 25% of the time" in first and "(59% vs 65.4%)" in first
 assert "Result: 65 of 100 succeeded (95% range 55.3% to 73.6%)." in second and "about 91% of the time" in second and "55.3% to 73.6%" in second
+# 500 episodes: the band tightens and the plan and command follow
+GPU = True; env = {}; run(0, env, CHECKPOINT="lerobot/diffusion_pusht", SEED=500000, YOUR_NAME="", EPISODES=500); run(1, env)
+assert (env["LOW"], env["HIGH"]) == (296, 356) and "exactly 500 episodes, seed 500000" in env["PLAN_TEXT"] and "(500 episodes, seed 500000" in urllib.parse.unquote(env["FILE_LINK"])
+run(2, env, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/40"); run(3, env); run(4, env); assert "--eval.n_episodes=500 " in env["COMMAND"]
+os.makedirs(env["OUT"]); json.dump({"per_episode": [{"episode_ix": i, "success": i < 272, "sum_reward": 1.0, "seed": i} for i in range(500)]}, open(env["OUT"] + "/eval_info.json", "w"))
+run(5, env); assert "DOESN'T MATCH" in env["VERDICT"] and "Result: 272 of 500 succeeded" in env["RESULT"] and "296 to 356 of 500" in env["RESULT"]
+shutil.rmtree("outputs")
+assert "Pick 100 or 500" in fails(0, {}, CHECKPOINT="lerobot/vqbet_pusht", SEED=50000, YOUR_NAME="", EPISODES=250)
 # a wrong episode count is called out
 env = {}; run(0, env, CHECKPOINT="lerobot/vqbet_pusht", SEED=50000, YOUR_NAME=""); GPU = True; run(1, env); run(2, env, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/9"); run(3, env); run(4, env)
 os.makedirs(env["OUT"]); json.dump({"per_episode": [{"episode_ix": i, "success": True, "sum_reward": 1.0, "seed": i} for i in range(60)]}, open(env["OUT"] + "/eval_info.json", "w"))
