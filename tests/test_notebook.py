@@ -64,6 +64,17 @@ env = {}; run(0, env, CHECKPOINT="lerobot/vqbet_pusht", SEED=50000, YOUR_NAME=""
 os.makedirs(env["OUT"]); json.dump({"per_episode": [{"episode_ix": i, "success": True, "sum_reward": 1.0, "seed": i} for i in range(60)]}, open(env["OUT"] + "/eval_info.json", "w"))
 run(5, env); assert "NOT THE PLAN" in env["VERDICT"] and "Planned by" not in env["PLAN_TEXT"]
 # bad seeds and checkpoints are refused in plain words
-for bad in (0, 2026, 9999, 1000000):
-    assert "seed from 10000" in fails(0, {}, CHECKPOINT="lerobot/vqbet_pusht", SEED=bad, YOUR_NAME="")
+for bad in (0, 2026, 8888, 9999, 1000000):
+    assert "from 10000 to 999999" in fails(0, {}, CHECKPOINT="lerobot/vqbet_pusht", SEED=bad, YOUR_NAME="")
+# pressing play out of order gets one plain sentence, not a NameError
+def stops(cell, env, **forms):
+    try: run(cell, dict(env), **forms)
+    except SystemExit as e: return str(e)
+    raise SystemExit(f"cell {cell + 1} should have stopped")
+assert "Run step 1 first" in stops(1, {})
+assert "Run steps 1 and 2 first" in stops(2, {}, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/9")
+assert "Run steps 1 to 4 first" in stops(4, {})
+assert "Run step 5 first" in stops(5, {"os": os})
+env = {}; run(0, env, CHECKPOINT="lerobot/vqbet_pusht", SEED=50001, YOUR_NAME=""); run(1, env); run(2, env, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/9"); run(3, env); run(4, env)
+assert "did not finish" in stops(5, env)
 print("All notebook checks passed.")
