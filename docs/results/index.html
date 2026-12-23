@@ -135,7 +135,7 @@ td.verdict { min-width: 9rem; }
 <a href="#dp">Diffusion Policy</a>
 <a href="#openvla">OpenVLA</a>
 <a href="#mobile_aloha">Mobile ALOHA</a>
-<a href="#umi">UMI</a><a href="#head-to-head">Head to head</a><a href="#details">Details</a></nav>
+<a href="#umi">UMI</a><a href="#builders">From builders</a><a href="#head-to-head">Head to head</a><a href="#details">Details</a></nav>
 <p class="key" id="papers"><span class="track" aria-hidden="true"><span class="rng" style="left:40%;width:40%"></span><span class="dot" style="left:62%"></span></span> Dot: measured rate. Bar: the range it's probably in (95% confidence). Click a paper to open it.</p>
 
 <section class="paper" id="so101">
@@ -293,6 +293,26 @@ td.verdict { min-width: 9rem; }
 <tr data-s="6" data-n="20"><td>Bimanual cloth folding</td><td>UMI policy, no inter-gripper proprioception</td><td class="num">6 of 20<br><span class="muted">30%</span></td><td class="viz"><span class="track" role="img" aria-label="6 of 20: probably 14.5% to 51.9%" title="6 of 20: probably 14.5% to 51.9%"><span class="rng" style="left:14.55%;width:37.35%"></span><span class="dot" style="left:30.00%"></span></span><span class="rtext">14.5% to 51.9%</span><span class="claim">can claim at least 13.9%</span></td><td><a href="https://howsure.dev/tool/#check?s=6&amp;n=20">Rerun</a></td></tr>
 <tr data-s="14" data-n="20"><td>Dish washing</td><td>UMI policy</td><td class="num">14 of 20<br><span class="muted">70%</span></td><td class="viz"><span class="track" role="img" aria-label="14 of 20: probably 48.1% to 85.5%" title="14 of 20: probably 48.1% to 85.5%"><span class="rng" style="left:48.10%;width:37.35%"></span><span class="dot" style="left:70.00%"></span></span><span class="rtext">48.1% to 85.5%</span><span class="claim">can claim at least 49.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=14&amp;n=20">Rerun</a></td></tr>
 <tr data-s="43" data-n="60"><td>Cup arrangement in new places</td><td>UMI policy</td><td class="num">43 of 60<br><span class="muted">71.7%</span></td><td class="viz"><span class="track" role="img" aria-label="43 of 60: probably 59.2% to 81.5%" title="43 of 60: probably 59.2% to 81.5%"><span class="rng" style="left:59.23%;width:22.26%"></span><span class="dot" style="left:71.67%"></span></span><span class="rtext">59.2% to 81.5%</span><span class="claim">can claim at least 60.5%</span></td><td><a href="https://howsure.dev/tool/#check?s=43&amp;n=60">Rerun</a></td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section class="paper" id="builders">
+<h2>From builders</h2>
+<p>Results from people who tested their own robots and shared the counts. They aren't included in the paper numbers at the top.</p>
+<details class="fold">
+<summary><span class="ptitle">Sorting screws, Giulio Donninelli</span><span class="psum">7 results · 5 policies · TRLC-DK1 arm · 9 to 45 tries each</span></summary>
+<p class="src">Pick one part from a pile of screws and plugs and put it in the right part of a tray. <a href="https://giuliodonninelli.substack.com/p/my-first-week-in-robotics-sorting">Giulio's post</a>. <a href="/results/screw-sorting/">Page for these results</a>.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Task</th><th>Policy</th><th class="num">Passed</th><th>Likely range <span class="scale">0 to 100%</span></th><th></th></tr></thead>
+<tbody>
+<tr><td>Pile test</td><td>Centre 3</td><td class="num">39 of 45<br><span class="muted">86.7%</span></td><td class="viz"><span class="track" role="img" aria-label="39 of 45: probably 73.8% to 93.7%" title="39 of 45: probably 73.8% to 93.7%"><span class="rng" style="left:73.82%;width:19.92%"></span><span class="dot" style="left:86.67%"></span></span><span class="rtext">73.8% to 93.7%</span><span class="claim">can claim at least 75.3%</span></td><td><a href="https://howsure.dev/tool/#check?s=39&amp;n=45">Rerun</a></td></tr>
+<tr><td>Pile test</td><td>pi0.5</td><td class="num">35 of 45<br><span class="muted">77.8%</span></td><td class="viz"><span class="track" role="img" aria-label="35 of 45: probably 63.7% to 87.5%" title="35 of 45: probably 63.7% to 87.5%"><span class="rng" style="left:63.73%;width:23.72%"></span><span class="dot" style="left:77.78%"></span></span><span class="rtext">63.7% to 87.5%</span><span class="claim">can claim at least 65.2%</span></td><td><a href="https://howsure.dev/tool/#check?s=35&amp;n=45">Rerun</a></td></tr>
+<tr><td>Pile test</td><td>Centre 1</td><td class="num">17 of 45<br><span class="muted">37.8%</span></td><td class="viz"><span class="track" role="img" aria-label="17 of 45: probably 25.1% to 52.4%" title="17 of 45: probably 25.1% to 52.4%"><span class="rng" style="left:25.11%;width:27.26%"></span><span class="dot" style="left:37.78%"></span></span><span class="rtext">25.1% to 52.4%</span><span class="claim">can claim at least 25.6%</span></td><td><a href="https://howsure.dev/tool/#check?s=17&amp;n=45">Rerun</a></td></tr>
+<tr><td>Pile test</td><td>Left 6</td><td class="num">15 of 45<br><span class="muted">33.3%</span></td><td class="viz"><span class="track" role="img" aria-label="15 of 45: probably 21.4% to 47.9%" title="15 of 45: probably 21.4% to 47.9%"><span class="rng" style="left:21.36%;width:26.57%"></span><span class="dot" style="left:33.33%"></span></span><span class="rtext">21.4% to 47.9%</span><span class="claim">can claim at least 21.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=15&amp;n=45">Rerun</a></td></tr>
+<tr><td>Pile test</td><td>Left 1</td><td class="num">8 of 45<br><span class="muted">17.8%</span></td><td class="viz"><span class="track" role="img" aria-label="8 of 45: probably 9.3% to 31.3%" title="8 of 45: probably 9.3% to 31.3%"><span class="rng" style="left:9.29%;width:22.04%"></span><span class="dot" style="left:17.78%"></span></span><span class="rtext">9.3% to 31.3%</span><span class="claim">can claim at least 9.1%</span></td><td><a href="https://howsure.dev/tool/#check?s=8&amp;n=45">Rerun</a></td></tr>
+<tr><td>Single test</td><td>pi0.5</td><td class="num">8 of 9<br><span class="muted">88.9%</span></td><td class="viz"><span class="track" role="img" aria-label="8 of 9: probably 56.5% to 98%" title="8 of 9: probably 56.5% to 98%"><span class="rng" style="left:56.50%;width:41.51%"></span><span class="dot" style="left:88.89%"></span></span><span class="rtext">56.5% to 98%</span><span class="claim">can claim at least 57%</span></td><td><a href="https://howsure.dev/tool/#check?s=8&amp;n=9">Rerun</a></td></tr>
+<tr><td>Single test</td><td>Centre 3</td><td class="num">3 of 9<br><span class="muted">33.3%</span></td><td class="viz"><span class="track" role="img" aria-label="3 of 9: probably 12.1% to 64.6%" title="3 of 9: probably 12.1% to 64.6%"><span class="rng" style="left:12.06%;width:52.52%"></span><span class="dot" style="left:33.33%"></span></span><span class="rtext">12.1% to 64.6%</span><span class="claim">can claim at least 9.7%</span></td><td><a href="https://howsure.dev/tool/#check?s=3&amp;n=9">Rerun</a></td></tr>
 </tbody></table></div>
 </details>
 </section>
