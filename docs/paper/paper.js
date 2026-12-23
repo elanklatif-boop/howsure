@@ -8,7 +8,7 @@
   const PLAIN = /(^|[^\d.\/%])(\d{1,3}\.\d+|\d{1,3})(?![\d.%\/])/g;
 
   function cleanLabel(text) {
-    return text.replace(/[|:;=,(\[{]+\s*$/, "").replace(/^[\s|:;,)\]}\-–—•*]+/, "").replace(/\s+/g, " ").trim().slice(-60).trim();
+    return text.replace(/[|:;=,(\[{\uFF0C\uFF1A\uFF1B\u3001]+\s*$/, "").replace(/^[\s|:;,\uFF0C\uFF1A\uFF1B\u3001)\]}\-–—•*]+/, "").replace(/\s+/g, " ").trim().slice(-60).trim();
   }
 
   // how close a printed percentage must be to s/n: half a unit in its last printed place
@@ -21,9 +21,43 @@
 
   const IN_TRIES = /(^|[^\d.])(\d{1,6})\s+(?:successes|successful (?:trials|tries|runs|episodes|rollouts)|succeeded)\s+(?:in|out of|of)\s+(\d{1,6})\s+(?:trials|tries|runs|episodes|rollouts|attempts)/gi;
 
+  // does a printed percentage agree with a count, to its last printed digit?
+  function samePercent(text, h) {
+    const decimals = (text.split(".")[1] || "").length;
+    return Math.abs(100 * h.s / h.n - +text) <= 0.5 * Math.pow(10, -decimals) + 1e-9;
+  }
+
+  // Words that can sit between a count and its own percentage without naming a new result: "19/20 trials, or about 95%".
+  const FILLER = /\b(?:success(?:es)?|successful|succeeded|passed|rate|rates|or|i\.?e|about|approx(?:imately)?|roughly|around|which|is|was|are|that|trials?|tries|runs?|episodes?|rollouts?|attempts?|total|overall|mean|average|giving|gives|gave|means|meaning|equals?|looks|like|so|far|only|just|measured|to|confidence|intervals?|range|wilson|ci|cis)\b/gi;
+  // Is there a name between the two numbers? If there is, they are two results. If not, they are one result printed twice.
+  function namesSomething(gap) {
+    return /\p{L}/u.test(gap.replace(/\([^()]*\)|\[[^\[\]]*\]/g, " ").replace(FILLER, " ").replace(/\ba\b/g, " "));
+  }
+
+  // "own": this percentage belongs to a count next to it. "unclear": right beside a count, no name, and it doesn't agree. null: its own result.
+  function besideCount(line, hits, start, end, text) {
+    const before = hits.filter(h => h.end <= start).sort((a, b) => b.end - a.end)[0];
+    if (hits.some(h => start >= h.start && start < h.end)) return "own";
+    if (before) {
+      const gap = line.slice(before.end, start);
+      if (/^[^()\[\]]{0,14}[(\[][^()\[\]]*$/.test(gap) && !namesSomething(gap.replace(/[(\[]/g, " "))) return "own"; // 19/20 (95%) or 19/20 [76%, 99%]
+      if (gap.length < 60 && !namesSomething(gap)) {
+        if (samePercent(text, before) || /\u00B1|\+\/-|\b(?:ci|confidence|interval|range)\b/i.test(gap)) return "own";
+        if (gap.length < 14) return "unclear";
+      }
+    }
+    const after = hits.filter(h => h.start >= end).sort((a, b) => a.start - b.start)[0];
+    if (after) {
+      const gap = line.slice(end, after.start);
+      if (gap.length < 30 && !namesSomething(gap) && samePercent(text, after)) { after.start = start; return "own"; } // 95% (19/20): the name comes before the percentage
+      if (/^\s*[(\[]\s*$/.test(gap)) return "unclear"; // 85% (19/20)
+    }
+    return null;
+  }
+
   // the words just before a number: the last phrase, without joining words
   function localLabel(text) {
-    const pieces = text.split(/:\s|;\s|,\s|\.\s|\(|\)/);
+    const pieces = text.replace(/[:\uFF1A]\s*$/, "").split(/:\s|;\s|,\s|\.\s|\(|\)/);
     let label = cleanLabel(pieces[pieces.length - 1] || "");
     label = label.replace(/^(?:vs\.?|versus|against|and|while|but|with|compared (?:to|with))\s+/i, "")
                  .replace(/\s+(?:reached|reaches|got|gets|achieved|achieves|scored|scores|succeeded|at|with|of|is|was|=)$/i, "").trim();
@@ -55,19 +89,24 @@
       if (hits.some(h => h.words && h.s === s && h.n === n && start >= h.end && start - h.end < 40)) continue; // "49 successes in 120 trials, 49/120": one result
       hits.push({ start, end: m.index + m[0].length, s, n });
     }
-    const covered = (i) => hits.some(h => i >= h.start && i < h.end + 14);
+    const near = (i) => hits.some(h => i >= h.start && i < h.end + 14);
     const pctHits = [];
     PERCENT.lastIndex = 0;
     while ((m = PERCENT.exec(line))) {
       const start = m.index + m[1].length;
-      if (covered(start)) continue;
-      pctHits.push({ start, end: m.index + m[0].length, text: m[2] });
+      const end = m.index + m[0].length, beside = besideCount(line, hits, start, end, m[2]);
+      if (beside === "own") continue;
+      if (beside === "unclear") { warnings.push({ kind: "unclear", line: li + 1, text: m[2] + "%" }); continue; }
+      pctHits.push({ start, end, text: m[2] });
     }
     if (plain) {
       PLAIN.lastIndex = 0;
       while ((m = PLAIN.exec(line))) {
         const start = m.index + m[1].length, v = +m[2];
-        if (v > 100 || covered(start) || pctHits.some(h => start >= h.start && start < h.end)) continue;
+        if (v > 100 || pctHits.some(h => start >= h.start && start < h.end)) continue;
+        // a bare number followed by a word ("over 5 seeds") only counts when it is well away from a count
+        const wordNext = /^\s*[a-z]/.test(line.slice(m.index + m[0].length));
+        if (wordNext ? near(start) : besideCount(line, hits, start, m.index + m[0].length, m[2])) continue;
         if (/[A-Za-z]$/.test(line.slice(0, start)) || /^[A-Za-z]/.test(line.slice(m.index + m[0].length))) continue; // part of a name like pi0 or GR00T
         pctHits.push({ start, end: m.index + m[0].length, text: m[2], plain: true });
       }
@@ -96,6 +135,12 @@
       if (cells) {
         const cellHits = cells.map(c => hitsIn(c, tries, opts.plain, warnings, li));
         if (cellHits.every(h => h.length === 0)) { header = cells; return; }
+        // "19/20 | 95%": a rate column repeating the count beside it is the same result, unless its heading names something else
+        const named = header && header.length === cells.length;
+        const repeats = cellHits.map((hs, ci) => hs.length === 1 && hs[0].fromPercent && !localLabel(cells[ci].slice(0, hs[0].start)) &&
+          (!named || !header[ci] || /%|rate|success|percent|measured|\bSR\b/i.test(header[ci])) &&
+          [cellHits[ci - 1], cellHits[ci + 1]].some(o => o && o.length === 1 && !o[0].fromPercent && samePercent(hs[0].fromPercent.replace("%", ""), o[0])));
+        repeats.forEach((yes, ci) => { if (yes) cellHits[ci] = []; });
         const rowName = cleanLabel(cells[0]);
         cellHits.forEach((hs, ci) => hs.forEach((h, k) => {
           const inCell = localLabel(cells[ci].slice(0, h.start));
@@ -262,6 +307,8 @@
     let html = "";
     if (nt.length) html += `<div class="note warn">Skipped ${nt.length} percentage${nt.length === 1 ? "" : "s"} (like ${esc(nt[0].text)} on line ${nt[0].line}) because howsure doesn't know how many tries ${nt.length === 1 ? "it is" : "they are"} out of. Fill in "Tries per result" to include them.</div>`;
     if (nf.length) html += `<div class="note warn">Skipped ${nf.length} number${nf.length === 1 ? "" : "s"} (like ${esc(nf[0].text)} on line ${nf[0].line}) that can't come from ${nf[0].tries} tries. They may be out of a different number of tries, or not success rates at all.</div>`;
+    const un = warnings.filter(w => w.kind === "unclear");
+    if (un.length) html += `<div class="note warn">Skipped ${un.length} percentage${un.length === 1 ? "" : "s"} (like ${esc(un[0].text)} on line ${un[0].line}) next to a count that ${un.length === 1 ? "it doesn't" : "they don't"} match. If ${un.length === 1 ? "it's a separate result, give it a name or its own line" : "they're separate results, give each a name or its own line"}.</div>`;
     $("warnings").innerHTML = html;
     history.replaceState(null, "", results.length ? "#r=" + encodeURIComponent(encode(results)) : location.pathname);
   }
