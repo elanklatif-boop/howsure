@@ -95,7 +95,7 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
 </div>
 
 <h2>What the badge says</h2>
-<p>With a claim, the badge gives the howsure verdict. <b>YES</b> means your trials back the claim: the real rate is at least that high, even in the unlucky case. <b>NOT YET</b> means the claim might be true, but you need more trials to show it. <b>NO</b> means your trials show the policy is below it.</p>
+<p>With a claim, the badge gives the howsure verdict. <b>YES</b> means your trials back the claim: the real rate is at least that high, even in the unlucky case. <b>NOT YET</b> means the claim might be true, but these trials don't show it. That takes a new test, with the number of trials decided before you start. <b>NO</b> means your trials show the policy is below it.</p>
 <p>Without a claim, the badge shows the lowest success rate your trials still support. 58 of 60 looks like 97%, but the real rate could be as low as 89.8%, so that is what the badge says.</p>
 <p>Every badge links to the <a href="/tool/">online tool</a> with your numbers loaded, so a reader can check the result in one click.</p>
 
@@ -117,17 +117,6 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
   // All the maths comes from the engine the online tool runs (checked against howsure.py), so a badge and the page it links to can never disagree.
   const atLeast = (s, n) => HS.atLeast(s, n, CONF);
   const judge = (s, n, target) => HS.judge(s, n, target, CONF);
-  // Fewest extra clean trials (no more failures) that would turn NOT YET into YES.
-  // Adding clean trials can only help, so the answer is found by halving a range, not by trying every number.
-  const cleanTrialsToYes = (s, n, target) => {
-    const f = n - s, q = 1 - target, alpha = 1 - CONF;
-    if (f === 0) { const total = HS.triesNeeded(target, 0, CONF); return total > n ? total - n : null; }
-    const enough = total => HS.binomCdf(f, total, q) <= alpha;
-    let lo = n, hi = Math.max(2 * n, n + 16);  // n itself is not enough: that is what NOT YET means
-    while (!enough(hi)) { lo = hi; hi *= 2; if (hi > 4000000) return null; }
-    while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (enough(mid)) hi = mid; else lo = mid; }
-    return hi - n;
-  };
   // A lower bound is rounded DOWN, and never shown below a claim it really clears.
   const pct = (x, keep) => HS.pctFloor(x, keep);
   const tpct = t => (Math.round(t * 100) / 100) + "%";
@@ -163,9 +152,10 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
       if (v === "YES") sayHtml = `<b class="${cls}">YES</b> Your trials back at least ${tpct(tp)}. The real rate is at least ${pct(low, target)}.`;
       else if (v === "NO") sayHtml = `<b class="${cls}">NO</b> Your trials show the policy is below ${tpct(tp)}.`;
       else {
-        const more = cleanTrialsToYes(s, n, target);
+        // A new test, not more trials on this one: adding trials until it says YES makes a lucky YES too likely.
+        const fresh = HS.triesNeeded(target, 0, CONF);
         sayHtml = `<b class="${cls}">NOT YET</b> The real rate could be as low as ${pct(low)}.` +
-          (more ? ` ${more.toLocaleString()} more ${more === 1 ? "trial" : "trials in a row"} with no failures would make it a YES.` : "");
+          (fresh ? ` A new test of ${fresh.toLocaleString()} trials with no failures would back it up. Decide the number before you start: adding trials to this one until it says YES makes a lucky YES too likely.` : "");
       }
     }
     const img = `https://img.shields.io/badge/${esc(label)}-${esc(message)}-${colour}?labelColor=14213D`;
