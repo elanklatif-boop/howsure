@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan a fair robot trial, before you buy or sell the robot | howsure</title>
+<meta name="description" content="A robot trial both sides agree on first: how many tries, how many failures are allowed, and a one-page result at the end. Free, and nothing you type leaves your browser.">
+<link rel="canonical" href="https://howsure.dev/trial/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/trial/">
+<meta property="og:title" content="Plan a fair robot trial">
+<meta property="og:description" content="A robot trial both sides agree on first: how many tries, how many failures are allowed, and a one-page result at the end. Free, and nothing you type leaves your browser.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Elan Latif">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+.fig { margin: 1.5rem 0 1rem; }
+.fig img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.fig figcaption { color: var(--slate); font-size: .9rem; margin-top: .4rem; }
+
+textarea, input[type=text], input[type=number], select { font: inherit; font-size: 1rem; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: .6rem .75rem; width: 100%; }
+textarea { min-height: 11rem; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; }
+label.f { display: block; font-weight: 700; margin: 1.2rem 0 .4rem; }
+.hint { color: var(--slate); font-size: .92rem; margin: .3rem 0 0; }
+.inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 1rem; }
+.inline > div { flex: 1 1 12rem; }
+.check { display: flex; gap: .5rem; align-items: center; font-size: .98rem; margin-top: .8rem; }
+.check input { width: 1.05rem; height: 1.05rem; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: .65rem 1.15rem; cursor: pointer; background: var(--worked); color: #fff; }
+button:hover { background: #2453BD; }
+button.quiet { background: #fff; color: var(--ink); border: 1px solid var(--rule); }
+button.quiet:hover { background: var(--code); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 0; }
+.note { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.note.warn { background: #FFF6CC; border-color: #E6C200; color: #4A3B00; }
+td input.lab { border: 1px solid transparent; background: transparent; padding: .2rem .3rem; min-width: 9rem; }
+td input.lab:hover, td input.lab:focus { border-color: var(--rule); background: #fff; }
+td.l { text-align: left; }
+.verdict { font-size: 1.1rem; }
+.pairs td:nth-child(2) { text-align: left; }
+#rows td:not(.l) { white-space: nowrap; }
+#rows td.l input.lab { font-size: 1rem; width: 100%; }
+#rows td.l { min-width: 12rem; }
+.planbox { white-space: pre-wrap; margin-bottom: .6rem; }
+.facts { margin: 1rem 0; padding: 0; list-style: none; }
+.facts li { margin-bottom: .35rem; }
+.verdictbox { border-left-width: 6px; }
+.verdictbox.passed { border-left-color: #1F7A4D; }
+.verdictbox.failed { border-left-color: #B3261E; }
+.verdictbox.unfinished, .verdictbox.changed, .verdictbox.bad { border-left-color: #E6C200; }
+.verdictbox h3 { margin: 0 0 .5rem; font-size: 1.25rem; letter-spacing: .01em; }
+.verdictbox p:last-child { margin-bottom: 0; }
+a.button.filed { margin-top: .2rem; }
+
+.sheet { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 1.4rem 1.6rem; margin: 1rem 0; }
+.sheet h3 { margin: 0 0 .8rem; font-size: 1.35rem; letter-spacing: -.01em; }
+.sheet dl { display: grid; grid-template-columns: 11rem 1fr; gap: .35rem 1rem; margin: 0 0 1rem; }
+.sheet dt { color: var(--slate); } .sheet dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.signs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem; }
+.signs div { border-top: 1px solid var(--ink); padding-top: .35rem; font-size: .92rem; color: var(--slate); }
+.result { border-left: 6px solid var(--slate); padding: .2rem 0 .2rem 1rem; }
+.result.passed { border-color: #1F7A4D; } .result.failed { border-color: #B3261E; } .result.unfinished, .result.changed, .result.bad { border-color: #E6C200; }
+.result h4 { margin: 0 0 .4rem; font-size: 1.5rem; } .result p { margin: 0 0 .5rem; }
+@media (max-width: 560px) { .sheet dl { grid-template-columns: 1fr; gap: 0; } .sheet dd { margin-bottom: .6rem; } }
+@media print { body { background: #fff; font-size: 11pt; line-height: 1.45; } main { max-width: none; padding: 0; } .sheet dl { grid-template-columns: 11rem 1fr !important; } .signs { margin-top: 2.5rem; } .result h4 { font-size: 1.3rem; } main > *:not(#printable) { display: none !important; } #printable > *:not(.sheet) { display: none !important; } .sheet { border: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a class="wide" href="/results/">Results</a><a href="/tool/">Online tool</a><a class="button" href="/#free-report">Get a free report</a></nav>
+</header>
+
+<h1>Plan a robot trial both sides will accept</h1>
+<p class="by">For the person buying a robot and the person selling it. Agree what a pass is before the first try.</p>
+
+<div class="short">
+  <p>A robot does 19 out of 20 in a trial. The seller says that's 95%. The real rate could be anywhere from about 76% to 99%, so <strong>20 tries can't show the robot is good enough for a job that needs 90%.</strong></p>
+  <p>This page works out a trial that can, and gives you one sheet to agree on and one result at the end. It's free, and nothing you type leaves your browser.</p>
+</div>
+
+<h2>1. What does the robot have to do?</h2>
+<label class="f" for="job">The job</label>
+<input type="text" id="job" maxlength="160" placeholder="Pick one item from the bin and put it in the right box">
+<label class="f" for="success">What counts as a success?</label>
+<input type="text" id="success" maxlength="200" placeholder="Right box, item not damaged, nobody stepped in">
+<label class="f" for="excluded">A try that doesn't count (optional)</label>
+<input type="text" id="excluded" maxlength="200" placeholder="The bin was empty before the robot moved">
+
+<div class="inline">
+  <div>
+    <label class="f" for="need">Rate the buyer needs (%)</label>
+    <input type="number" id="need" min="50" max="99" step="0.5" value="90">
+  </div>
+  <div>
+    <label class="f" for="claim">Rate the seller claims (%)</label>
+    <input type="number" id="claim" min="50" max="99.9" step="0.1" value="98">
+  </div>
+</div>
+<p class="hint">"Needs" is the lowest rate the buyer could live with. It has to be under the claim, or there's nothing to test.</p>
+
+<div class="inline">
+  <div>
+    <label class="f" for="seller">Robot from (optional)</label>
+    <input type="text" id="seller" maxlength="80">
+  </div>
+  <div>
+    <label class="f" for="buyer">For (optional)</label>
+    <input type="text" id="buyer" maxlength="80">
+  </div>
+  <div>
+    <label class="f" for="planned">Tries you were going to do (optional)</label>
+    <input type="number" id="planned" min="1" max="3000" step="1">
+  </div>
+</div>
+
+<div class="actions">
+  <button id="work">Work out the trial</button>
+  <button class="quiet" id="example">Try a made-up example</button>
+</div>
+<p class="note warn" id="problems" role="alert" hidden></p>
+
+<div id="options" hidden>
+  <h2>2. A trial that can settle it</h2>
+  <p class="note" id="mineNote" hidden></p>
+  <div class="note" id="fairNote" hidden></div>
+  <div class="actions" id="choose"></div>
+</div>
+
+<div id="printable" hidden>
+  <h2 id="sheetTitle">3. The sheet to agree on</h2>
+  <div class="sheet" id="agreeSheet">
+    <h3>Robot trial agreement</h3>
+    <dl id="agreeList"></dl>
+    <p>Both sides agree on this before the first try. Every try is written down, including the ones that go wrong. Nobody adds tries, stops early or changes the pass mark after seeing results.</p>
+    <p class="muted">Fingerprint: <code id="print"></code>. Change one word above and it changes.</p>
+    <div class="signs"><div>Seller, name and date</div><div>Buyer, name and date</div></div>
+    <div id="resultPart" hidden style="margin-top:2rem">
+      <h3>Result</h3>
+      <div class="result" id="result"><h4 id="resultHead"></h4><div id="resultLines"></div></div>
+      <p class="muted" style="margin-top:1rem">Tested under these conditions only. This is evidence about reliability, not a safety certification. Worked out with howsure.dev/trial.</p>
+    </div>
+  </div>
+  <div class="actions"><button id="printIt">Print or save as PDF</button><button class="quiet" id="copyIt">Copy the text</button></div>
+  <p class="hint" id="copied" aria-live="polite"></p>
+
+  <h2>4. When the trial is done</h2>
+  <div class="inline">
+    <div><label class="f" for="ran">Tries run</label><input type="number" id="ran" min="1" step="1"></div>
+    <div><label class="f" for="failed">Failures</label><input type="number" id="failed" min="0" step="1"></div>
+  </div>
+  <div class="actions"><button id="judge">Show the result</button></div>
+  <p class="hint">The result is added to the sheet above, so you can print both together.</p>
+</div>
+
+<h2>How the pass mark is picked</h2>
+<ul>
+  <li><strong>It protects the buyer.</strong> A robot that is only at the rate the buyer needs passes 5% of the time or less.</li>
+  <li><strong>It's fair to the seller.</strong> A robot that really is as good as claimed passes at least 80% of the time.</li>
+  <li>The suggested trial is the shortest one that does both. The closer the two rates are, the more tries it takes.</li>
+</ul>
+<h2>What it can't tell you</h2>
+<ul>
+  <li>It only covers the conditions you tested. Use the real items, the real lighting and the real mess.</li>
+  <li>It treats every try as separate. 50 tries on the same item on the same afternoon tell you less than the number suggests.</li>
+  <li>It isn't a safety check, and the sheet isn't a legal contract.</li>
+</ul>
+
+<div class="offer">
+  <h2>Want someone outside to check it?</h2>
+  <p>Send the plan before the trial, or the counts after it, and you get a free one-page check back. <a href="/#free-report">Get a free report</a>.</p>
+</div>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop">GitHub</a></p>
+</footer>
+</main>
+<script src="/tool/howsure_engine.js"></script>
+<script src="/plan/plan.js"></script>
+<script src="trial.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

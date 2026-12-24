@@ -133,7 +133,7 @@
   const api = { sha256, makePlan, planText, encode, decode, planLink, issueLink, registryLink, passChance, judgeResult, MAX_FAILURES };
   if (typeof module !== "undefined") module.exports = api;
   root.HSPlan = api;
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || !document.getElementById("planText")) return;
 
   // ---------- the page ----------
   const $ = id => document.getElementById(id);
