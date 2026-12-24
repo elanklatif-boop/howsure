@@ -100,7 +100,7 @@ for checkpoint, name, task, band, wins, expect in (("lerobot/act_aloha_sim_trans
     assert "converter did not finish" in stops(3, env)
     os.makedirs(f"converted/{short}"); open(f"converted/{short}/policy_preprocessor.json", "w").close()
     run(3, env); run(4, env)
-    assert env["COMMAND"] == f"lerobot-eval --policy.path=converted/{short} --env.type=aloha --env.task={task} --eval.n_episodes=100 --eval.batch_size=10 --seed=60000 --policy.device=cpu --output_dir=outputs/replication_60000"
+    assert env["COMMAND"] == f"aloha_env/bin/lerobot-eval --policy.path=converted/{short} --env.type=aloha --env.task={task} --eval.n_episodes=100 --eval.batch_size=10 --seed=60000 --policy.device=cpu --output_dir=outputs/replication_60000"
     os.makedirs(env["OUT"]); json.dump({"per_episode": [{"episode_ix": i, "success": i < wins, "sum_reward": 1.0, "seed": i} for i in range(100)]}, open(env["OUT"] + "/eval_info.json", "w"))
     run(5, env); assert env["VERDICT"].startswith(expect) and f"is {checkpoint} after LeRobot's own converter" in env["RESULT"]
     shutil.rmtree("outputs")
