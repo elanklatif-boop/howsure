@@ -126,7 +126,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <div class="short">
   <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
   <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes, the seed and what will count as a match. GitHub's time on the plan proves the order. The result is posted whether it matches or not.</p>
-  <p><strong>5 so far. 4 matched, 1 didn't.</strong></p>
+  <p><strong>5 so far. 4 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
 </div>
 
 <h2>Do one yourself</h2>
@@ -187,6 +187,22 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <p>Replication 3 gave 50 of 100 for <code>lerobot/diffusion_pusht</code>, against a published 65.4%. The other two runs of 100 matched but were low too, at 59 and 55. That could mean the software had moved, or it could be luck, and 100 episodes can't tell those apart.</p>
 <p>So the next plan was for 500 episodes with a new seed. It gave 318 of 500, or 63.6% (59.3% to 67.7%). That matches.</p>
 <p>All 4 runs of this checkpoint together are 482 of 800, or 60.3% (56.8% to 63.6%). A gap that size from the published number would show up by chance about 7% of the time. Adding the runs together was not in any plan, so treat that as a hint and not a result. A small drop of a few points is still possible. A big one is not likely.</p>
+
+<h2 id="same-starts">Same starts, someone else's computer</h2>
+<p>This is a different check. The replications above use new starting positions, so they test the published success rate. A rerun on the <strong>same</strong> starts tests whether the setup gives the same answer for someone else.</p>
+<div class="wrap"><table class="rep">
+<thead><tr><th>Checkpoint</th><th>Reported</th><th>Plan</th><th>Result</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr>
+<td><a href="https://huggingface.co/openrobobench/so101-block4cm-into-bin-act">openrobobench/<br>so101-block4cm-<br>into-bin-act</a><br><span class="muted"><a href="https://openrobobench.org">OpenRoboBench</a> M01, simulation<br>run by Elan Latif</span></td>
+<td>34 to 37 of 50<br><span class="muted">depending on<br>the renderer</span></td>
+<td style="min-width:9.5rem"><a href="https://github.com/elanklatif-boop/howsure/issues/41">Plan 41</a><br><span class="muted">filed 23 Dec 2026, 11:33 UTC<br>matches if 31 to 40 of 50</span></td>
+<td style="min-width:9rem">36 of 50<br><span class="muted">58.3% to 82.5%<br>seeds 1000 to 1049<br>Colab, T4 GPU</span></td>
+<td class="ok">matches</td>
+</tr>
+</tbody></table></div>
+<p>The OpenRoboBench team then ran it on a T4 from another account and got 36 of 50 too, with exactly the same 14 failures. On an RTX 4090 they got those 14 and 2 more, seeds 1023 and 1039.</p>
+<p>So two runs on the same kind of graphics card came out identical, and a different card flipped two close calls. That is worth knowing before reading anything into a gap of 2 or 3 episodes. It says nothing new about how good the policy is, because the starts were the same ones.</p>
 
 <h2>What a match means, and what it doesn't</h2>
 <ul>
