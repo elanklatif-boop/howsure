@@ -360,6 +360,18 @@ td.verdict { min-width: 9rem; }
 <p class="muted">"By chance" is how often a gap this big would show up if the two policies were equally good. "Tries to settle it" is how many tries of each would give an 80% chance of telling the two apart, if their measured rates are their true rates. "Can't tell yet" doesn't mean the two are equal, only that these tries can't tell them apart.</p>
 </section>
 
+<section id="ties">
+<h2>A leaderboard that shows its ties</h2>
+<p>Most robot leaderboards give one entry first place even when the top two are too close to call. <a href="https://openrobobench.org">OpenRoboBench</a>, a simulation benchmark for the SO-101 arm, doesn't:</p>
+<ul>
+  <li>Every official score is 200 episodes and shows its likely range.</li>
+  <li>Each entry gets a range of ranks. Two entries only count as different when Fisher's exact test says so, with a correction (Holm) for making lots of comparisons.</li>
+  <li>More than one entry can be "in contention for #1".</li>
+</ul>
+<p>For example, 180 of 200 against 172 of 200 (90% against 86%) is a tie. A gap that size would show up by chance about 28% of the time. The second one would have to drop to 165 of 200 (82.5%) before the gap was clear.</p>
+<p class="muted">Details are in <a href="https://openrobobench.org/guide">their guide</a>, and they said it was fine to put this here. Three of their baselines have been run again on <a href="/replications/">howsure.dev/replications</a>. howsure is not part of OpenRoboBench.</p>
+</section>
+
 <section id="details">
 <details class="fold details-box">
 <summary><span class="ptitle">Details</span><span class="psum">How the numbers are made · Limits · Results we can't check yet</span></summary>
