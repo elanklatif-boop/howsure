@@ -90,4 +90,16 @@ os.makedirs(env["OUT"])
 assert "can't be filed now" in stops(1, env)
 assert "can't change now" in stops(2, env, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/10")
 assert "go to step 6" in fails(4, env)
+# the two-arm ALOHA checkpoints: their own simulator settings and Python, and the plan says the files were converted after the published score
+for checkpoint, name, task, band, wins, expect in (("lerobot/act_aloha_sim_transfer_cube_human", "ALOHA transfer cube", "AlohaTransferCube-v0", (75, 90), 74, "DOESN'T MATCH"),
+                                                    ("lerobot/act_aloha_sim_insertion_human", "ALOHA insertion", "AlohaInsertion-v0", (12, 29), 12, "MATCHES")):
+    GPU = False; env = {}; run(0, env, CHECKPOINT=checkpoint, SEED=60000, YOUR_NAME=""); run(1, env)
+    assert (env["LOW"], env["HIGH"]) == band and f"on the {name} simulator" in env["PLAN_TEXT"] and "converted this checkpoint" in env["PLAN_TEXT"] and len(env["FILE_LINK"]) < 2000
+    run(2, env, PLAN_URL="https://github.com/elanklatif-boop/howsure/issues/9")
+    run(3, env); run(4, env)
+    assert env["COMMAND"] == f"aloha_env/bin/lerobot-eval --policy.path={checkpoint} --env.type=aloha --env.task={task} --eval.use_async_envs=false --eval.n_episodes=100 --eval.batch_size=10 --seed=60000 --policy.device=cpu --output_dir=outputs/replication_60000"
+    os.makedirs(env["OUT"]); json.dump({"per_episode": [{"episode_ix": i, "success": i < wins, "sum_reward": 1.0, "seed": i} for i in range(100)]}, open(env["OUT"] + "/eval_info.json", "w"))
+    run(5, env); assert env["VERDICT"].startswith(expect)
+    shutil.rmtree("outputs")
+assert "Run step 1 first" in stops(3, {})
 print("All notebook checks passed.")
