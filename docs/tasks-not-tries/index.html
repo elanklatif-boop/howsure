@@ -115,7 +115,7 @@ td.ok { color: #1F7A4D; font-weight: 600; }
 </header>
 
 <h1>10 tasks x 50 episodes is not 500 tries</h1>
-<p class="by">By Elan Latif. 21 December 2026. A simulation, with the code.</p>
+<p class="by">By Elan Latif. 21 December 2026, real numbers added 25 December. With the code.</p>
 
 <div class="short">
   <p>Many robot and RL evals report one success rate pooled over tasks, with a 95% range worked out as if every episode were a separate try. When the tasks differ in difficulty, that range is far too narrow for the question most readers have in mind.</p>
@@ -160,6 +160,17 @@ td.ok { color: #1F7A4D; font-weight: 600; }
 <p>The stratified bootstrap in <a href="https://arxiv.org/abs/2108.13264">rliable (Agarwal et al., 2021)</a> resamples runs inside each task and keeps the task set fixed. It is the right tool for the first question, which is the one a fixed benchmark asks. It is not built for the second, and the table shows what happens if it is read that way.</p>
 <p>Most claims of the form "our policy generalises" are the second question. So the pooled number over a fixed set of tasks is not enough to back them.</p>
 
+<h2>Real numbers: OpenVLA on LIBERO</h2>
+<p>The simulation shows the problem exists. This is how big it is on a benchmark people use. The rate for every task is in the appendix of <a href="https://arxiv.org/abs/2603.18342">Tang et al., 2026</a>: 10 tasks in each suite, 50 episodes per task.</p>
+<div class="wrap"><table>
+<thead><tr><th>Suite</th><th>Score</th><th>These exact tasks</th><th>Tasks like these</th><th>Worst and best task</th></tr></thead>
+<tbody>
+<tr><td>LIBERO-Spatial</td><td>79.6%</td><td>75.8% to 82.9%</td><td>69.9% to 89.3%</td><td>50%, 94%</td></tr>
+<tr><td>LIBERO-Object</td><td>68%</td><td>63.8% to 71.9%</td><td>59.2% to 76.8%</td><td>48%, 86%</td></tr>
+<tr><td>LIBERO-Goal</td><td>76.2%</td><td>72.3% to 79.7%</td><td>65.3% to 87.1%</td><td>48%, 92%</td></tr>
+<tr><td>LIBERO-10</td><td>54.2%</td><td>49.8% to 58.5%</td><td>41.7% to 66.7%</td><td>22%, 80%</td></tr>
+</tbody></table></div>
+<p>The range for tasks like these is 2 to 3 times as wide in every suite. In LIBERO-10 the policy gets 80% on putting the cream cheese and butter in the basket and 22% on putting both moka pots on the stove. So 54.2% is a good answer for those 10 tasks, and a rough one for an 11th.</p>
 <h2>If you are designing a test</h2>
 <p>With a fixed number of episodes to spend, more different tasks beat more repeats. Here are 40 episodes spent two ways, and how far the score typically lands from the true average over tasks:</p>
 <div class="wrap"><table>
@@ -183,13 +194,14 @@ td.ok { color: #1F7A4D; font-weight: 600; }
 
 <div class="offer">
 <h2>The code</h2>
-<p>Everything on this page comes from three short scripts. Run them, change the numbers, and tell me what breaks.</p>
+<p>Everything on this page comes from four short scripts. Run them, change the numbers, and tell me what breaks.</p>
 <ul>
   <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_task_intervals.py">sim_task_intervals.py</a>: the four ranges in the table</li>
   <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_pooled_tasks.py">sim_pooled_tasks.py</a>: the first version, behind the chart</li>
   <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/sim_tasks_vs_repeats.py">sim_tasks_vs_repeats.py</a>: more tasks against more repeats</li>
+  <li><a href="https://github.com/elanklatif-boop/howsure/blob/main/tests/libero_ranges.py">libero_ranges.py</a>: the LIBERO table</li>
 </ul>
-<p>Thanks to the commenter on r/reinforcementlearning who suggested the bootstrap over tasks and pointed me to rliable.</p>
+<p>Thanks to the commenter on r/reinforcementlearning who suggested the bootstrap over tasks, pointed me to rliable and asked for real numbers.</p>
 </div>
 
 <footer>
