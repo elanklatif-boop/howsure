@@ -69,3 +69,4 @@ c, o = run("scores", write("score\n1\n2\n3\n")); check("cli_no_brain", c == 0 an
 c, o = run("scores", "missing.csv"); check("cli_missing", c == 2 and "Traceback" not in o, o)
 c, o = run("--confidence", "0.9", "scores", os.path.join(ROOT, "example_scores.csv")); check("cli_conf", c == 0 and "90% confidence" in o, o)
 print(f"\n{ok} passed, {fail} failed")
+sys.exit(1 if fail else 0)

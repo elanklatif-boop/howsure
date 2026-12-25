@@ -86,3 +86,4 @@ got = list(csv.reader(open(outp)))
 check("atlas", got == [["brain","success","reason","episode"], ["pi0","1","","1"], ["pi0","0","near_miss","2"], ["act","0","(not labeled)","3"]], got)
 
 print(f"\n{ok} passed, {fail} failed")
+sys.exit(1 if fail else 0)

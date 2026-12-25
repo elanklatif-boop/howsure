@@ -61,3 +61,4 @@ for args in (["plan", "--target", "1.2"], ["plan", "--target", "0.9", "--spots",
     c, o = run(*args); check("err", c == 2 and "Traceback" not in o, (args, o))
 c, o = run("plan", "--target", "0.9", "--spots", "T1,T5,E2", "--out", os.path.join(d, "x.csv")); check("custom_spots", c == 0 and "at each of 3 spots: T1, T5, E2" in o, o)
 print(f"\n{ok} passed, {fail} failed")
+sys.exit(1 if fail else 0)
