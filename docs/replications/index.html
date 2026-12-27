@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Replications: published robot results, run again with the plan filed first | howsure</title>
-<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 9 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 10 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <link rel="canonical" href="https://howsure.dev/replications/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="howsure">
 <meta property="og:url" content="https://howsure.dev/replications/">
 <meta property="og:title" content="Replications: published robot results, run again with the plan filed first">
-<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 9 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 10 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <meta property="og:image" content="https://howsure.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="author" content="Elan Latif">
@@ -126,7 +126,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <div class="short">
   <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
   <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes, the seed and what will count as a match. GitHub's time on the plan proves the order. The result is posted whether it matches or not.</p>
-  <p><strong>9 so far. 8 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
+  <p><strong>10 so far. 9 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
 </div>
 
 <h2>Do one yourself</h2>
@@ -208,8 +208,15 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <td style="min-width:7.4rem">15 of 100<br><span class="muted">9.3% to 23.3%<br>seed 620000<br>Colab, T4 GPU</span></td>
 <td class="ok">matches<br><span class="muted">by chance<br>22%</span></td>
 </tr>
+<tr>
+<td><a href="https://huggingface.co/alexhegit/so101-simstudio-lab01-pnp-act">alexhegit/<br>so101-simstudio-<br>lab01-pnp-act</a><br><span class="muted">SO-101 pick and place, simulation<br>run by Elan Latif for <a href="https://github.com/openAMRobot/openamrobot-embodied-ai/issues/26">openAMRobot</a></span></td>
+<td>64.0%<br><span class="muted">32 of 50</span></td>
+<td style="min-width:8.6rem"><a href="https://github.com/elanklatif-boop/howsure/issues/55">Plan 55</a><br><span class="muted">filed 27 Dec 2026, 10:57 UTC<br>matches if<br>25 to 38 of 50</span></td>
+<td style="min-width:7.4rem">30 of 50<br><span class="muted">46.2% to 72.4%<br>seed 640000<br>Colab, T4 GPU</span></td>
+<td class="ok">matches<br><span class="muted">by chance<br>84%</span></td>
+</tr>
 </tbody></table></div>
-<p class="muted">"By chance" is how often a gap this size between the two numbers would show up if nothing had changed. The band in each plan is every result where that is more than 5%.</p>
+<p class="muted">"By chance" is how often a gap this size between the two numbers would show up if nothing had changed. The band in each plan is every result where that is more than 5%, except plan 55. That one uses the band openAMRobot had already set, which is a bit narrower. All 50 start poses are on the plan.</p>
 <p class="muted">The two OpenRoboBench scores were measured on 200 hidden starts. These runs used its 50 public practice starts, so they are different ones. Its team may have used the practice starts while building the models.</p>
 
 <h2>The one that didn't match, and the bigger run after it</h2>
