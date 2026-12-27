@@ -110,6 +110,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </tbody>
 </table></div>
 <p>A robot that's truly 95% good fails the 29-trial test about 3 times in 4, even though it beats the target. So if robot time is expensive, plan a longer test that allows a failure or two. Otherwise one unlucky drop sends you back to the start.</p>
+<p><a href="https://github.com/adrien-repo/precut">PreCut</a>, an open-source tool that tests a new AI model before you switch to it, does this well. You tell it how good you expect the model to be, and it picks enough cases for that model to pass about 8 times in 10. For a model that's really 98% good, that's 99 cases in each of 4 groups. With 53, it would pass all 4 only about 1 time in 4.</p>
 
 <h2>Why 20 trials isn't enough</h2>
 <p>Real robot trials are slow, so most teams run a handful and report the percentage. A <a href="https://arxiv.org/abs/2405.05439">paper from Stanford and Toyota Research Institute</a> notes that robot policies are commonly evaluated with fewer than 50 rollouts. The trouble is how much a small test can hide. These are two-sided 95% ranges (Wilson intervals), the usual way to report an estimate:</p>
