@@ -20,7 +20,7 @@
 "description":"Trial counts for claiming a robot policy's success rate, success rate ranges for small tests, and how many trials it takes to compare two policies.",
 "author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"},
 "publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
-"datePublished":"2026-12-05","dateModified":"2026-12-07","mainEntityOfPage":"https://howsure.dev/how-many-trials/","image":"https://howsure.dev/og.png"}
+"datePublished":"2026-12-05","dateModified":"2026-12-28","mainEntityOfPage":"https://howsure.dev/how-many-trials/","image":"https://howsure.dev/og.png"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
 </div>
 
 <h2>Trials needed for each success rate</h2>
-<p>Pick the success rate you want to claim, then read across to how many failures you had along the way.</p>
+<p>Pick the success rate you want to claim, then how many failures you'll allow. Pick both before the first trial.</p>
 <div class="wrap"><table>
   <thead><tr><th>To claim at least</th><th>0 failures</th><th>1 failure</th><th>2 failures</th><th>3 failures</th></tr></thead>
   <tbody>
@@ -96,7 +96,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
     <tr><td>99%</td><td class="hi">299</td><td>473</td><td>628</td><td>773</td></tr>
   </tbody>
 </table></div>
-<p>So if your robot fails twice while you test, a 90% claim needs 61 trials, not 29. A 99% claim is a different job altogether: about 300 clean trials.</p>
+<p>Don't move across the table after a failure. Say you plan 29 trials, get one failure, carry on to 46, get another and carry on to 61. A robot that's really only 90% good gets through that about 9% of the time, when it should be under 5%. If you planned for 0 failures and got one, that test is over.</p>
+<p>A 99% claim is a different job altogether: about 300 clean trials.</p>
 
 <h2>The minimum isn't a plan</h2>
 <p>Those counts are the fewest trials that could prove a claim. They don't tell you how likely you are to get there. Say you're testing for 90%. Here's how often a robot passes, depending on how good it really is:</p>
@@ -110,6 +111,19 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule
   </tbody>
 </table></div>
 <p>A robot that's truly 95% good fails the 29-trial test about 3 times in 4, even though it beats the target. So if robot time is expensive, plan a longer test that allows a failure or two. Otherwise one unlucky drop sends you back to the start.</p>
+
+<h2>How many to plan for</h2>
+<p>Start with how good you think your robot really is. These are the shortest tests for a 90% claim that give it at least an 80% chance of passing:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Your robot is really</th><th>Trials</th><th>Failures allowed</th><th>Chance it passes</th></tr></thead>
+  <tbody>
+    <tr><td>99% good</td><td>46</td><td>1</td><td>92.2%</td></tr>
+    <tr><td>98% good</td><td>61</td><td>2</td><td>87.7%</td></tr>
+    <tr><td>97% good</td><td>76</td><td>3</td><td>80.6%</td></tr>
+    <tr><td>95% good</td><td>179</td><td>11</td><td>81.3%</td></tr>
+  </tbody>
+</table></div>
+<p>The closer your robot is to the number you're claiming, the more trials it takes.</p>
 <p><a href="https://github.com/adrien-repo/precut">PreCut</a>, an open-source tool that tests a new AI model before you switch to it, does this well. You tell it how good you expect the model to be, and it picks enough cases for that model to pass about 8 times in 10. For a model that's really 98% good, that's 99 cases in each of 4 groups. With 53, it would pass all 4 only about 1 time in 4.</p>
 
 <h2>Why 20 trials isn't enough</h2>
