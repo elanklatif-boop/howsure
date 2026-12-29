@@ -125,15 +125,15 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 
 <div class="short">
   <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
-  <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes, the seed and what will count as a match. GitHub's time on the plan proves the order. The result is posted whether it matches or not.</p>
+  <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes and what will count as a match. The result is posted whether it matches or not.</p>
   <p><strong>10 so far. 9 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
 </div>
 
 <h2>Do one yourself</h2>
 <p>About 10 minutes on a free Google Colab. No robot and nothing to install on your computer.</p>
 <ol class="steps">
-  <li>Open the notebook and pick a checkpoint and a seed.</li>
-  <li>Click the link it makes. That files your plan as a GitHub issue, already filled in.</li>
+  <li>Open the notebook and pick a checkpoint.</li>
+  <li>Click the link it makes. That files your plan as a GitHub issue, already filled in. The plan then sets your seed.</li>
   <li>Press run. It evaluates the checkpoint for 100 episodes in simulation (or 500, if you want a sharper answer).</li>
   <li>It prints MATCHES or DOESN'T MATCH, with the range.</li>
   <li>Post the result on your plan. It gets added to the table below.</li>
@@ -248,11 +248,17 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
   <li><strong>The plan first is what makes any of it count.</strong> If you choose the seed or the number of episodes after seeing results, you can get whichever answer you like.</li>
 </ul>
 
+<h2 id="seed">Couldn't someone run it first and file the plan after?</h2>
+<p>With a date alone, yes. GitHub's time shows when the plan went up, not that nobody had tried it already.</p>
+<p>So since 29 December 2026 the notebook doesn't let you pick the seed. It works it out from the id GitHub gives your plan when you file it. Nobody knows that id early, so any run done before filing used different starting positions. Filing lots of plans to get a lucky seed doesn't hide anything either, because every plan is public.</p>
+<p>To check one, open <code>api.github.com/repos/elanklatif-boop/howsure/issues/</code> with the plan's number on the end and take the first <code>id</code>. The seed is 10000 + (sha256 of the id, mod 990000).</p>
+<p>The replications above came before this. Their seeds were picked before the plans went up, so for those you have my word and the time on the plan. It also only works in simulation, because a real robot has no seed.</p>
+
 <h2>The rules</h2>
 <ul>
   <li>The plan is filed before the first episode. <a href="/plan/">More on why the order matters.</a></li>
   <li>One run per plan. No stopping early, no second try with the same plan.</li>
-  <li>Use a seed nobody has used for that checkpoint, or say so if you can't. LeRobot gives episode 1 your seed, episode 2 the next number, and so on, so two runs with nearby seeds share starting positions.</li>
+  <li>In the notebook the plan sets the seed. If you run it another way, use a seed nobody has used for that checkpoint, or say so if you can't. LeRobot gives episode 1 your seed, episode 2 the next number, and so on, so two runs with nearby seeds share starting positions.</li>
   <li>Post the result either way.</li>
 </ul>
 
