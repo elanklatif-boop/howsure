@@ -95,7 +95,7 @@
   function issueLink(p) {
     const title = `Test plan: ${p.what} (${p.tries} tries, ${p.failures === 0 ? "no failures" : "at most " + p.failures + (p.failures === 1 ? " failure" : " failures")}, fingerprint ${p.fingerprint})`;
     const body = ["```", p.text, "```", "", `Fingerprint: ${p.fingerprint}`, "", `Check the result against this plan: ${planLink(p)}`, "",
-      "Filed before the test was run. GitHub's time on this issue is the proof of that."].join("\n");
+      "Filed before the test was run. GitHub's time on this issue shows when."].join("\n");
     return `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   }
   const registryLink = `${REPO}/issues?q=${encodeURIComponent('is:issue "Test plan:" in:title')}`;
