@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many eval episodes do you need in LeRobot? | howsure</title>
+<meta name="description" content="lerobot-eval runs 50 episodes unless you change it, and many examples use 10. What 10, 50, 100 and 500 episodes can tell you, with one checkpoint run five times.">
+<link rel="canonical" href="https://howsure.dev/how-many-episodes/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/how-many-episodes/">
+<meta property="og:title" content="How many eval episodes do you need in LeRobot?">
+<meta property="og:description" content="I ran one published checkpoint five times and got 50, 55, 58 and 59 out of 100. Here is what each episode count can tell you.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How many eval episodes do you need in LeRobot?",
+"description":"What 10, 50, 100 and 500 lerobot-eval episodes can tell you about a policy, with one published checkpoint run five times.",
+"author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"},
+"publisher":{"@type":"Organization","name":"howsure","url":"https://howsure.dev/"},
+"datePublished":"2026-12-30","dateModified":"2026-12-30","mainEntityOfPage":"https://howsure.dev/how-many-episodes/","image":"https://howsure.dev/og.png"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a href="/tool/">Online tool</a><a class="button" href="/replications/">Rerun one yourself</a></nav>
+</header>
+
+<article>
+<h1>How many eval episodes do you need in LeRobot?</h1>
+<p class="by">Elan Latif, December 2026</p>
+
+<div class="short">
+  <p><strong>Short answer:</strong> <code>lerobot-eval</code> runs 50 episodes unless you set <code>--eval.n_episodes</code>, and many example commands in the docs use 10. 10 episodes can only tell you the policy isn't broken. 100 pins the success rate down to about 10 points either way. To tell two checkpoints apart you usually need more than that, unless both ran on the same seeds.</p>
+  <p class="muted">All ranges are 95% Wilson ranges, the same kind <code>lerobot-eval</code> prints in LeRobot 0.7.1. Numbers come from <a href="/">howsure</a>.</p>
+</div>
+
+<h2>What each episode count can tell you</h2>
+<p>Say your policy scores 60%. This is where its real success rate could be:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Episodes</th><th>Result</th><th>Real rate could be</th><th>How wide</th></tr></thead>
+  <tbody>
+    <tr><td>10</td><td>6 of 10</td><td>31.3% to 83.2%</td><td>52 points</td></tr>
+    <tr><td>20</td><td>12 of 20</td><td>38.7% to 78.1%</td><td>39 points</td></tr>
+    <tr><td>50</td><td>30 of 50</td><td>46.2% to 72.4%</td><td>26 points</td></tr>
+    <tr><td>100</td><td>60 of 100</td><td>50.2% to 69.1%</td><td>19 points</td></tr>
+    <tr><td>500</td><td>300 of 500</td><td>55.6% to 64.2%</td><td>9 points</td></tr>
+  </tbody>
+</table></div>
+<p>Going from 10 to 100 episodes makes the range almost 3 times narrower. Going from 100 to 500 only halves it again, and costs 5 times as long.</p>
+
+<h2>I ran one checkpoint five times</h2>
+<p><a href="https://huggingface.co/lerobot/diffusion_pusht"><code>lerobot/diffusion_pusht</code></a> has a published score of 65.4%, from 327 of 500 episodes. I reran it five times with different seeds. Each run had its plan filed before it started:</p>
+<div class="wrap"><table>
+  <thead><tr><th>Run</th><th>Result</th><th>Range</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/25">Plan 25</a></td><td>59 of 100</td><td>49.2% to 68.1%</td></tr>
+    <tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/32">Plan 32</a></td><td>50 of 100</td><td>40.4% to 59.6%</td></tr>
+    <tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/34">Plan 34</a></td><td>55 of 100</td><td>45.2% to 64.4%</td></tr>
+    <tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/59">Plan 59</a></td><td>58 of 100</td><td>48.2% to 67.2%</td></tr>
+    <tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/37">Plan 37</a></td><td>318 of 500</td><td>59.3% to 67.7%</td></tr>
+  </tbody>
+</table></div>
+<p>Same checkpoint, same command, and the four runs of 100 landed 9 points apart. Nothing was wrong. That is what 100 episodes looks like. If I had run it once and got 50, I might have thought the checkpoint was broken.</p>
+<p>The details, and how to rerun one yourself in about 10 minutes, are on the <a href="/replications/">replications page</a>.</p>
+
+<h2>Comparing two checkpoints</h2>
+<p>This needs more episodes than measuring one, because both scores move. If the old checkpoint scores 60%, this is what the new one needs before the gap counts (Fisher's exact test, two-sided):</p>
+<div class="wrap"><table>
+  <thead><tr><th>Episodes for each</th><th>Old scores</th><th>New needs at least</th></tr></thead>
+  <tbody>
+    <tr><td>10</td><td>6 of 10</td><td>no score is enough</td></tr>
+    <tr><td>20</td><td>12 of 20</td><td>19 of 20 (95%)</td></tr>
+    <tr><td>50</td><td>30 of 50</td><td>40 of 50 (80%)</td></tr>
+    <tr><td>100</td><td>60 of 100</td><td>75 of 100 (75%)</td></tr>
+    <tr><td>500</td><td>300 of 500</td><td>331 of 500 (66.2%)</td></tr>
+  </tbody>
+</table></div>
+<p>With 10 episodes each, even 10 of 10 against 6 of 10 isn't enough. A gap that size would show up by chance about 9% of the time.</p>
+<p>There is a cheaper way. <code>lerobot-eval</code> starts from seed 1000 unless you change it, so two runs with the same settings start every episode the same way. Then you can compare them episode by episode, which often spots a real gap with far fewer episodes. <a href="/lerobot/">How to do that with two eval folders</a>.</p>
+
+<h2>Three things that catch people out</h2>
+<ul>
+  <li><strong>Nearby seeds share episodes.</strong> LeRobot gives episode 1 your seed, episode 2 the next number, and so on. A run with <code>--seed=1000</code> and one with <code>--seed=1010</code> share most of their starting positions, so they aren't two separate tests. Pick seeds far apart.</li>
+  <li><strong>10 tasks of 50 episodes isn't 500 tries.</strong> Tasks differ in difficulty, so the range for "tasks like these" is wider than the pooled number suggests. <a href="/tasks-not-tries/">Why, with real LIBERO numbers</a>.</li>
+  <li><strong>Pick the number before you run.</strong> Running 50, not liking it, then running 50 more until it looks good makes the score better than the policy.</li>
+</ul>
+
+<h2>Check your own run</h2>
+<p>Point howsure at the folder <code>lerobot-eval</code> wrote, the one holding <code>eval_info.json</code>:</p>
+<pre><code>lerobot-eval --policy.path=lerobot/diffusion_pusht --env.type=pusht \
+  --eval.n_episodes=100 --output_dir=outputs/eval/my_run
+
+pip install howsure
+python -m howsure lerobot outputs/eval/my_run
+
+<span class="c"># how many episodes to claim at least 90%, allowing 1 failure</span>
+python -m howsure need 0.9 --failures 1</code></pre>
+<p>Or drop the folder on the <a href="/tool/">online tool</a>. It reads it on your own computer and nothing is uploaded. If you want to claim a success rate, not just estimate one, see <a href="/how-many-trials/">how many trials a claim needs</a>.</p>
+</article>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
