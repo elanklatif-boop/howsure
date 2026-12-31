@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeRobot converted 5 checkpoints to a new format. I reran them. | howsure</title>
+<meta name="description" content="Five LeRobot example checkpoints were converted to a new file format on 30 November 2026. 4 of them rerun in simulation, 1,300 episodes, each plan filed first.">
+<link rel="canonical" href="https://howsure.dev/replications/converted/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="LeRobot converted 5 checkpoints to a new format. I reran them.">
+<meta property="og:url" content="https://howsure.dev/replications/converted/">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a href="/tool/">Online tool</a><a class="button" href="/replications/">Rerun one yourself</a></nav>
+</header>
+
+<article>
+<h1>LeRobot converted 5 checkpoints to a new format. I reran them.</h1>
+<p class="by">Elan Latif, January 2027</p>
+
+<div class="short">
+  <p><strong>Short answer:</strong> on 30 November 2026 the LeRobot team moved five of its example checkpoints to a new file format. I have rerun 4 of the five in simulation, 1,300 episodes in total, with each plan filed before the run. 3 of them sit close to their published scores. lerobot/diffusion_pusht came in under its published score in every one of its 5 runs. That is a hint and not a result.</p>
+</div>
+
+<h2>The five checkpoints</h2>
+<div class="wrap"><table>
+  <thead><tr><th>Checkpoint (all under lerobot/)</th><th>Card says</th><th>My reruns</th><th>By chance</th></tr></thead>
+  <tbody>
+<tr><td><a href="/replications/diffusion_pusht/">diffusion_pusht</a></td><td>65.4%<br><span class="muted" style="white-space:nowrap">327 of 500</span></td><td style="white-space:nowrap">60.0%<br><span class="muted">540 of 900 in 5 runs<br>56.8% to 63.2%</span></td><td>5%</td></tr>
+<tr><td><a href="https://huggingface.co/lerobot/diffusion_pusht_keypoints">diffusion_pusht_keypoints</a></td><td>71.0%<br><span class="muted" style="white-space:nowrap">355 of 500</span></td><td class="muted">not rerun yet</td><td></td></tr>
+<tr><td><a href="/replications/vqbet_pusht/">vqbet_pusht</a></td><td>63.8%<br><span class="muted" style="white-space:nowrap">319 of 500</span></td><td style="white-space:nowrap">60.5%<br><span class="muted">121 of 200 in 2 runs<br>53.6% to 67.0%</span></td><td>44%</td></tr>
+<tr><td><a href="/replications/act_aloha_sim_transfer_cube_human/">act_aloha_sim_transfer_cube_human</a></td><td>83.0%<br><span class="muted" style="white-space:nowrap">415 of 500</span></td><td style="white-space:nowrap">86.0%<br><span class="muted">86 of 100 in 1 run<br>77.9% to 91.5%</span></td><td>56%</td></tr>
+<tr><td><a href="/replications/act_aloha_sim_insertion_human/">act_aloha_sim_insertion_human</a></td><td>20.6%<br><span class="muted" style="white-space:nowrap">103 of 500</span></td><td style="white-space:nowrap">15.0%<br><span class="muted">15 of 100 in 1 run<br>9.3% to 23.3%</span></td><td>22%</td></tr>
+  </tbody>
+</table></div>
+<p>"By chance" is how often a gap this size from the published number would show up if nothing had changed. Each checkpoint's name links to its own page, with every run and the plan that was filed first.</p>
+
+<h2>What the conversion was</h2>
+<p>Each of the five model pages on Hugging Face has a change dated 30 November 2026 called "Migrate checkpoint to LeRobot policy processors". The <a href="https://huggingface.co/lerobot/diffusion_pusht/discussions/4">note on the diffusion_pusht one</a> says every learned number was kept exactly, and that it was checked by loading the model and running one successful episode.</p>
+<p>That check answers "does it still load and run". It can't answer "did the success rate move", because one episode can't show that. I haven't found another check with enough episodes to say anything about it, so these reruns are my attempt at one.</p>
+
+<h2>The one that looks different</h2>
+<p>lerobot/diffusion_pusht is published at 65.4% (327 of 500). My 5 runs add up to 540 of 900, which is 60.0%. A gap this size would show up by chance about 5% of the time.</p>
+<p><img src="/five-runs.png" alt="The five reruns of lerobot/diffusion_pusht as dots with their 95% ranges, next to the published 65.4%" style="width:100%;border:1px solid var(--rule);border-radius:12px"></p>
+<p>Three reasons not to read too much into it:</p>
+<ul>
+  <li>Adding the runs together wasn't in any plan. Each run had its own plan, and all but one of them matched.</li>
+  <li>The published score was measured on an older LeRobot. Mine ran on 0.7.1. So the library and the simulator changed too, not only the file format.</li>
+  <li>5% is right on the line. One more run could move it either way.</li>
+</ul>
+
+<h2>What would settle it</h2>
+<p>Run the original files (revision 84a7c23, still linked from the model card) on the LeRobot version they were made for, and the converted files on the current version, 500 episodes each, with the plan filed first. I haven't done that yet. I've <a href="https://huggingface.co/lerobot/diffusion_pusht/discussions/5">asked on the model page</a> what should be kept the same between the two.</p>
+
+<h2>If you rerun the keypoints one</h2>
+<p>On LeRobot 0.7.1 the command on the diffusion_pusht_keypoints model card only works for one batch. With recording off it stops with "This environment exposes no RGB observation". With recording on it stops at the second batch with a FileExistsError. What works is recording on and every episode in one batch:</p>
+<pre><code>lerobot-eval --policy.path=lerobot/diffusion_pusht_keypoints --env.type=pusht --env.obs_type=environment_state_agent_pos --eval.recording=true --eval.use_async_envs=false --eval.n_episodes=100 --eval.batch_size=100</code></pre>
+<p class="muted">The second-batch problem is already fixed in LeRobot's newer code.</p>
+
+<h2>Rerun one yourself</h2>
+<p>All five are in the <a href="/replications/">rerun notebook</a>. It takes about 10 minutes on a free Colab, with no robot. You file your plan first, and your result gets added to that checkpoint's page.</p>
+</article>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+</body>
+</html>
