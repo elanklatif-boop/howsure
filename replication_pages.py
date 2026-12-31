@@ -104,12 +104,12 @@ def converted():
         k, tries = sum(int(r["passed"]) for r in runs), sum(int(r["tries"]) for r in runs)
         card = f"{pk / pn:.1%}<br><span class=\"muted\" style=\"white-space:nowrap\">{pk} of {pn}</span>"
         if not runs:
-            rows += f'<tr><td><a href="https://huggingface.co/{model}">{slug(model)}</a></td><td>{card}</td><td class="muted">not rerun yet</td><td></td></tr>\n'
+            rows += f'<tr><td style="overflow-wrap:anywhere"><a href="https://huggingface.co/{model}">{slug(model)}</a></td><td>{card}</td><td class="muted">not rerun yet</td><td></td></tr>\n'
             continue
         lo, hi = success_range(k, tries); p = fisher_two_sided(k, tries, pk, pn)
         episodes += tries; done += 1
         if p < 0.1: low.append((model, k, tries, p))
-        rows += (f'<tr><td><a href="/replications/{slug(model)}/">{slug(model)}</a></td><td>{card}</td>'
+        rows += (f'<tr><td style="overflow-wrap:anywhere"><a href="/replications/{slug(model)}/">{slug(model)}</a></td><td>{card}</td>'
                  f'<td style="white-space:nowrap">{k / tries:.1%}<br><span class="muted">{k} of {tries}<br>{lo:.1%} to {hi:.1%}</span></td><td>{round(p * 100)}%</td></tr>\n')
     model, k, tries, p = low[0]; pk, pn = CONVERTED[model]
     return shell("LeRobot converted 5 checkpoints to a new format. I reran them.",
