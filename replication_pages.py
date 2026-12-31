@@ -110,7 +110,7 @@ def converted():
         episodes += tries; done += 1
         if p < 0.1: low.append((model, k, tries, p))
         rows += (f'<tr><td><a href="/replications/{slug(model)}/">{slug(model)}</a></td><td>{card}</td>'
-                 f'<td style="white-space:nowrap">{k / tries:.1%}<br><span class="muted">{k} of {tries} in {len(runs)} run{"s" * (len(runs) > 1)}<br>{lo:.1%} to {hi:.1%}</span></td><td>{round(p * 100)}%</td></tr>\n')
+                 f'<td style="white-space:nowrap">{k / tries:.1%}<br><span class="muted">{k} of {tries}<br>{lo:.1%} to {hi:.1%}</span></td><td>{round(p * 100)}%</td></tr>\n')
     model, k, tries, p = low[0]; pk, pn = CONVERTED[model]
     return shell("LeRobot converted 5 checkpoints to a new format. I reran them.",
                  f"Five LeRobot example checkpoints were converted to a new file format on 30 November 2026. {done} of them rerun in simulation, {episodes:,} episodes, each plan filed first.",
@@ -124,11 +124,11 @@ def converted():
 
 <h2>The five checkpoints</h2>
 <div class="wrap"><table>
-  <thead><tr><th>Checkpoint (all under lerobot/)</th><th>Card says</th><th>My reruns</th><th>By chance</th></tr></thead>
+  <thead><tr><th>Checkpoint</th><th>Card says</th><th>My reruns</th><th>By chance</th></tr></thead>
   <tbody>
 {rows}  </tbody>
 </table></div>
-<p>"By chance" is how often a gap this size from the published number would show up if nothing had changed. Each checkpoint's name links to its own page, with every run and the plan that was filed first.</p>
+<p>All five are under lerobot/ on Hugging Face. "My reruns" adds up every run of that checkpoint. "By chance" is how often a gap this size from the published number would show up if nothing had changed. Each checkpoint's name links to its own page, with every run and the plan that was filed first.</p>
 
 <h2>What the conversion was</h2>
 <p>Each of the five model pages on Hugging Face has a change dated 30 November 2026 called "Migrate checkpoint to LeRobot policy processors". The <a href="https://huggingface.co/lerobot/diffusion_pusht/discussions/4">note on the diffusion_pusht one</a> says every learned number was kept exactly, and that it was checked by loading the model and running one successful episode.</p>
