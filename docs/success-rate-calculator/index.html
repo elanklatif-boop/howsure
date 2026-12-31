@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Success rate confidence interval calculator | howsure</title>
+<meta name="description" content="Something worked 17 times out of 20. Type your two numbers and get the 95% range the real success rate is probably in. Free, runs in your browser.">
+<link rel="canonical" href="https://howsure.dev/success-rate-calculator/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="howsure">
+<meta property="og:url" content="https://howsure.dev/success-rate-calculator/">
+<meta property="og:title" content="Success rate confidence interval calculator">
+<meta property="og:description" content="17 of 20 looks like 85%. The real rate could be anywhere from 64% to 95%. Type your own numbers.">
+<meta property="og:image" content="https://howsure.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Success rate confidence interval calculator",
+"url":"https://howsure.dev/success-rate-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any",
+"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+"author":{"@type":"Person","name":"Elan Latif","url":"https://github.com/elanklatif-boop"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #F4F6F8; --ink: #14213D; --slate: #56627A; --rule: #D6DCE4; --worked: #2E62D9; --caution: #FFD400; --code: #E9EDF2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+a { color: var(--worked); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--caution); outline-offset: 3px; border-radius: 4px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; margin-bottom: 2.5rem; }
+.name { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.button { display: inline-block; background: var(--worked); color: #fff; text-decoration: none; font-weight: 700; padding: .7rem 1.2rem; border-radius: 8px; line-height: 1.2; }
+.button:hover { background: #2453BD; }
+.bar .button { padding: .55rem 1rem; font-size: 1rem; }
+.bar nav { display: flex; align-items: center; gap: 1.1rem; }
+.bar nav a:not(.button) { color: var(--ink); font-weight: 700; font-size: 1rem; }
+.bar nav a { white-space: nowrap; }
+@media (max-width: 360px) { .bar { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bar nav { gap: .7rem; } .bar nav a:not(.button) { font-size: .9rem; } .bar .button { font-size: .9rem; padding: .5rem .7rem; } .bar nav a.wide { display: none; } }
+h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 .75rem; }
+.by { color: var(--slate); font-size: .95rem; margin: 0 0 2rem; }
+.short { background: #fff; border: 1px solid var(--rule); border-left: 6px solid var(--worked); border-radius: 0 10px 10px 0; padding: 1.2rem 1.4rem; margin: 0 0 2.5rem; font-size: 1.1rem; }
+.short p:last-child { margin-bottom: 0; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; line-height: 1.2; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+.muted { color: var(--slate); }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1rem; font-size: 1rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+th, td { padding: .55rem .8rem; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--code); font-size: .9rem; vertical-align: bottom; }
+tbody tr:last-child td { border-bottom: 0; }
+td.hi { font-weight: 700; }
+.wrap { overflow-x: auto; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+p code, li code { background: var(--code); padding: .1rem .35rem; border-radius: 4px; }
+pre .c { color: #8FA3C4; }
+pre { background: var(--ink); color: #E8EEF8; padding: 1.1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.7; margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .5rem; }
+.offer { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 1.6rem; margin-top: 3rem; }
+.offer h2 { margin-top: 0; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); color: var(--slate); font-size: .95rem; }
+@media (max-width: 640px) { body { font-size: 17px; } th, td { padding: .5rem .55rem; } .bar { margin-bottom: 1.75rem; } }
+</style>
+<style>
+  .calc { border: 1px solid var(--rule); border-radius: 12px; background: #fff; padding: 1.25rem; margin: 1.5rem 0; }
+  .calc label { margin-right: 1.25rem; white-space: nowrap; }
+  .calc input, .calc select { font: inherit; font-family: "JetBrains Mono", monospace; width: 5.5rem; padding: .3rem .5rem; border: 0; border-bottom: 2px solid var(--worked); background: var(--code); border-radius: 4px 4px 0 0; }
+  .calc select { width: auto; }
+  #answer { font-size: 1.15rem; margin: 1.1rem 0 .3rem; }
+  #answer strong { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<header class="bar">
+  <a class="name" href="/">howsure</a>
+  <nav><a href="/how-many-trials/">How many trials?</a><a class="button" href="/tool/">Full tool</a></nav>
+</header>
+
+<article>
+<h1>Success rate confidence interval calculator</h1>
+<p class="by">Elan Latif, December 2026</p>
+<p>Something worked some number of times out of some number of tries. Type the two numbers and see where the real success rate probably is.</p>
+
+<div class="calc">
+  <label>Worked <input id="k" type="number" inputmode="numeric" min="0" step="1" value="17" aria-label="Times it worked"></label>
+  <label>out of <input id="n" type="number" inputmode="numeric" min="1" step="1" value="20" aria-label="Number of tries"></label>
+  <label>Confidence <select id="conf" aria-label="Confidence"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
+  <p id="answer" aria-live="polite">17 of 20 is 85%. The real rate is probably between <strong>64% and 94.8%</strong>.</p>
+  <p class="muted" id="more">You can say "at least 65.6%" with 95% confidence.</p>
+</div>
+
+<p>This works for anything that either works or doesn't: robot trials, test runs, free throws, parts that pass inspection. Nothing you type leaves your computer.</p>
+
+<h2>Common results</h2>
+<div class="wrap"><table>
+  <thead><tr><th>Result</th><th>Looks like</th><th>Real rate is probably</th></tr></thead>
+  <tbody>
+    <tr><td>9 of 10</td><td>90%</td><td>59.6% to 98.2%</td></tr>
+    <tr><td>10 of 10</td><td>100%</td><td>72.2% to 100%</td></tr>
+    <tr><td>17 of 20</td><td>85%</td><td>64% to 94.8%</td></tr>
+    <tr><td>19 of 20</td><td>95%</td><td>76.4% to 99.1%</td></tr>
+    <tr><td>45 of 50</td><td>90%</td><td>78.6% to 95.7%</td></tr>
+    <tr><td>48 of 50</td><td>96%</td><td>86.5% to 98.9%</td></tr>
+    <tr><td>90 of 100</td><td>90%</td><td>82.6% to 94.5%</td></tr>
+    <tr><td>95 of 100</td><td>95%</td><td>88.8% to 97.8%</td></tr>
+    <tr><td>990 of 1000</td><td>99%</td><td>98.2% to 99.5%</td></tr>
+  </tbody>
+</table></div>
+<p>The range is wide when there are few tries. 10 of 10 looks perfect, but a thing that only works 75% of the time gets 10 of 10 about once in 18 goes.</p>
+
+<h2>How it's worked out</h2>
+<p>These are Wilson score ranges. The formula most people learn first is the rate plus or minus 1.96 standard errors. It breaks with few tries or rates near 0% or 100%: for 10 of 10 it says "100%, plus or minus nothing". The Wilson range doesn't do that, and it never goes below 0% or above 100%.</p>
+<p>"95%" means that if you ran the whole test many times and drew this range each time, about 95 in 100 of those ranges would contain the real rate.</p>
+
+<h2>Next questions</h2>
+<ul>
+  <li><a href="/how-many-trials/">How many tries do I need</a> before I can claim 90% or 95%?</li>
+  <li><a href="/tool/">Is A really better than B?</a> The Compare tab in the full tool answers that.</li>
+  <li>Prefer the command line? <code>pip install howsure</code>, then <code>python -m howsure range 17 20</code>.</li>
+</ul>
+</article>
+
+<footer>
+  <p>howsure is open source under the MIT license. Made by <a href="/about/">Elan Latif</a> in New York. <a href="https://github.com/elanklatif-boop/howsure">GitHub</a></p>
+</footer>
+</main>
+<script src="/tool/howsure_engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.get("k") !== null) $("k").value = q.get("k");
+  if (q.get("n") !== null) $("n").value = q.get("n");
+  function show() {
+    const k = Number($("k").value), n = Number($("n").value), conf = Number($("conf").value);
+    if (!Number.isInteger(k) || !Number.isInteger(n) || n < 1 || k < 0 || k > n) {
+      $("answer").textContent = "Type whole numbers, with the first no bigger than the second.";
+      $("more").textContent = ""; return;
+    }
+    const [lo, hi] = HS.successRange(k, n, conf), c = Math.round(conf * 100);
+    $("answer").innerHTML = `${k} of ${n} is ${HS.pct(k / n)}. The real rate is probably between <strong>${HS.pct(lo)} and ${HS.pct(hi)}</strong>.`;
+    $("more").textContent = `You can say "at least ${HS.pctFloor(HS.atLeast(k, n, conf))}" with ${c}% confidence.`;
+  }
+  ["k", "n", "conf"].forEach(id => $(id).addEventListener("input", show));
+  show();
+})();
+</script>
+</body>
+</html>

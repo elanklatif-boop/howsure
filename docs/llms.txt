@@ -22,6 +22,7 @@ Key facts:
 - [How many trials](https://howsure.dev/how-many-trials/): how many tries a success-rate claim needs.
 - [How many seeds](https://howsure.dev/how-many-seeds/): the same question for seeds.
 - [How many episodes](https://howsure.dev/how-many-episodes/): what 10, 50, 100 and 500 lerobot-eval episodes can tell you.
+- [Success rate calculator](https://howsure.dev/success-rate-calculator/): type k of n, get the 95% range.
 - [Badge](https://howsure.dev/badge/): an honest success-rate badge for a README.
 - [About](https://howsure.dev/about/): Elan Latif, builder of howsure.
 
