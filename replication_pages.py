@@ -7,7 +7,7 @@ from collections import defaultdict
 from howsure import success_range, fisher_two_sided
 
 DOCS = "docs"
-NOTEBOOK = ("lerobot/diffusion_pusht", "lerobot/vqbet_pusht", "lerobot/act_aloha_sim_transfer_cube_human", "lerobot/act_aloha_sim_insertion_human")
+NOTEBOOK = ("lerobot/diffusion_pusht", "lerobot/diffusion_pusht_keypoints", "lerobot/vqbet_pusht", "lerobot/act_aloha_sim_transfer_cube_human", "lerobot/act_aloha_sim_insertion_human")
 CHARTS = {"lerobot/diffusion_pusht": ("/five-runs.png", "The five reruns of lerobot/diffusion_pusht as dots with their 95% ranges, next to the published 65.4%")}
 STYLE = (lambda s: s[s.index('<link rel="preconnect"'):s.index("</head>")])(open(f"{DOCS}/how-many-trials/index.html").read())
 
