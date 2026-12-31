@@ -133,7 +133,7 @@ for checkpoint, name, task, band, wins, expect in (("lerobot/act_aloha_sim_trans
 GPU = True; env = {}; run(0, env, CHECKPOINT="lerobot/diffusion_pusht_keypoints", YOUR_NAME=""); run(1, env)
 assert (env["LOW"], env["HIGH"]) == (61, 80) and "71.0% success over 500 episodes (355 of 500)" in env["PLAN_TEXT"] and "converted this checkpoint" in env["PLAN_TEXT"]
 run(2, env, PLAN_URL=file_plan(env, 10)); run(3, env); run(4, env)
-assert "--env.type=pusht --env.obs_type=environment_state_agent_pos --eval.recording=true --eval.n_episodes=100 --eval.batch_size=25" in env["COMMAND"] and env["COMMAND"].startswith("lerobot-eval ")
+assert "--env.type=pusht --env.obs_type=environment_state_agent_pos --eval.n_episodes=100 --eval.batch_size=25" in env["COMMAND"] and "recording" not in env["COMMAND"] and env["COMMAND"].startswith("lerobot-eval ")
 shutil.rmtree("outputs", ignore_errors=True)
 env = {}; run(0, env, CHECKPOINT="lerobot/vqbet_pusht", YOUR_NAME=""); run(1, env); assert "converted this checkpoint" in env["PLAN_TEXT"]
 assert "Run step 1 first" in stops(3, {})
