@@ -2,6 +2,10 @@
 
 **How sure can you be about a robot test result?**
 
+![One published robot model rerun five times: 59, 50, 55 and 58 of 100 and 318 of 500, against a published 65.4%](https://howsure.dev/five-runs.png)
+
+I reran one published model five times. All five came in under its published score. [The plans and the results](https://howsure.dev/replications/).
+
 **Try it in your browser, nothing to install: [howsure.dev/tool](https://howsure.dev/tool/)**
 
 **See 88 published robot results with their ranges: [howsure.dev/results](https://howsure.dev/results/)**
