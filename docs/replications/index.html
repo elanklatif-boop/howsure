@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Replications: published robot results, run again with the plan filed first | howsure</title>
-<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 12 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta name="description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 13 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <link rel="canonical" href="https://howsure.dev/replications/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="howsure">
 <meta property="og:url" content="https://howsure.dev/replications/">
 <meta property="og:title" content="Replications: published robot results, run again with the plan filed first">
-<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 12 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
+<meta property="og:description" content="Public reruns of published robot policy results. Each one has a plan filed before the run and the result posted either way. 13 so far. Do one yourself in about 10 minutes on a free Colab, no robot needed.">
 <meta property="og:image" content="https://howsure.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="author" content="Elan Latif">
@@ -126,7 +126,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <div class="short">
   <p>A published success rate is one team's run. A replication is someone else running the same checkpoint and saying what they got.</p>
   <p>Each one here follows one rule: <strong>the plan goes up before the run.</strong> It names the checkpoint, the number of episodes and what will count as a match. The result is posted whether it matches or not.</p>
-  <p><strong>12 so far. 11 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
+  <p><strong>13 so far. 12 matched, 1 didn't.</strong> There is also <a href="#same-starts">1 rerun on the same starts</a>, counted separately.</p>
 </div>
 
 <h2>Do one yourself</h2>
@@ -229,6 +229,13 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <td style="min-width:7.4rem">56 of 100<br><span class="muted">46.2% to 65.3%<br>seed 761095, <a href="#seed">set by the plan</a><br>Colab, GPU</span></td>
 <td class="ok">matches<br><span class="muted">by chance<br>14%</span></td>
 </tr>
+<tr>
+<td><a href="https://huggingface.co/lerobot/diffusion_pusht_keypoints">lerobot/<br>diffusion_pusht_keypoints</a><br><span class="muted">PushT with keypoints, simulation<br>run by Elan Latif</span></td>
+<td>71.0%<br><span class="muted">355 of 500</span></td>
+<td style="min-width:8.6rem"><a href="https://github.com/elanklatif-boop/howsure/issues/64">Plan 64</a><br><span class="muted">filed 31 Dec 2026, 15:54 UTC<br>matches if<br>61 to 80 of 100</span></td>
+<td style="min-width:7.4rem">69 of 100<br><span class="muted">59.4% to 77.2%<br>seed 706389, <a href="#seed">set by the plan</a><br>Colab, GPU</span></td>
+<td class="ok">matches<br><span class="muted">by chance<br>72%</span></td>
+</tr>
 </tbody></table></div>
 <p class="muted">"By chance" is how often a gap this size between the two numbers would show up if nothing had changed. The band in each plan is every result where that is more than 5%, except plan 55. That one uses the band openAMRobot had already set, which is a bit narrower. All 50 start poses are on the plan.</p>
 <p>Each model has its own page with all of its runs:</p>
@@ -241,6 +248,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
   <li><a href="/replications/act_aloha_sim_transfer_cube_human/">lerobot/act_aloha_sim_transfer_cube_human</a>, rerun once</li>
   <li><a href="/replications/act_aloha_sim_insertion_human/">lerobot/act_aloha_sim_insertion_human</a>, rerun once</li>
   <li><a href="/replications/so101-simstudio-lab01-pnp-act/">alexhegit/so101-simstudio-lab01-pnp-act</a>, rerun once</li>
+  <li><a href="/replications/diffusion_pusht_keypoints/">lerobot/diffusion_pusht_keypoints</a>, rerun once</li>
 </ul>
 <!-- /models -->
 <p class="muted">The two OpenRoboBench scores were measured on 200 hidden starts. These runs used its 50 public practice starts, so they are different ones. Its team may have used the practice starts while building the models.</p>
@@ -278,7 +286,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 <p>With a date alone, yes. GitHub's time shows when the plan went up, not that nobody had tried it already.</p>
 <p>So since 29 December 2026 the notebook doesn't let you pick the seed. It works it out from the id GitHub gives your plan when you file it. Nobody knows that id early, so any run done before filing used different starting positions. Filing lots of plans to get a lucky seed doesn't hide anything either, because every plan is public.</p>
 <p>To check one, open <code>api.github.com/repos/elanklatif-boop/howsure/issues/</code> with the plan's number on the end and take the first <code>id</code>. The seed is 10000 + (sha256 of the id, mod 990000).</p>
-<p>The first 10 replications came before this. Their seeds were picked before the plans went up, so for those you have my word and the time on the plan. Plan 59 is the first where the plan set the seed, and plan 62 is the second. It also only works in simulation, because a real robot has no seed.</p>
+<p>The first 10 replications came before this. Their seeds were picked before the plans went up, so for those you have my word and the time on the plan. Plans 59, 62 and 64 had their seed set by the plan. It also only works in simulation, because a real robot has no seed.</p>
 
 <h2>The rules</h2>
 <ul>
@@ -290,7 +298,7 @@ table.rep td .muted { font-size: .85rem; } table.rep td:nth-child(2), table.rep 
 
 <div class="offer">
 <h2>What comes next</h2>
-<p>The notebook covers four checkpoints. Two are PushT and two are ALOHA, a robot with two arms. All four are replicated above. The LeRobot team converted the ALOHA files to a new format after the published scores were measured, and both still match. Colab dropped out on the first go at plan 49 before it saved anything, so that run was started again from episode 1, as the plan says.</p>
+<p>The notebook covers five checkpoints. Three are PushT and two are ALOHA, a robot with two arms. All five are replicated above. The LeRobot team converted all five to a new file format on 30 November 2026, after the published scores were measured. Colab dropped out on the first go at plan 49 before it saved anything, so that run was started again from episode 1, as the plan says. The first go at plan 64 crashed after 25 episodes because of a LeRobot 0.7.1 bug, and it was started again from episode 1 with the same seed.</p>
 <p>Want a checkpoint added, or ran one another way? <a href="https://github.com/elanklatif-boop/howsure/issues/new">Open an issue</a>. To plan a test on a real robot, use <a href="/plan/">howsure.dev/plan</a>.</p>
 </div>
 
