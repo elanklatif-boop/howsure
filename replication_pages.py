@@ -13,20 +13,20 @@ STYLE = (lambda s: s[s.index('<link rel="preconnect"'):s.index("</head>")])(open
 
 def pct(x): return f"{x * 100:.1f}%".replace(".0%", "%")
 def slug(model): return model.split("/")[1].lower()
-def times(n): return "once" if n == 1 else f"{n} times"
+def times(n): return {1: "once", 2: "twice"}.get(n, f"{n} times")
 
 def page(model, runs):
     pk, pn, n = int(runs[0]["published_passed"]), int(runs[0]["published_tries"]), len(runs)
     k, tries = sum(int(r["passed"]) for r in runs), sum(int(r["tries"]) for r in runs)
     missed = sum(r["verdict"] != "matches" for r in runs)
-    held = "It matched." if n == 1 and not missed else f"{n - missed} matched" + (f", {missed} didn't." if missed else ".")
+    held = {1: "It matched.", 2: "Both matched."}.get(n, f"All {n} matched.") if not missed else f"{n - missed} matched, {missed} didn't."
     rows = "".join(f'<tr><td><a href="https://github.com/elanklatif-boop/howsure/issues/{r["plan"]}">Plan {r["plan"]}</a><br><span class="muted">{r["filed"]}<br>seed {r["seed"]}, {r["where"]}<br>{html.escape(r["run_by"])}</span></td>'
                    f'<td>{r["passed"]} of {r["tries"]}<br><span class="muted">{" to ".join(pct(x) for x in success_range(int(r["passed"]), int(r["tries"])))}</span></td>'
                    f'<td>{r["match_from"]} to {r["match_to"]}</td><td>{html.escape(r["verdict"])}<br><span class="muted">by chance {r["by_chance"]}</span></td>' f'</tr>\n' for r in runs)
     together = ""
     if n > 1:
         lo, hi = success_range(k, tries); p = fisher_two_sided(k, tries, pk, pn)
-        together = (f"<h2>All {n} runs together</h2>\n<p>{k} of {tries}, which is {pct(k / tries)} ({pct(lo)} to {pct(hi)}). The published score is {pct(pk / pn)}. "
+        together = (f"<h2>{'Both' if n == 2 else f'All {n}'} runs together</h2>\n<p>{k} of {tries}, which is {k / tries:.1%} ({lo:.1%} to {hi:.1%}). The published score is {pct(pk / pn)}. "
                     f"A gap this size would show up by chance about {round(p * 100)}% of the time.</p>\n<p class=\"muted\">Adding the runs together wasn't in any plan, so it's a hint and not a result.</p>\n")
     chart = f'<p><img src="{CHARTS[model][0]}" alt="{CHARTS[model][1]}" style="width:100%;border:1px solid var(--rule);border-radius:12px"></p>\n' if model in CHARTS else ""
     notes = " ".join(sorted({r["note"] for r in runs if r["note"]}))
