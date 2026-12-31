@@ -2,6 +2,18 @@
 
 **How sure can you be about a robot test result?**
 
+10 out of 10 doesn't prove 100%:
+
+```
+$ pip install howsure
+$ howsure range 10 10
+10 of 10 = 100% measured
+The real success rate is probably between 72.2% and 100% (95% confidence)
+No failures seen. That only proves the failure rate is probably below 27.8%.
+```
+
+One Python file, no dependencies. It works for anything that passes or fails, not only robots.
+
 ![One published robot model rerun five times: 59, 50, 55 and 58 of 100 and 318 of 500, against a published 65.4%](https://howsure.dev/five-runs.png)
 
 I reran one published model five times. All five came in under its published score. [The plans and the results](https://howsure.dev/replications/).
