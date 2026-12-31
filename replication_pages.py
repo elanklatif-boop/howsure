@@ -113,13 +113,13 @@ def converted():
                  f'<td style="white-space:nowrap">{k / tries:.1%}<br><span class="muted">{k} of {tries}<br>{lo:.1%} to {hi:.1%}</span></td><td>{round(p * 100)}%</td></tr>\n')
     model, k, tries, p = low[0]; pk, pn = CONVERTED[model]
     return shell("LeRobot converted 5 checkpoints to a new format. I reran them.",
-                 f"Five LeRobot example checkpoints were converted to a new file format on 30 November 2026. {done} of them rerun in simulation, {episodes:,} episodes, each plan filed first.",
+                 f"Five LeRobot example checkpoints were converted to a new file format on 30 November 2026. {done} of the five rerun in simulation, {episodes:,} episodes, each plan filed first.",
                  "/replications/converted/", f"""<article>
 <h1>LeRobot converted 5 checkpoints to a new format. I reran them.</h1>
 <p class="by">Elan Latif, January 2027</p>
 
 <div class="short">
-  <p><strong>Short answer:</strong> on 30 November 2026 the LeRobot team moved five of its example checkpoints to a new file format. I have rerun {done} of the five in simulation, {episodes:,} episodes in total, with each plan filed before the run. {done - len(low)} of them sit close to their published scores. {model} came in under its published score in every one of its {len(models[model])} runs. That is a hint and not a result.</p>
+  <p><strong>Short answer:</strong> on 30 November 2026 the LeRobot team moved five of its example checkpoints to a new file format. I have rerun {'all five' if done == len(CONVERTED) else f'{done} of the five'} in simulation, {episodes:,} episodes in total, with each plan filed before the run. {done - len(low)} of them sit close to their published scores. {model} came in under its published score in every one of its {len(models[model])} runs. That is a hint and not a result.</p>
 </div>
 
 <h2>The five checkpoints</h2>
